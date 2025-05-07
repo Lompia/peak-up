@@ -136,6 +136,33 @@ function filterPrograms() {
   }
 
   programSelect.selectedIndex = 0; // reset to "Program *"
+
+  const yearSelect = document.getElementById("yearLevel");
+const yearOptions = yearSelect.options;
+
+for (let i = 0; i < yearOptions.length; i++) {
+  const option = yearOptions[i];
+  const yearCollege = option.getAttribute("data-college");
+
+  if (!yearCollege) {
+    option.style.display = "block";
+    option.disabled = true;
+    continue;
+  }
+
+  if (
+    (selectedCollege === "SHS" && yearCollege === "SHS") ||
+    (selectedCollege !== "SHS" && yearCollege === "College")
+  ) {
+    option.style.display = "block";
+    option.disabled = false;
+  } else {
+    option.style.display = "none";
+    option.disabled = true;
+  }
+}
+
+yearSelect.selectedIndex = 0;
 }
 
 const passwordInput = document.getElementById("password");
