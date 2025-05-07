@@ -20,9 +20,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const passwordVal = password.value;
     const confirmPasswordVal = confirmPassword.value;
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    console.log("Email value:", emailVal);
+
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
     if (!emailPattern.test(emailVal)) {
-      emailError.textContent = 'Invalid email format';
+      emailError.textContent = 'Email must be a valid @gmail.com address';
       emailError.style.display = 'block';
       return;
     } else {
@@ -106,3 +108,80 @@ function togglePasswordVisibility(inputId, toggleButton) {
     icon.classList.replace('fa-eye-slash', 'fa-eye');
   }
 }
+
+function filterPrograms() {
+  const selectedCollege = document.getElementById("college").value;
+  const programSelect = document.getElementById("program");
+  const options = programSelect.options;
+
+  if (selectedCollege === "") {
+    programSelect.disabled = true; // disable if no college selected
+    programSelect.selectedIndex = 0; // reset to placeholder
+    return;
+  } else {
+    programSelect.disabled = false; // enable if college is selected
+  }
+
+  for (let i = 0; i < options.length; i++) {
+    const option = options[i];
+    const belongsTo = option.getAttribute("data-college");
+
+    if (!belongsTo) {
+      option.style.display = "block";
+      option.disabled = true;
+      continue;
+    }
+
+    if (belongsTo === selectedCollege) {
+      option.style.display = "block";
+      option.disabled = false;
+    } else {
+      option.style.display = "none";
+    }
+  }
+
+  programSelect.selectedIndex = 0; // reset to "Program *"
+
+  const yearSelect = document.getElementById("yearLevel");
+const yearOptions = yearSelect.options;
+
+for (let i = 0; i < yearOptions.length; i++) {
+  const option = yearOptions[i];
+  const yearCollege = option.getAttribute("data-college");
+
+  if (!yearCollege) {
+    option.style.display = "block";
+    option.disabled = true;
+    continue;
+  }
+
+  if (
+    (selectedCollege === "SHS" && yearCollege === "SHS") ||
+    (selectedCollege !== "SHS" && yearCollege === "College")
+  ) {
+    option.style.display = "block";
+    option.disabled = false;
+  } else {
+    option.style.display = "none";
+    option.disabled = true;
+  }
+}
+
+yearSelect.selectedIndex = 0;
+}
+
+const passwordInput = document.getElementById("password");
+  const passwordRules = document.getElementById("password-rules");
+
+  // Show rules on focus
+  passwordInput.addEventListener("focus", () => {
+    passwordRules.style.display = "block";
+  });
+
+  // Hide rules on blur
+  passwordInput.addEventListener("blur", () => {
+    // Delay hiding slightly to allow clicking inside rules if needed
+    setTimeout(() => {
+      passwordRules.style.display = "none";
+    }, 100);
+  });

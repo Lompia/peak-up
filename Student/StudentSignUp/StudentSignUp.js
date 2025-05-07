@@ -18,10 +18,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const passwordVal = password.value;
     const confirmPasswordVal = confirmPassword.value;
 
+    console.log("Email value:", emailVal);
+
     // Email validation
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
     if (!emailPattern.test(emailVal)) {
-      emailError.textContent = 'Invalid email format';
+      emailError.textContent = 'Email must be a valid @gmail.com address';
       emailError.style.display = 'block';
       return;
     } else {
