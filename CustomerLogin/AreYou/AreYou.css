@@ -112,9 +112,9 @@ body {
   background-color: #2a5002;
 }
 
-
 .selection-container {
   text-align: center;
+  width: 100%;
 }
 
 .selection-container h3 {
@@ -146,3 +146,28 @@ body {
   background-color: #2a5002;
 }
 
+.back-button {
+  background-color: #396c03;
+  color: white;
+  border: none;
+  padding: 0.75rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  position: absolute;
+  bottom: 1.5rem;  /* Adjust as needed */
+  right: 1.5rem;
+}
+
+.back-button:hover {
+  background-color: #2a5002;
+}
+
+.form-actions {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2rem; /* optional for spacing */
+}
