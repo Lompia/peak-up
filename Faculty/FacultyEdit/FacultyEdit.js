@@ -20,7 +20,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const passwordVal = password.value;
     const confirmPasswordVal = confirmPassword.value;
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    console.log("Email value:", emailVal);
+
+    // Email validation
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
     if (!emailPattern.test(emailVal)) {
       emailError.textContent = 'Invalid email format';
       emailError.style.display = 'block';
@@ -106,3 +109,19 @@ function togglePasswordVisibility(inputId, toggleButton) {
     icon.classList.replace('fa-eye-slash', 'fa-eye');
   }
 }
+
+const passwordInput = document.getElementById("password");
+  const passwordRules = document.getElementById("password-rules");
+
+  // Show rules on focus
+  passwordInput.addEventListener("focus", () => {
+    passwordRules.style.display = "block";
+  });
+
+  // Hide rules on blur
+  passwordInput.addEventListener("blur", () => {
+    // Delay hiding slightly to allow clicking inside rules if needed
+    setTimeout(() => {
+      passwordRules.style.display = "none";
+    }, 100);
+  });
