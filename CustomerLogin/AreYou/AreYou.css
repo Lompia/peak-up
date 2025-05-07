@@ -67,9 +67,25 @@ body {
   height: auto;
 }
 
+.bottom-logos {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  z-index: 2;
+}
+
+.bottom-logo {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .right-panel {
   width: 60%;
-  background-color: #f8f5e1;
+  background-color: #f0faee;
   padding: 3rem;
   display: flex;
   flex-direction: column;
@@ -129,3 +145,4 @@ body {
 .select-button:hover {
   background-color: #2a5002;
 }
+
