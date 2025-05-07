@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Student Sign Up</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="StudentSignUp.css" />
+</head>
+<body>
+  <a href="../../CustomerLogin/AreYou/AreYou.html" class="exit-button">&times;</a>
+  <div class="signup-container">
+    <!-- Left side -->
+    <div class="signup-left">
+      <div class="overlay"></div>
+      <h2 class="welcome-text">Welcome to</h2>
+      <div class="logo-circle">
+        <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo-image">
+      </div>
+    </div>
+
+    <!-- Right side with form -->
+    <div class="signup-right">
+      <div class="form-container">
+        <h1 class="signup-title">Create Your Account</h1>
+
+        <form id="studentSignupForm">
+          <!-- Personal Information -->
+          <fieldset>
+            <legend>Personal Information</legend>
+            <div class="form-row">
+              <input type="text" placeholder="Family Name *" required>
+              <input type="text" placeholder="Given Name *" required>
+              <input type="text" placeholder="Middle Initial">
+            </div>
+            <div class="form-row">
+              <input type="number" placeholder="Age *" required>
+              <input type="date" placeholder="Birth Date *" required>
+              <select required>
+                <option value="" disabled selected>Sex *</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <!-- School Information -->
+          <fieldset>
+            <legend>School Related Information</legend>
+            <div class="form-row">
+              <input type="number" placeholder="School ID Number *" required>
+              <label for="college"></label>
+              <select id="college" onchange="filterPrograms()" required>
+                <option value="" disabled selected>College *</option>
+                <option value="SHS">SHS</option>
+                <option value="CEA">CEA</option>
+                <option value="CSM">CSM</option>
+                <option value="CITC">CITC</option>
+                <option value="CSTE">CSTE</option>
+              </select>
+
+              <br><br>
+
+              <label for="program"></label>
+              <select id="program" disabled>
+                <option value="" disabled selected>Program *</option>
+
+                <option value="ABM" data-college="SHS">ABM</option>
+                <option value="STEM" data-college="SHS">STEM</option>
+                <option value="GAS" data-college="SHS">GAS</option>
+
+                <option value="BSCE" data-college="CEA">BSCE</option>
+                <option value="BSA" data-college="CEA">BSA</option>
+                <option value="BSME" data-college="CEA">BSME</option>
+                <option value="BSCpE" data-college="CEA">BSCpE</option>
+                <option value="BSGE" data-college="CEA">BSGE</option>
+                <option value="BSEE" data-college="CEA">BSEE</option>
+                <option value="BSECE" data-college="CEA">BSECE</option>
+
+                <option value="BSCS" data-college="CITC">BSCS</option>
+                <option value="BSIT" data-college="CITC">BSIT</option>
+                <option value="BSTCM" data-college="CITC">BSTCM</option>
+                <option value="BSDS" data-college="CITC">BSDS</option>
+                <option value="ESU" data-college="CITC">ESU</option>
+
+                <option value="BSAM" data-college="CSM">BSAM</option>
+                <option value="BSAP" data-college="CSM">BSAP</option>
+                <option value="BSC" data-college="CSM">BSC</option>
+                <option value="BSES" data-college="CSM">BSES</option>
+                <option value="BSFT" data-college="CSM">BSFT</option>
+
+                <option value="BSED" data-college="CSTE">BSED</option>
+                <option value="BS Math Ed" data-college="CSTE">BS Math Ed</option>
+                <option value="BTLED" data-college="CSTE">BTLED</option>
+                <option value="BTVTEd" data-college="CSTE">BTVTEd</option>
+              </select>
+
+              <select required>
+                <option value="" disabled selected>Year Level *</option>
+                <option value="Grade 11">Grade 11</option>
+                <option value="Grade 12">Grade 12</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+              </select>
+            </div>
+          </fieldset>
+
+          <!-- User Information -->
+          <fieldset>
+            <legend>User Information</legend>
+            <div class="form-group">
+              <label for="email"></label>
+              <input type="email" id="email" class="email1" placeholder="Enter your email" required>
+              <small id="email-error" style="color: red; display: none;"></small>
+            </div>
+          
+            <div class="form-group">
+              <label for="password"></label>
+              <div class="password-container">
+                <input type="password" id="password" placeholder="Enter your password" required>
+                <button type="button" class="password-toggle" onclick="togglePasswordVisibility('password', this)">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div id="password-strength"></div>
+              <ul id="password-rules" class="password-rules">
+                <li id="rule-length">✔ At least 8 characters</li>
+                <li id="rule-uppercase">✔ At least one uppercase letter</li>
+                <li id="rule-lowercase">✔ At least one lowercase letter</li>
+                <li id="rule-number">✔ At least one number</li>
+                <li id="rule-special">✔ At least one special character</li>
+              </ul>
+            </div>
+          
+            <div class="form-group">
+              <label for="confirm-password"></label>
+              <div class="password-container">
+                <input type="password" id="confirm-password" placeholder="Re-enter password" required>
+                <button type="button" class="password-toggle" onclick="togglePasswordVisibility('confirm-password', this)">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <small id="password-match-error" style="color: red; display: none;"></small>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" class="next-button">Next</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="StudentSignUp.js"></script>
+</body>
+</html>

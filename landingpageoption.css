@@ -1,0 +1,248 @@
+/* Base styles */
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  background-color: #fff;
+}
+
+/* Navbar */
+.navbar {
+  width: 2008px;
+  height: 68px;
+  background-color: #F1F4ED;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+}
+
+.navbar-logo {
+  width: 62px;
+  height: 51px;
+  margin-top: 7px;
+}
+
+.navbar-circle {
+  background-color: #4a772f;
+  border-radius: 60px;
+  height: 60px;
+  width: 60px;
+}
+
+.navbar-menu {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.navbar-menu a {
+  text-decoration: none;
+  color: #333;
+  font-weight: 500;
+}
+
+li {
+  list-style: none;
+  display: inline-block;
+}
+
+li a {
+  color: #717171;
+  font-size: 20px;
+  font-family: Inter;
+  font-weight: 400;
+  word-wrap: break-word;
+  margin-right: 25px;
+}
+
+* {
+  text-decoration: none;
+}
+
+.navbar-menu .signup-btn {
+  background-color: #1e40af;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+/* Hero Section */
+.hero {
+  background-color: #F8F5E1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 60px 40px;
+}
+
+.hero-left {
+  position: relative;
+  width: 716px;
+  height: 548px;
+  background-color: #7E9B57;
+  border-top-left-radius: 548px;
+  border-top-right-radius: 548px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.hero-left img.center-image {
+  width: 284px;
+  height: 233px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.hero-left .pattern-image {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.hero-left .pattern1 { top: 20%; left: 50%; transform: translate(-50%, -50%); }
+.hero-left .pattern2 { top: 40%; left: 85%; transform: translate(-50%, -50%); }
+.hero-left .pattern3 { bottom: 15%; left: 75%; transform: translate(-50%, -50%); }
+.hero-left .pattern4 { bottom: 15%; left: 25%; transform: translate(-50%, -50%); }
+.hero-left .pattern5 { top: 40%; left: 15%; transform: translate(-50%, -50%); }
+
+.hero-right {
+  flex: 1;
+  padding-left: 40px;
+  position: relative;
+}
+
+.hero-right .highlight-text {
+  font-size: 2.4rem;
+  font-weight: bold;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-right .circle-behind {
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  background-color: #F1F4ED;
+  border-radius: 50%;
+  top: -30px;
+  left: -30px;
+  z-index: 1;
+}
+
+.hero-right .arrow-text {
+  margin-top: 20px;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-right .order-now-btn {
+  background-color: #f97316;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.hero-right .order-now-btn:hover {
+  background-color: #ea580c;
+}
+
+.hero-right .sub-text {
+  margin-top: 10px;
+  font-size: 1rem;
+  font-style: italic;
+  color: #555;
+}
+
+/* Available Dishes */
+.menu-section {
+  padding: 60px 40px;
+  background-color: #f9fafb;
+}
+
+.menu-section h2 {
+  font-size: 2rem;
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.menu-grid {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.menu-card {
+  background-color: white;
+  border-radius: 12px;
+  padding: 16px;
+  width: 220px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.menu-card img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.menu-card h3 {
+  margin: 8px 0;
+  font-size: 1.1rem;
+}
+
+.menu-card .price {
+  font-weight: bold;
+  color: #10b981;
+}
+
+.menu-card .add-to-cart {
+  margin-top: 8px;
+  display: inline-block;
+  background-color: #1e40af;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.menu-card .add-to-cart:hover {
+  background-color: #1e3a8a;
+}
+
+.see-more {
+  text-align: right;
+  margin-top: 20px;
+  padding-right: 40px;
+}
+
+.see-more a {
+  color: #2563eb;
+  text-decoration: underline;
+  font-weight: bold;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
