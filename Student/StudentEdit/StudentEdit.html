@@ -18,6 +18,10 @@
       <div class="logo-circle">
         <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo-image">
       </div>
+      <div class="bottom-logos">
+        <img src="../../FinalAssets/faspec.jpg" alt="Logo 1" class="bottom-logo">
+        <img src="../../FinalAssets/ustplogopng.png" alt="Logo 2" class="bottom-logo">
+      </div>
     </div>
 
     <!-- Right side with form -->
@@ -49,10 +53,62 @@
           <fieldset>
             <legend>School Related Information</legend>
             <div class="form-row">
-              <input type="text" placeholder="School ID Number *" required>
-              <input type="text" placeholder="College *" required>
-              <input type="text" placeholder="Program *" required>
-              <input type="text" placeholder="Year Level *" required>
+              <input type="number" placeholder="School ID Number *" required>
+              <label for="college"></label>
+              <select id="college" onchange="filterPrograms()" required>
+                <option value="" disabled selected>College *</option>
+                <option value="SHS">SHS</option>
+                <option value="CEA">CEA</option>
+                <option value="CSM">CSM</option>
+                <option value="CITC">CITC</option>
+                <option value="CSTE">CSTE</option>
+              </select>
+
+              <br><br>
+
+              <label for="program"></label>
+              <select id="program" disabled>
+                <option value="" disabled selected>Program *</option>
+
+                <option value="ABM" data-college="SHS">ABM</option>
+                <option value="STEM" data-college="SHS">STEM</option>
+                <option value="GAS" data-college="SHS">GAS</option>
+
+                <option value="BSCE" data-college="CEA">BSCE</option>
+                <option value="BSA" data-college="CEA">BSA</option>
+                <option value="BSME" data-college="CEA">BSME</option>
+                <option value="BSCpE" data-college="CEA">BSCpE</option>
+                <option value="BSGE" data-college="CEA">BSGE</option>
+                <option value="BSEE" data-college="CEA">BSEE</option>
+                <option value="BSECE" data-college="CEA">BSECE</option>
+
+                <option value="BSCS" data-college="CITC">BSCS</option>
+                <option value="BSIT" data-college="CITC">BSIT</option>
+                <option value="BSTCM" data-college="CITC">BSTCM</option>
+                <option value="BSDS" data-college="CITC">BSDS</option>
+                <option value="ESU" data-college="CITC">ESU</option>
+
+                <option value="BSAM" data-college="CSM">BSAM</option>
+                <option value="BSAP" data-college="CSM">BSAP</option>
+                <option value="BSC" data-college="CSM">BSC</option>
+                <option value="BSES" data-college="CSM">BSES</option>
+                <option value="BSFT" data-college="CSM">BSFT</option>
+
+                <option value="BSED" data-college="CSTE">BSED</option>
+                <option value="BS Math Ed" data-college="CSTE">BS Math Ed</option>
+                <option value="BTLED" data-college="CSTE">BTLED</option>
+                <option value="BTVTEd" data-college="CSTE">BTVTEd</option>
+              </select>
+
+              <select id="yearLevel" required>
+                <option value="" disabled selected>Year Level *</option>
+                <option value="Grade 11" data-college="SHS">Grade 11</option>
+                <option value="Grade 12" data-college="SHS">Grade 12</option>
+                <option value="1st Year" data-college="College">1st Year</option>
+                <option value="2nd Year" data-college="College">2nd Year</option>
+                <option value="3rd Year" data-college="College">3rd Year</option>
+                <option value="4th Year" data-college="College">4th Year</option>
+              </select>
             </div>
           </fieldset>
 
