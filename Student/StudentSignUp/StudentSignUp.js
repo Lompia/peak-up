@@ -1,4 +1,3 @@
-console.log("JS loaded!");
 document.addEventListener('DOMContentLoaded', function () {
   const form = document.getElementById('studentSignupForm') || document.getElementById('facultySignupForm');
 
