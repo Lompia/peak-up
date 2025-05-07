@@ -172,6 +172,7 @@ input, select {
 }
 
 .next-button {
+  margin-left: 20px;
   background-color: #396c03;
   color: white;
   border: none;
@@ -266,3 +267,20 @@ input, select {
   display: none;
 }
 
+.cancel-button {
+  margin-left: 20px;
+  background-color: #396c03;
+  color: white;
+  border: none;
+  padding: 0.75rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  text-decoration: none;
+}
+
+.cancel-button:hover {
+  background-color: #2a5002;
+}

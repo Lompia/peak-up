@@ -198,6 +198,10 @@ input, select {
   text-decoration: none;
 }
 
+.cancel-button:hover {
+  background-color: #2a5002;
+}
+
 .next-button:hover {
   background-color: #2a5002;
 }
@@ -260,3 +264,5 @@ input, select {
 #password-rules {
   display: none;
 }
+
+
