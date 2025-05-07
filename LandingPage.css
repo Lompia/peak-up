@@ -98,6 +98,58 @@ body {
   color: #396c03;
 }
 
+/* Login Dropdown Styles */
+.login-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+
+.login-dropdown-content {
+  display: none;
+  position: absolute;
+  left: 0;
+  background-color: white;
+  box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
+  z-index: 1;
+  border-radius: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.login-dropdown-content a {
+  color: #666;
+  padding: 10px 6px; /* Reduced padding */
+  text-decoration: none;
+  display: block;
+  text-align: center; /* Center the text */
+  font-size: 12px; /* Smaller font size */
+  font-weight: 500;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.login-dropdown-content a:hover {
+  background-color: #f1f1f1;
+  color: #396c03;
+}
+
+.login-dropdown-container:hover .login-dropdown-content {
+  animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    display: block;
+  }
+}
+
 .signup-button {
   background-color: #396c03;
   color: white;
@@ -824,6 +876,10 @@ body {
   .footer-bottom {
     flex-direction: column;
     text-align: center;
+  }
+
+  .login-dropdown-content {
+    right: -40px;
   }
 }
 
