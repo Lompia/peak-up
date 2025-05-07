@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const emailPattern = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
     if (!emailPattern.test(emailVal)) {
-      emailError.textContent = 'Email must be a valid @gmail.com address';
+      emailError.textContent = 'Invalid email format';
       emailError.style.display = 'block';
       return;
     } else {

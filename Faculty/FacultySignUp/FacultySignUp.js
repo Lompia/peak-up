@@ -103,3 +103,19 @@ function togglePasswordVisibility(inputId, toggleButton) {
     icon.classList.replace('fa-eye-slash', 'fa-eye');
   }
 }
+
+const passwordInput = document.getElementById("password");
+  const passwordRules = document.getElementById("password-rules");
+
+  // Show rules on focus
+  passwordInput.addEventListener("focus", () => {
+    passwordRules.style.display = "block";
+  });
+
+  // Hide rules on blur
+  passwordInput.addEventListener("blur", () => {
+    // Delay hiding slightly to allow clicking inside rules if needed
+    setTimeout(() => {
+      passwordRules.style.display = "none";
+    }, 100);
+  });
