@@ -16,16 +16,19 @@
       <div class="header-right">
         <a href="../../LandingPage.html" class="home-button">Home</a>
         <a href="../StudentEdit/StudentEdit.html" class="edit-button">Edit</a>
-        <a href="../../LandingPage.html" class="sign-out-button">Sign Out</a>
+        <a href="#" id="signOutButton" class="sign-out-button">Sign Out</a>
       </div>
     </header>
 
     <section class="profile-container">
       <div class="info-section">
         <div class="profile-info">
-          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" />
+          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" 
+               alt="Profile Picture" 
+               class="profile-picture" 
+               id="profilePicture" />
           <div class="profile-details">
-            <h1 class="profile-name">Patricia Wong</h1>
+            <h1 class="profile-name" id="fullName">Loading...</h1>
             <p class="profile-role">Student</p>
           </div>
         </div>
@@ -33,71 +36,75 @@
     </section>
 
     <main class="personal-info-container">
+
+      <!-- Personal Info  -->
       <section class="info-section">
         <h2 class="section-title">Personal Information</h2>
         <div class="info-box">
           <div class="info-grid">
             <div class="info-column">
               <label class="info-label">Family Name</label>
-              <p class="info-value">Wong</p>
+              <p class="info-value" id="familyName">-</p>
 
               <label class="info-label">Given Name</label>
-              <p class="info-value">Patricia</p>
+              <p class="info-value" id="givenName">-</p>
 
               <label class="info-label">Middle Initial</label>
-              <p class="info-value">S</p>
+              <p class="info-value" id="middleInitial">-</p>
             </div>
 
             <div class="info-column">
               <label class="info-label">Age</label>
-              <p class="info-value">19</p>
+              <p class="info-value" id="age">-</p>
 
               <label class="info-label">Birth Date</label>
-              <p class="info-value">January 12, 2006</p>
+              <p class="info-value" id="birthDate">-</p>
 
               <label class="info-label">Sex</label>
-              <p class="info-value">Female</p>
+              <p class="info-value" id="sex">-</p>
             </div>
           </div>
         </div>
       </section>
 
+      <!-- School Info -->
       <section class="info-section">
         <h2 class="section-title">School Related Information</h2>
         <div class="info-box">
           <div class="info-grid">
             <div class="info-column">
               <label class="info-label">School ID Number</label>
-              <p class="info-value">2024-01234</p>
+              <p class="info-value" id="schoolId">-</p>
 
               <label class="info-label">College</label>
-              <p class="info-value">CEA</p>
+              <p class="info-value" id="college">-</p>
             </div>
             <div class="info-column">
               <label class="info-label">Program</label>
-              <p class="info-value">Computer Engineering</p>
+              <p class="info-value" id="program">-</p>
 
               <label class="info-label">Year Level</label>
-              <p class="info-value">2nd</p>
+              <p class="info-value" id="yearLevel">-</p>
             </div>
           </div>
         </div>
       </section>
 
+      <!-- User Info -->
       <section class="info-section">
         <h2 class="section-title">User Information</h2>
         <div class="info-box">
           <div class="info-grid">
             <div class="info-column">
               <label class="info-label">Email</label>
-              <p class="info-value">wong.patricias@gmail.com</p>
+              <p class="info-value" id="email">-</p>
             </div>
             <div class="info-column">
               <label class="info-label">Password</label>
               <div class="password-view">
-                <p id="password-field" class="info-value">********</p>
-                <button class="password-toggle" onclick="togglePasswordVisibility()">
-                  <i id="toggle-icon" class="fas fa-eye"></i>
+                <p id="passwordField" class="info-value">********</p>
+                <button id="togglePasswordBtn" class="password-toggle">
+                  <i id="toggleIcon" class="fas fa-eye-slash"></i>
                 </button>
               </div>
             </div>
@@ -106,7 +113,6 @@
       </section>
     </main>
   </div>
-
-  <script src="StudentProfile.js"></script>
+<script type = "module" src="StudentProfile.js"></script>
 </body>
 </html>
