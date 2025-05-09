@@ -107,27 +107,33 @@ body {
 .login-dropdown-content {
   display: none;
   position: absolute;
-  left: 0;
   background-color: white;
   box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
   z-index: 1;
   border-radius: 4px;
-  margin-top: 8px;
+  margin-top: 0;
   overflow: hidden;
   box-sizing: border-box;
+  min-width: 120px; /* or whatever fits your layout */
 }
 
 .login-dropdown-content a {
   color: #666;
-  padding: 10px 6px; /* Reduced padding */
+  padding: 8px 12px;
   text-decoration: none;
+  top: 100%;
+  left: 50%;
   display: block;
-  text-align: center; /* Center the text */
-  font-size: 12px; /* Smaller font size */
+  text-align: center;
+  font-size: 12px;
   font-weight: 500;
   transition: all 0.2s ease;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px; /* You can adjust width to suit your layout*/ 
 }
+
 
 .login-dropdown-content a:hover {
   background-color: #f1f1f1;
