@@ -1,151 +1,182 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { 
+  getAuth, 
+  signInWithEmailAndPassword,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+  authDomain: "login-3350f.firebaseapp.com",
+  projectId: "login-3350f",
+  storageBucket: "login-3350f.firebasestorage.app",
+  messagingSenderId: "39316395839",
+  appId: "1:39316395839:web:d685f27adbe81961d1658a"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
 document.addEventListener('DOMContentLoaded', function() {
-  // Password toggle functionality
+
+  const loginForm = document.getElementById('loginForm');
+  const emailInput = document.getElementById('email');
   const passwordInput = document.getElementById('password');
   const passwordToggle = document.querySelector('.password-toggle');
-  const passwordIcon = passwordToggle.querySelector('i');
+  const passwordIcon = passwordToggle?.querySelector('i');
+  const loginButton = document.querySelector('.login-button');
+  const errorMessage = document.getElementById('error-message');
   
-  passwordToggle.addEventListener('click', function() {
-    if (passwordInput.type === 'password') {
-      passwordInput.type = 'text';
-      passwordIcon.classList.remove('fa-eye');
-      passwordIcon.classList.add('fa-eye-slash');
-    } else {
-      passwordInput.type = 'password';
-      passwordIcon.classList.remove('fa-eye-slash');
-      passwordIcon.classList.add('fa-eye');
-    }
-  });
+  const emailGroup = emailInput?.parentElement;
+  const passwordGroup = passwordInput?.parentElement?.parentElement;
   
-  // Add error message elements after each input
-  const emailGroup = document.getElementById('email').parentElement;
-  const passwordGroup = document.querySelector('.password-container').parentElement;
-  
-  const emailError = document.createElement('div');
+  const emailError = document.getElementById('email-error') || document.createElement('div');
   emailError.className = 'error-message';
   emailError.id = 'email-error';
-  emailGroup.appendChild(emailError);
+  if (!document.getElementById('email-error') && emailGroup) {
+    emailGroup.appendChild(emailError);
+  }
   
-  const passwordError = document.createElement('div');
+  const passwordError = document.getElementById('password-error') || document.createElement('div');
   passwordError.className = 'error-message';
   passwordError.id = 'password-error';
-  passwordGroup.insertBefore(passwordError, passwordGroup.querySelector('.forgot-password'));
-  
-  // Form submission with validation
-  const loginForm = document.querySelector('.login-form');
-  const emailInput = document.getElementById('email');
-  const emailUnderline = emailInput.nextElementSibling;
-  const passwordUnderline = document.querySelector('.password-container').nextElementSibling;
-  
-  loginForm.addEventListener('submit', function(e) {
-    e.preventDefault();
+  if (!document.getElementById('password-error') && passwordGroup) {
+    const forgotPassword = passwordGroup.querySelector('.forgot-password');
+    if (forgotPassword) {
+      passwordGroup.insertBefore(passwordError, forgotPassword);
+    } else {
+      passwordGroup.appendChild(passwordError);
+    }
+  }
+
+  if (passwordToggle && passwordIcon) {
+    passwordToggle.addEventListener('click', function() {
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        passwordIcon.classList.replace('fa-eye-slash', 'fa-eye');
+      } else {
+        passwordInput.type = 'password';
+        passwordIcon.classList.replace('fa-eye', 'fa-eye-slash');
+      }
+    });
+  }
+
+  if (loginForm) {
+    loginForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      clearErrors();
+      
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
     
-    // Clear previous error messages
-    clearErrors();
+      if (!validateForm(email, password)) return;
     
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
+      showLoading(true);
+      
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        showSuccess();
+      } catch (error) {
+        showLoading(false);
+        handleAuthError(error);
+      }
+    });
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      console.log("User is logged in:", user.email);
+    } else {
+      console.log("User is logged out");
+    }
+  });
+
+  function validateForm(email, password) {
     let isValid = true;
-    
-    // Check if fields are empty
-    if (email === '') {
+
+    if (!email) {
       showError('email', 'Please enter your email');
       isValid = false;
-    }
-    
-    if (password === '') {
-      showError('password', 'Please enter your password');
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showError('email', 'Please enter a valid email');
+      isValid = false;
+    } else if (!email.endsWith('@email.com') && !email.endsWith('@gmail.com')) {
+      showError('email', 'Only @email.com and @gmail.com allowed');
       isValid = false;
     }
-    
-    if (isValid) {
-      console.log('Login attempt:', { email, password });
-      // Add your authentication logic here
+
+    if (!password) {
+      showError('password', 'Please enter your password');
+      isValid = false;
+    } else if (password.length < 6) {
+      showError('password', 'Password must be at least 6 characters');
+      isValid = false;
     }
-  });
-  
-  // Clear errors when user starts typing
-  emailInput.addEventListener('input', function() {
-    clearFieldError('email');
-  });
-  
-  passwordInput.addEventListener('input', function() {
-    clearFieldError('password');
-  });
-  
-  // Helper functions
+
+    return isValid;
+  }
+
+  function handleAuthError(error) {
+    switch (error.code) {
+      case 'auth/invalid-email':
+        showError('email', 'Invalid email address');
+        break;
+      case 'auth/user-not-found':
+        showError('email', 'No account found with this email');
+        break;
+      case 'auth/wrong-password':
+        showError('password', 'Incorrect password');
+        break;
+      case 'auth/too-many-requests':
+        showError('password', 'Too many attempts. Try again later');
+        break;
+      default:
+        showError('email', 'Login failed. Please try again');
+        console.error('Authentication error:', error);
+    }
+  }
+
+  function showLoading(show) {
+    if (!loginButton) return;
+    
+    if (show) {
+      loginButton.innerHTML = '<span class="loading-spinner"></span> Logging in...';
+      loginButton.disabled = true;
+    } else {
+      loginButton.textContent = 'Log In';
+      loginButton.disabled = false;
+    }
+  }
+
+  function showSuccess() {
+    if (errorMessage) {
+      errorMessage.textContent = 'Login successful!';
+      errorMessage.style.color = 'green';
+    }
+    setTimeout(() => {
+      window.location.href = '../../LandingPage.html';
+    }, 1500);
+  }
+
   function showError(field, message) {
-    if (field === 'email') {
-      emailInput.classList.add('input-error');
-      emailUnderline.classList.add('underline-error');
-      document.getElementById('email-error').textContent = message;
-    } else if (field === 'password') {
-      passwordInput.classList.add('input-error');
-      passwordUnderline.classList.add('underline-error');
-      document.getElementById('password-error').textContent = message;
-    }
-  }
-  
-  function clearFieldError(field) {
-    if (field === 'email') {
-      emailInput.classList.remove('input-error');
-      emailUnderline.classList.remove('underline-error');
-      document.getElementById('email-error').textContent = '';
-    } else if (field === 'password') {
-      passwordInput.classList.remove('input-error');
-      passwordUnderline.classList.remove('underline-error');
-      document.getElementById('password-error').textContent = '';
-    }
-  }
-  
-  function clearErrors() {
-    clearFieldError('email');
-    clearFieldError('password');
-  }
-  
-  // Sign up link
-  const signupLink = document.querySelector('.signup-link');
-  signupLink.addEventListener('click', function(e) {
-    e.preventDefault();
-    console.log('Navigate to sign up page');
-    // Add your navigation logic here
-  });
-  
-  // Forgot password link
-  const forgotLink = document.querySelector('.forgot-link');
-  forgotLink.addEventListener('click', function(e) {
-    e.preventDefault();
-    console.log('Navigate to forgot password page');
-    // Add your forgot password logic here
-
+    const fieldElement = field === 'email' ? emailInput : passwordInput;
+    const errorElement = field === 'email' ? emailError : passwordError;
     
-  });
-});
-document.addEventListener("DOMContentLoaded", function () {
-  const loginForm = document.getElementById("loginForm");
-  const emailInput = document.getElementById("email");
-  const passwordInput = document.getElementById("password");
-  const errorMessage = document.getElementById("error-message");
-
-  loginForm.addEventListener("submit", function (e) {
-    e.preventDefault(); // Prevent form from refreshing the page
-
-    const email = emailInput.value.trim();
-    const password = passwordInput.value.trim();
-
-    // Basic validation
-    if (email === "" || password === "") {
-      errorMessage.textContent = "Please enter both email and password.";
-      errorMessage.style.color = "red";
-      return;
+    if (fieldElement) fieldElement.classList.add('input-error');
+    if (errorElement) errorElement.textContent = message;
+    if (errorMessage) {
+      errorMessage.textContent = message;
+      errorMessage.style.color = 'red';
     }
+  }
 
-    // Optional: Add more validation here, like email format or password length
-
-    // If valid, proceed to next tab/page
-    errorMessage.textContent = ""; // Clear error message
-    window.location.href = "../../LandingPage.html"; // Redirect to your next tab
-  });
+  function clearErrors() {
+    [emailInput, passwordInput].forEach(field => {
+      if (field) field.classList.remove('input-error');
+    });
+    
+    if (emailError) emailError.textContent = '';
+    if (passwordError) passwordError.textContent = '';
+    if (errorMessage) errorMessage.textContent = '';
+  }
 });
-
-
-
