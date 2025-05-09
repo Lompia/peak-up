@@ -19,16 +19,14 @@
 
 - **Frontend:** HTML, CSS, JavaScript
 - **Backend:** Firebase
-![screenshot](https://github.com/user-attachments/assets/d029773d-306a-4c9d-8d08-0d06189e6f27)
+
 
 
 ---
 
 ## 📸 Preview
 
-> *(Include a screenshot here if available)*  
-> `![Peak Up Screenshot](./screenshot.png)`
-
+![screenshot](https://github.com/user-attachments/assets/d029773d-306a-4c9d-8d08-0d06189e6f27)
 ---
 
 ## 🛠 Getting Started
