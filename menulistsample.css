@@ -69,6 +69,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  height: 64px;
   padding: 15px 20px;
   background-color: #7e9b57;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
@@ -78,7 +79,7 @@ body {
 }
 
 .hamburger {
-  font-size: 24px;
+  font-size: 22px;
   cursor: pointer;
 }
 
@@ -88,15 +89,16 @@ body {
 }
 
 .profile-section img {
-  height: 60px;
-  width: 60px;
+  height: 48px;
+  width: auto;
+  max-width: 48px;
   border-radius: 50%;
-  margin-right: 10px;
+  margin-left: 10px;
 }
 
 .logo {
-  width: 60px;
-  height: 60px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
   border-radius: 50%;
   background-color: #4a772f;
