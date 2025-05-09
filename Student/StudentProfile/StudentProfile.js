@@ -10,6 +10,7 @@ import {
   getDoc 
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+// Firebase config
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
   authDomain: "login-3350f.firebaseapp.com",
@@ -19,10 +20,12 @@ const firebaseConfig = {
   appId: "1:39316395839:web:d685f27adbe81961d1658a"
 };
 
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+// Format date helper
 function formatDate(dateString) {
   if (!dateString) return "-";
   try {
@@ -33,22 +36,20 @@ function formatDate(dateString) {
       day: 'numeric'
     });
   } catch {
-    return dateString; 
+    return dateString;
   }
 }
 
-// Password visibility toggle (from main)
-function togglePasswordVisibility() {
+// Wait for DOM content to load for non-inline handlers
+document.addEventListener("DOMContentLoaded", () => {
   const passwordField = document.getElementById("password-field");
+  const toggleBtn = document.getElementById("toggle-password-btn");
   const icon = document.getElementById("toggle-icon");
 
-  if (passwordField.textContent === "********") {
-    passwordField.textContent = "MySecret123!";
-    icon.classList.remove("fa-eye");
-    icon.classList.add("fa-eye-slash");
-  } else {
-    passwordField.textContent = "********";
-    icon.classList.remove("fa-eye-slash");
-    icon.classList.add("fa-eye");
-  }
-}
+  toggleBtn.addEventListener("click", () => {
+    const isHidden = passwordField.textContent === "********";
+    passwordField.textContent = isHidden ? "MySecret123!" : "********";
+    icon.classList.toggle("fa-eye");
+    icon.classList.toggle("fa-eye-slash");
+  });
+});
