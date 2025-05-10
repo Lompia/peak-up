@@ -525,12 +525,21 @@ body {
 .step-icon {
   width: 80px;
   height: 80px;
-  background-color: rgba(126, 155, 87, 0.2);
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 16px;
+}
+
+.steps {
+  width: 200px;
+  margin-bottom: 50px;
+}
+
+.stepss {
+  width: 200px;
+  margin-bottom: 50px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .process-step h3 {
@@ -560,7 +569,6 @@ body {
 
 .process-image img {
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 /* Why Choose Peak Up Section */
@@ -844,3 +852,7 @@ body {
     height: 100px;
   }
 }
+
+
+
+
