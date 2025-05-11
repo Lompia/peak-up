@@ -23,137 +23,195 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Password toggle functionality
-const setupPasswordToggle = (password) => {
-  const passwordField = document.getElementById('passwordField');
-  const toggleBtn = document.getElementById('togglePasswordBtn');
-  const toggleIcon = document.getElementById('toggleIcon');
-
-  // Only proceed if elements exist
-  if (!passwordField || !toggleBtn || !toggleIcon) {
-    console.warn("Password toggle elements not found");
-    return;
-  }
-
-  // Initialize with asterisks
-  passwordField.textContent = '•'.repeat(8); // Show 8 dots by default
-  passwordField.dataset.actualPassword = password || 'No password set';
-  toggleIcon.className = 'fas fa-eye-slash';
-
-  toggleBtn.addEventListener('click', () => {
-    if (passwordField.textContent === passwordField.dataset.actualPassword) {
-      // Hide password
-      passwordField.textContent = '•'.repeat(8);
-      toggleIcon.className = 'fas fa-eye-slash';
-    } else {
-      // Show password
-      passwordField.textContent = passwordField.dataset.actualPassword;
-      toggleIcon.className = 'fas fa-eye';
-    }
-  });
-};
-
-// Format date for display
-const formatDate = (dateString) => {
-  if (!dateString) return "-";
+// Format date to readable string
+function formatDate(dateString) {
+  if (!dateString) return '-';
   try {
-    const options = { year: 'numeric', month: 'long', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString('en-US', options);
-  } catch (error) {
-    console.error("Error formatting date:", error);
-    return dateString;
+    const date = new Date(dateString);
+    return isNaN(date) ? '-' : date.toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  } catch (e) {
+    return '-';
   }
-};
-
-// Safely set text content for an element
-const safeSetText = (elementId, text, fallback = "-") => {
-  const element = document.getElementById(elementId);
-  if (element) {
-    element.textContent = text || fallback;
-  } else {
-    console.warn(`Element with ID ${elementId} not found`);
-  }
-};
+}
 
 // Load user data from Firestore
-const loadUserData = async (userId) => {
+async function loadUserData(user) {
   try {
-    // First try to get from 'students' collection
-    let userDoc = await getDoc(doc(db, 'students', userId));
+    const userDoc = await getDoc(doc(db, "students", user.uid));
     
-    // If not found in 'students', try 'users' collection
-    if (!userDoc.exists()) {
-      userDoc = await getDoc(doc(db, 'users', userId));
+    if (userDoc.exists()) {
+      const userData = userDoc.data();
+      updateProfileUI(user, userData);
+      checkForSuccessMessage();
+    } else {
+      console.error("No user data found in Firestore");
+      showErrorMessage("Profile data not found. Please contact support.");
     }
-    
-    return userDoc.exists() ? userDoc.data() : null;
   } catch (error) {
     console.error("Error loading user data:", error);
-    return null;
+    showErrorMessage("Error loading profile data. Please try again later.");
   }
-};
+}
 
-// Update profile UI with user data
-const updateProfileUI = (user, userData) => {
-  if (!user || !userData) return;
+// Update all profile UI elements
+function updateProfileUI(user, userData) {
+  // Profile header
+  document.getElementById('profile-name').textContent = 
+    `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim() || 'Student';
+  
+  // Personal Information Section
+  updatePersonalInfo(userData);
+  
+  // School Information Section (including student ID)
+  updateSchoolInfo(userData);
+  
+  // User Information Section (including email)
+  updateUserInfo(user, userData);
+  
+  // Set up password visibility toggle
+  setupPasswordToggle(userData.account?.password || '');
+}
 
-  // Personal Information
-  const personal = userData.personal || {};
-  safeSetText('fullName', `${personal.givenName || ''} ${personal.middleInitial || ''} ${personal.familyName || ''}`.trim());
-  safeSetText('familyName', personal.familyName);
-  safeSetText('givenName', personal.givenName);
-  safeSetText('middleInitial', personal.middleInitial);
-  safeSetText('age', personal.age);
-  safeSetText('birthDate', formatDate(personal.birthDate));
-  safeSetText('sex', personal.sex);
+// Update personal information fields
+function updatePersonalInfo(userData) {
+  const personalFields = {
+    'family-name': userData.personal?.familyName,
+    'given-name': userData.personal?.givenName,
+    'middle-initial': userData.personal?.middleInitial,
+    'age': userData.personal?.age,
+    'birth-date': formatDate(userData.personal?.birthDate),
+    'sex': userData.personal?.sex
+  };
 
-  // School Information
-  const school = userData.school || {};
-  safeSetText('schoolId', school.id);
-  safeSetText('college', school.college);
-  safeSetText('program', school.program);
-  safeSetText('yearLevel', school.yearLevel);
+  Object.entries(personalFields).forEach(([id, value]) => {
+    document.getElementById(id).textContent = value || '-';
+  });
+}
 
-  // Account Information
-  const account = userData.account || {};
-  safeSetText('email', user.email || account.email);
-  safeSetText('userType', account.userType);
-  safeSetText('status', account.status);
-  safeSetText('createdAt', formatDate(account.createdAt));
+// Update school information fields
+function updateSchoolInfo(userData) {
+  const schoolFields = {
+    'school-id': userData.school?.id,
+    'college': userData.school?.college,
+    'program': userData.school?.program,
+    'year-level': userData.school?.yearLevel
+  };
 
-  // Setup password toggle with actual password
-  setupPasswordToggle(account.password);
-};
+  Object.entries(schoolFields).forEach(([id, value]) => {
+    document.getElementById(id).textContent = value || '-';
+  });
+}
 
-// Auth state listener
-const initializeAuthListener = () => {
-  onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      const userData = await loadUserData(user.uid);
-      updateProfileUI(user, userData);
+// Update user information fields
+function updateUserInfo(user, userData) {
+  // Email field (prefer account email, fall back to auth email)
+  document.getElementById('email').textContent = 
+    userData.account?.email || user.email || '-';
+}
+
+// Set up password visibility toggle
+function setupPasswordToggle(actualPassword) {
+  const passwordField = document.getElementById('password-field');
+  const toggleBtn = document.getElementById('toggle-password-btn');
+  const toggleIcon = document.getElementById('toggle-icon');
+  
+  let showPassword = false;
+  
+  // Initialize with hidden password
+  passwordField.textContent = "********";
+  
+  toggleBtn.addEventListener('click', () => {
+    showPassword = !showPassword;
+    
+    if (showPassword) {
+      passwordField.textContent = actualPassword || 'Not set';
+      toggleIcon.classList.replace('fa-eye-slash', 'fa-eye');
     } else {
-      window.location.href = "../../LandingPage.html";
+      passwordField.textContent = "********";
+      toggleIcon.classList.replace('fa-eye', 'fa-eye-slash');
     }
   });
-};
+}
 
-// Sign out button
-const setupSignOutButton = () => {
-  const signOutBtn = document.getElementById('signOutButton');
-  if (signOutBtn) {
-    signOutBtn.addEventListener('click', async () => {
-      try {
-        await signOut(auth);
-        window.location.href = "../../LandingPage.html";
-      } catch (error) {
-        console.error("Sign out error:", error);
-      }
-    });
+// Check for and display success message from edit page
+function checkForSuccessMessage() {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('success') === 'true') {
+    showSuccessMessage("Profile updated successfully!");
+    
+    // Clean URL after showing message
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
-};
+}
 
-// Initialize the app
+// Show success message
+function showSuccessMessage(message) {
+  const successAlert = document.createElement('div');
+  successAlert.className = 'success-message';
+  successAlert.innerHTML = `
+    <i class="fas fa-check-circle"></i>
+    <span>${message}</span>
+  `;
+  
+  const container = document.querySelector('.profile-container');
+  if (container) {
+    container.insertBefore(successAlert, container.firstChild);
+    
+    // Remove message after 5 seconds
+    setTimeout(() => {
+      successAlert.classList.add('fade-out');
+      setTimeout(() => successAlert.remove(), 300);
+    }, 5000);
+  }
+}
+
+// Show error message
+function showErrorMessage(message) {
+  const errorAlert = document.createElement('div');
+  errorAlert.className = 'error-message';
+  errorAlert.innerHTML = `
+    <i class="fas fa-exclamation-circle"></i>
+    <span>${message}</span>
+  `;
+  
+  const container = document.querySelector('.profile-container');
+  if (container) {
+    container.insertBefore(errorAlert, container.firstChild);
+    
+    // Remove message after 5 seconds
+    setTimeout(() => {
+      errorAlert.classList.add('fade-out');
+      setTimeout(() => errorAlert.remove(), 300);
+    }, 5000);
+  }
+}
+
+// Initialize the page
 document.addEventListener('DOMContentLoaded', () => {
-  initializeAuthListener();
-  setupSignOutButton();
+  // Check auth state
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      // Redirect to login if not authenticated
+      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
+    } else {
+      // Load user data if authenticated
+      loadUserData(user);
+    }
+  });
+  
+  // Set up sign out button
+  document.querySelector('.sign-out-button').addEventListener('click', async (e) => {
+    e.preventDefault();
+    try {
+      await signOut(auth);
+      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
+    } catch (error) {
+      console.error("Sign out error:", error);
+      showErrorMessage("Error signing out. Please try again.");
+    }
+  });
 });
