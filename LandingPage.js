@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
     vendorOption.style.textAlign = "center" // Center the text
     vendorOption.style.fontSize = "12px" // Smaller font size
     vendorOption.addEventListener("click", () => {
-      window.location.href = "VendorLogin/VendorLogin.html"
+      window.location.href = "vendor/vendorlogin/vendorlogin.html"
     })
 
     // Add options to dropdown content
