@@ -23,195 +23,191 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Format date to readable string
+const loadingIndicator = document.getElementById('loading-indicator');
+const errorContainer = document.getElementById('error-container');
+const contentState = document.querySelector('.content-state');
+const signOutButton = document.getElementById('sign-out-button');
+
+function showLoadingState(isLoading) {
+  if (loadingIndicator) loadingIndicator.style.display = isLoading ? 'block' : 'none';
+  if (contentState) contentState.style.display = isLoading ? 'none' : 'block';
+}
+
 function formatDate(dateString) {
-  if (!dateString) return '-';
+  if (!dateString) return 'Not specified';
   try {
-    const date = new Date(dateString);
-    return isNaN(date) ? '-' : date.toLocaleDateString('en-US', { 
-      year: 'numeric', 
-      month: 'long', 
-      day: 'numeric' 
-    });
-  } catch (e) {
-    return '-';
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    return new Date(dateString).toLocaleDateString(undefined, options);
+  } catch (error) {
+    console.error("Error formatting date:", error);
+    return 'Invalid date';
   }
 }
 
-// Load user data from Firestore
+function calculateAge(birthDate) {
+  if (!birthDate) return 'Not specified';
+  try {
+    const birth = new Date(birthDate);
+    if (isNaN(birth)) return 'Invalid date';
+    
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age.toString();
+  } catch (error) {
+    console.error("Error calculating age:", error);
+    return 'Error';
+  }
+}
+
 async function loadUserData(user) {
   try {
+    showLoadingState(true);
     const userDoc = await getDoc(doc(db, "students", user.uid));
     
     if (userDoc.exists()) {
       const userData = userDoc.data();
-      updateProfileUI(user, userData);
+      updateAllProfileFields(user, userData);
       checkForSuccessMessage();
     } else {
-      console.error("No user data found in Firestore");
       showErrorMessage("Profile data not found. Please contact support.");
     }
   } catch (error) {
     console.error("Error loading user data:", error);
-    showErrorMessage("Error loading profile data. Please try again later.");
+    showErrorMessage("Failed to load profile. Please try again later.");
+  } finally {
+    showLoadingState(false);
   }
 }
 
-// Update all profile UI elements
-function updateProfileUI(user, userData) {
-  // Profile header
-  document.getElementById('profile-name').textContent = 
-    `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim() || 'Student';
+function updateAllProfileFields(user, userData) {
+
+  updateField('profile-name', 
+    `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim() || 'Student');
   
-  // Personal Information Section
-  updatePersonalInfo(userData);
+  updateField('given-name', userData.personal?.givenName || 'Not specified');
+  updateField('middle-initial', userData.personal?.middleInitial || 'None');
+  updateField('family-name', userData.personal?.familyName || 'Not specified');
   
-  // School Information Section (including student ID)
-  updateSchoolInfo(userData);
+  const birthDate = userData.personal?.birthDate;
+  updateField('birth-date', formatDate(birthDate));
+  updateField('age', calculateAge(birthDate));
   
-  // User Information Section (including email)
-  updateUserInfo(user, userData);
+  updateField('sex', 
+    userData.personal?.gender || userData.personal?.sex || 'Not specified');
+  updateField('contact-number', userData.personal?.contactNumber || 'Not specified');
+  updateField('address', userData.personal?.address || 'Not specified');
+
+  updateField('school-id', userData.school?.id || 'Not specified');
+  updateField('college', 
+    userData.school?.college || userData.school?.department || 'Not specified');
+  updateField('program', userData.school?.program || 'Not specified');
+  updateField('year-level', userData.school?.yearLevel || 'Not specified');
+  updateField('section', userData.school?.section || 'Not specified');
+
+  updateField('email', userData.account?.email || user.email || 'Not specified');
   
-  // Set up password visibility toggle
-  setupPasswordToggle(userData.account?.password || '');
+  const passwordField = document.getElementById('password-field');
+  if (passwordField) {
+    passwordField.textContent = '********';
+    passwordField.dataset.actualPassword = userData.account?.password || '';
+  }
 }
 
-// Update personal information fields
-function updatePersonalInfo(userData) {
-  const personalFields = {
-    'family-name': userData.personal?.familyName,
-    'given-name': userData.personal?.givenName,
-    'middle-initial': userData.personal?.middleInitial,
-    'age': userData.personal?.age,
-    'birth-date': formatDate(userData.personal?.birthDate),
-    'sex': userData.personal?.sex
-  };
+function updateField(elementId, value) {
+  const element = document.getElementById(elementId);
+  if (!element) {
+    console.warn(`Element not found: ${elementId}`);
+    return;
+  }
 
-  Object.entries(personalFields).forEach(([id, value]) => {
-    document.getElementById(id).textContent = value || '-';
-  });
+  if (element.tagName === 'INPUT') {
+    element.value = value;
+  } else {
+    element.textContent = value;
+  }
 }
 
-// Update school information fields
-function updateSchoolInfo(userData) {
-  const schoolFields = {
-    'school-id': userData.school?.id,
-    'college': userData.school?.college,
-    'program': userData.school?.program,
-    'year-level': userData.school?.yearLevel
-  };
-
-  Object.entries(schoolFields).forEach(([id, value]) => {
-    document.getElementById(id).textContent = value || '-';
-  });
-}
-
-// Update user information fields
-function updateUserInfo(user, userData) {
-  // Email field (prefer account email, fall back to auth email)
-  document.getElementById('email').textContent = 
-    userData.account?.email || user.email || '-';
-}
-
-// Set up password visibility toggle
-function setupPasswordToggle(actualPassword) {
+function setupPasswordToggle() {
   const passwordField = document.getElementById('password-field');
   const toggleBtn = document.getElementById('toggle-password-btn');
   const toggleIcon = document.getElementById('toggle-icon');
   
-  let showPassword = false;
-  
-  // Initialize with hidden password
-  passwordField.textContent = "********";
+  if (!passwordField || !toggleBtn || !toggleIcon) {
+    console.warn("Password toggle elements not found");
+    return;
+  }
   
   toggleBtn.addEventListener('click', () => {
-    showPassword = !showPassword;
-    
-    if (showPassword) {
-      passwordField.textContent = actualPassword || 'Not set';
-      toggleIcon.classList.replace('fa-eye-slash', 'fa-eye');
-    } else {
-      passwordField.textContent = "********";
-      toggleIcon.classList.replace('fa-eye', 'fa-eye-slash');
-    }
+    const isVisible = passwordField.textContent !== '********';
+    passwordField.textContent = isVisible 
+      ? '********' 
+      : (passwordField.dataset.actualPassword || 'Not specified');
+    toggleIcon.classList.toggle('fa-eye-slash', !isVisible);
+    toggleIcon.classList.toggle('fa-eye', isVisible);
   });
 }
 
-// Check for and display success message from edit page
 function checkForSuccessMessage() {
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('success') === 'true') {
-    showSuccessMessage("Profile updated successfully!");
-    
-    // Clean URL after showing message
+    showTemporaryMessage('success', 'Profile updated successfully!');
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 }
 
-// Show success message
-function showSuccessMessage(message) {
-  const successAlert = document.createElement('div');
-  successAlert.className = 'success-message';
-  successAlert.innerHTML = `
-    <i class="fas fa-check-circle"></i>
-    <span>${message}</span>
+function showTemporaryMessage(type, text) {
+  const container = document.querySelector('.profile-container') || document.body;
+  const messageDiv = document.createElement('div');
+  messageDiv.className = `${type}-message`;
+  messageDiv.innerHTML = `
+    <i class="fas ${type === 'error' ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i>
+    <span>${text}</span>
   `;
   
-  const container = document.querySelector('.profile-container');
-  if (container) {
-    container.insertBefore(successAlert, container.firstChild);
-    
-    // Remove message after 5 seconds
-    setTimeout(() => {
-      successAlert.classList.add('fade-out');
-      setTimeout(() => successAlert.remove(), 300);
-    }, 5000);
-  }
+  container.prepend(messageDiv);
+  setTimeout(() => {
+    messageDiv.classList.add('fade-out');
+    setTimeout(() => messageDiv.remove(), 500);
+  }, 5000);
 }
 
-// Show error message
 function showErrorMessage(message) {
-  const errorAlert = document.createElement('div');
-  errorAlert.className = 'error-message';
-  errorAlert.innerHTML = `
-    <i class="fas fa-exclamation-circle"></i>
-    <span>${message}</span>
-  `;
-  
-  const container = document.querySelector('.profile-container');
-  if (container) {
-    container.insertBefore(errorAlert, container.firstChild);
-    
-    // Remove message after 5 seconds
-    setTimeout(() => {
-      errorAlert.classList.add('fade-out');
-      setTimeout(() => errorAlert.remove(), 300);
-    }, 5000);
+  if (errorContainer) {
+    errorContainer.textContent = message;
+    errorContainer.style.display = 'block';
+  } else {
+    showTemporaryMessage('error', message);
   }
 }
 
-// Initialize the page
+function setupSignOut() {
+  if (signOutButton) {
+    signOutButton.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await signOut(auth);
+        window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
+      } catch (error) {
+        console.error("Sign out error:", error);
+        showErrorMessage("Failed to sign out. Please try again.");
+      }
+    });
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Check auth state
-  onAuthStateChanged(auth, (user) => {
-    if (!user) {
-      // Redirect to login if not authenticated
-      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
-    } else {
-      // Load user data if authenticated
-      loadUserData(user);
-    }
-  });
+  setupPasswordToggle();
   
-  // Set up sign out button
-  document.querySelector('.sign-out-button').addEventListener('click', async (e) => {
-    e.preventDefault();
-    try {
-      await signOut(auth);
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      loadUserData(user);
+      setupSignOut();
+    } else {
       window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
-    } catch (error) {
-      console.error("Sign out error:", error);
-      showErrorMessage("Error signing out. Please try again.");
     }
   });
 });

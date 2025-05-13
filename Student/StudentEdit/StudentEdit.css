@@ -434,7 +434,7 @@ input.error {
   margin-bottom: 10px;
   min-height: 20px;
 }
-/* Add these styles for the modal password field */
+
 #auth-modal .password-container {
   position: relative;
   width: 100%;

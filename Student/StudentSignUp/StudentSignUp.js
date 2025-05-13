@@ -1,7 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { 
   getAuth, 
-  createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  createUserWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { 
   getFirestore, 
   doc, 
@@ -273,18 +274,15 @@ document.addEventListener('DOMContentLoaded', function() {
   const yearLevelSelect = document.getElementById('yearLevel');
   const strengthDisplay = document.getElementById('password-strength');
   const passwordRules = document.getElementById('password-rules');
-  const nextButton = document.getElementById('submitButton');
+  const submitButton = document.getElementById('submitButton');
 
-  // Initialize form
   initializePasswordFields();
-  window.filterPrograms(); // Initial filter call
+  window.filterPrograms(); 
 
-  // Event listeners for college select
   if (collegeSelect) {
     collegeSelect.addEventListener('change', window.filterPrograms);
   }
 
-  // Age input styling
   if (ageInput) {
     ageInput.readOnly = true;
     ageInput.style.backgroundColor = '#f0f0f0';
@@ -292,7 +290,6 @@ document.addEventListener('DOMContentLoaded', function() {
     ageInput.style.cursor = 'not-allowed';
   }
 
-  // School ID validation
   if (schoolIdInput) {
     schoolIdInput.addEventListener('input', function() {
       this.value = this.value.replace(/\D/g, '').substring(0, 12);
@@ -300,34 +297,32 @@ document.addEventListener('DOMContentLoaded', function() {
 
     schoolIdInput.addEventListener('blur', async function() {
       if (!this.value || this.value.length < 8) {
-        showError(this, 'School ID must be at least 8 digits');
+        showError(this, 'School ID must be at least 8 digits.');
       } else {
         try {
           const idExists = await checkSchoolIdExists(this.value.trim());
           if (idExists) {
-            showError(this, 'This School ID is already registered');
+            showError(this, 'This School ID is already registered.');
           } else {
             clearError(this);
           }
         } catch (error) {
-          showError(this, 'Error validating School ID');
+          showError(this, 'Error validating School ID.');
         }
       }
     });
   }
 
-  // Email validation
   if (emailInput) {
     emailInput.addEventListener('blur', function() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
-        showError(this, 'Please enter a valid email address');
+        showError(this, 'Please enter a valid email address.');
       } else {
         clearError(this);
       }
     });
   }
 
-  // Birthdate validation
   if (birthDateInput) {
     birthDateInput.addEventListener('change', function() {
       const birthDate = new Date(this.value);
@@ -336,7 +331,7 @@ document.addEventListener('DOMContentLoaded', function() {
       const age = calculateAge(this.value);
       
       if (birthYear > currentYear - 16) {
-        showError(this, 'Student must be at least 16 years old');
+        showError(this, 'Invalid Birthdate. Please try again.');
         this.value = '';
         if (ageInput) ageInput.value = '';
       } else if (age && ageInput) {
@@ -346,7 +341,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Name validation (silent - no error display)
   [familyNameInput, givenNameInput].forEach(input => {
     if (input) {
       input.addEventListener('input', function() {
@@ -355,14 +349,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
-  // Middle initial validation (silent - no error display)
   if (middleInitialInput) {
     middleInitialInput.addEventListener('input', function() {
       this.value = this.value.replace(/[^A-Za-z]/g, '').substring(0, 1);
     });
   }
 
-  // Password strength indicator
   if (password) {
     password.addEventListener('focus', function() {
       if (passwordRules) passwordRules.style.display = 'block';
@@ -374,7 +366,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (strengthDisplay) strengthDisplay.style.display = 'none';
       
       if (this.value === '') {
-        showError(this, 'Password is required');
+        showError(this, 'Password is required.');
         return;
       }
       
@@ -397,8 +389,7 @@ document.addEventListener('DOMContentLoaded', function() {
         strengthDisplay.textContent = `Password Strength: ${strengthText}`;
         strengthDisplay.style.color = strengthColor;
       }
-      
-      // Update rule indicators
+
       if (passwordRules) {
         document.getElementById('rule-length').style.color = length ? 'green' : 'red';
         document.getElementById('rule-uppercase').style.color = upper ? 'green' : 'red';
@@ -409,13 +400,12 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Confirm password validation
   if (confirmPassword && password) {
     confirmPassword.addEventListener('input', function() {
       if (this.value && password.value) {
         if (this.value !== password.value) {
-          showError(this, 'Passwords do not match');
-          showError(password, 'Passwords do not match');
+          showError(this, 'Passwords do not match.');
+          showError(password, 'Passwords do not match.');
         } else {
           clearError(this);
           clearError(password);
@@ -433,32 +423,65 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Form submission
   form.addEventListener('submit', async function(e) {
     e.preventDefault();
 
-    // Change button to loading state
-    if (nextButton) {
-      nextButton.disabled = true;
-      nextButton.innerHTML = `
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.innerHTML = `
         <span class="loading-spinner"></span>
-        Loading
+        Creating Account...
       `;
-      nextButton.style.opacity = '0.8';
+      submitButton.style.opacity = '0.8';
     }
 
-    // Validate all fields
     let isValid = true;
-    
-    // First check password match
-    if (password && confirmPassword && password.value !== confirmPassword.value) {
-      showError(confirmPassword, 'Passwords do not match. Please try again.');
-      showError(password, 'Passwords do not match. Please try again.');
+
+    // Validate all required fields
+    if (!familyNameInput || !validateNameInput(familyNameInput)) {
+      showError(familyNameInput, 'Please enter a valid family name (letters only)');
       isValid = false;
     }
 
-    // Validate password strength
-    if (password) {
+    if (!givenNameInput || !validateNameInput(givenNameInput)) {
+      showError(givenNameInput, 'Please enter a valid given name (letters only)');
+      isValid = false;
+    }
+
+    if (middleInitialInput && !validateMiddleInitial(middleInitialInput)) {
+      showError(middleInitialInput, 'Middle initial must be a single letter or empty');
+      isValid = false;
+    }
+
+    if (!birthDateInput || !birthDateInput.value) {
+      showError(birthDateInput, 'Please select a valid birth date');
+      isValid = false;
+    }
+
+    if (!ageInput || !validateAgeInput(ageInput)) {
+      showError(ageInput, 'Age must be between 16 and 100');
+      isValid = false;
+    }
+
+    if (!schoolIdInput || !schoolIdInput.value || schoolIdInput.value.length < 8) {
+      showError(schoolIdInput, 'School ID must be at least 8 digits');
+      isValid = false;
+    }
+
+    if (!sexSelect || !sexSelect.value) {
+      showError(sexSelect, 'Please select your sex');
+      isValid = false;
+    }
+
+    if (!emailInput || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
+      showError(emailInput, 'Please enter a valid email address');
+      isValid = false;
+    }
+
+    if (!password) {
+      showError(password, 'Password is required');
+      isValid = false;
+    } else {
       const { isValid: isPasswordValid, feedback } = checkPasswordStrength(password.value);
       if (!isPasswordValid) {
         showError(password, feedback);
@@ -466,52 +489,33 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     }
 
-    // Validate names (silent validation)
-    if (familyNameInput && !validateNameInput(familyNameInput)) isValid = false;
-    if (givenNameInput && !validateNameInput(givenNameInput)) isValid = false;
-    if (middleInitialInput && !validateMiddleInitial(middleInitialInput)) isValid = false;
-    
-    // Validate age and birthdate
-    if (birthDateInput && !birthDateInput.value) {
-      showError(birthDateInput, 'Please select a birth date');
+    if (!confirmPassword || !confirmPassword.value || password.value !== confirmPassword.value) {
+      showError(confirmPassword, 'Passwords must match');
       isValid = false;
     }
-    if (ageInput && !validateAgeInput(ageInput)) isValid = false;
-    
-    // Validate school ID
-    if (schoolIdInput) {
-      if (!schoolIdInput.value || schoolIdInput.value.length < 8) {
-        showError(schoolIdInput, 'School ID must be at least 8 digits');
-        isValid = false;
-      } else {
-        try {
-          const idExists = await checkSchoolIdExists(schoolIdInput.value.trim());
-          if (idExists) {
-            showError(schoolIdInput, 'This School ID is already registered');
-            isValid = false;
-          }
-        } catch (error) {
-          showError(schoolIdInput, 'Error validating School ID');
-          isValid = false;
-        }
-      }
-    }
-    
-    // Validate email
-    if (emailInput && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
-      showError(emailInput, 'Please enter a valid email address');
+
+    if (!collegeSelect || !collegeSelect.value) {
+      showError(collegeSelect, 'Please select your college');
       isValid = false;
     }
-    
+
+    if (!programSelect || !programSelect.value) {
+      showError(programSelect, 'Please select your program');
+      isValid = false;
+    }
+
+    if (!yearLevelSelect || !yearLevelSelect.value) {
+      showError(yearLevelSelect, 'Please select your year level');
+      isValid = false;
+    }
+
     if (!isValid) {
-      // Reset button state
-      if (nextButton) {
-        nextButton.disabled = false;
-        nextButton.innerHTML = 'Next';
-        nextButton.style.opacity = '1';
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.innerHTML = 'Create Account';
+        submitButton.style.opacity = '1';
       }
-      
-      // Scroll to first error
+
       const firstError = form.querySelector('.error');
       if (firstError) {
         firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -520,53 +524,53 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     try {
-      const email = emailInput?.value.trim();
-      const passwordValue = password?.value;
-
-      if (!email || !passwordValue) {
-        throw new Error('Email and password are required');
+      // Verify school ID is unique
+      const idExists = await checkSchoolIdExists(schoolIdInput.value.trim());
+      if (idExists) {
+        showError(schoolIdInput, 'This School ID is already registered.');
+        throw new Error('Duplicate school ID');
       }
 
-
+      // Create user with email and password
       const userCredential = await createUserWithEmailAndPassword(
         auth,
-        email,
-        passwordValue
+        emailInput.value.trim(),
+        password.value
       );
 
+      // Store user data in Firestore (without password)
       const userData = {
         personal: {
-          familyName: familyNameInput?.value.trim(),
-          givenName: givenNameInput?.value.trim(),
-          middleInitial: middleInitialInput?.value.trim(),
-          age: parseInt(ageInput?.value),
-          birthDate: birthDateInput?.value,
-          sex: sexSelect?.value
+          familyName: familyNameInput.value.trim(),
+          givenName: givenNameInput.value.trim(),
+          middleInitial: middleInitialInput.value.trim(),
+          age: parseInt(ageInput.value),
+          birthDate: birthDateInput.value,
+          sex: sexSelect.value
         },
         school: {
-          id: schoolIdInput?.value.trim(),
-          college: collegeSelect?.value,
-          program: programSelect?.value,
-          yearLevel: yearLevelSelect?.value
+          id: schoolIdInput.value.trim(),
+          college: collegeSelect.value,
+          program: programSelect.value,
+          yearLevel: yearLevelSelect.value
         },
         account: {
-          email: email,
-          password: passwordValue,
+          email: emailInput.value.trim(),
+          password: password.value,
           createdAt: new Date().toISOString(),
           userType: 'student',
           status: 'pending',
           uid: userCredential.user.uid,
           passwordMetadata: {
             lastChanged: new Date().toISOString(),
-            strength: checkPasswordStrength(passwordValue).score
+            strength: checkPasswordStrength(password.value).score
           }
         }
       };
 
-      // Save to Firestore
       await setDoc(doc(db, 'students', userCredential.user.uid), userData);
       
-      // Store user ID in sessionStorage for the next page
+      // Store temporary user ID for document submission
       sessionStorage.setItem('tempUserId', userCredential.user.uid);
       
       // Redirect to document submission page
@@ -575,28 +579,33 @@ document.addEventListener('DOMContentLoaded', function() {
     } catch (error) {
       console.error("Registration error:", error);
       
-      // Reset button state
-      if (nextButton) {
-        nextButton.disabled = false;
-        nextButton.innerHTML = 'Next';
-        nextButton.style.opacity = '1';
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.innerHTML = 'Create Account';
+        submitButton.style.opacity = '1';
       }
+      
+      let errorMessage = 'Registration failed. Please try again.';
       
       switch (error.code) {
         case 'auth/email-already-in-use':
-          showError(emailInput, 'This email is already registered');
+          errorMessage = 'This email is already registered.';
+          showError(emailInput, errorMessage);
           break;
         case 'auth/weak-password':
-          showError(password, 'Password should be at least 8 characters');
+          errorMessage = 'Password should be at least 8 characters.';
+          showError(password, errorMessage);
           break;
         case 'auth/invalid-email':
-          showError(emailInput, 'Please enter a valid email address');
+          errorMessage = 'Please enter a valid email address.';
+          showError(emailInput, errorMessage);
           break;
         case 'auth/operation-not-allowed':
-          showError(emailInput, 'Account creation is currently disabled');
+          errorMessage = 'Account creation is currently disabled.';
+          showError(emailInput, errorMessage);
           break;
         default:
-          showError(emailInput, 'Registration failed. Please try again');
+          showError(form, errorMessage);
       }
     }
   });

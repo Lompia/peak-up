@@ -198,8 +198,6 @@ input, select {
 .error-message {
   color: red;
   font-size: 0.85rem;
-  margin-top: 1px;
-  margin-bottom: 1px;
   display: none; /* Hidden initially */
 }
 
