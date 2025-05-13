@@ -26,6 +26,22 @@ document.addEventListener('DOMContentLoaded', function() {
   const passwordIcon = passwordToggle?.querySelector('i');
   const loginButton = document.querySelector('.login-button');
   const errorMessage = document.getElementById('error-message');
+  const exitButton = document.getElementById('exitButton');
+  
+  // Handle exit button click based on auth state
+  if (exitButton) {
+    exitButton.addEventListener('click', () => {
+      // Check if user is logged in
+      const user = auth.currentUser;
+      if (user) {
+        // If logged in, go to logged-in landing page
+        window.location.href = '../../LandingPage-loggedin.html';
+      } else {
+        // If not logged in, go to regular landing page
+        window.location.href = '../../LandingPage.html';
+      }
+    });
+  }
   
   const emailGroup = emailInput?.parentElement;
   const passwordGroup = passwordInput?.parentElement?.parentElement;
@@ -68,21 +84,30 @@ document.addEventListener('DOMContentLoaded', function() {
       
       const email = emailInput.value.trim();
       const password = passwordInput.value;
+      
+      console.log('Login form submitted');
     
-      if (!validateForm(email, password)) return;
+      if (!validateForm(email, password)) {
+        console.log('Form validation failed');
+        return;
+      }
     
       showLoading(true);
+      console.log('Attempting Firebase authentication...');
       
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        console.log('Authentication successful for user:', userCredential.user.email);
         showSuccess();
       } catch (error) {
+        console.error('Authentication error:', error);
         showLoading(false);
         handleAuthError(error);
       }
     });
   }
 
+  // We'll handle auth state changes globally, not in this handler
   onAuthStateChanged(auth, (user) => {
     if (user) {
       console.log("User is logged in:", user.email);
@@ -153,8 +178,40 @@ document.addEventListener('DOMContentLoaded', function() {
       errorMessage.textContent = 'Login successful!';
       errorMessage.style.color = 'green';
     }
+    
+    // Get redirect URL from form data attribute
+    const redirectUrl = loginForm.getAttribute('data-redirect') || '../../LandingPage-loggedin.html';
+    console.log('Login successful, preparing redirection to:', redirectUrl);
+    
+    // Store authentication state
+    localStorage.setItem('userAuthenticated', 'true');
+    sessionStorage.setItem('userLoggedIn', 'true');
+    
+    // Force immediate redirect using both methods for redundancy
     setTimeout(() => {
-      window.location.href = '../../LandingPage.html';
+      console.log('Executing redirect now...');
+      try {
+        // Log details for debugging
+        console.log('Current location:', window.location.href);
+        console.log('Target location:', redirectUrl);
+        
+        // First attempt: direct assignment
+        window.location.href = redirectUrl;
+        
+        // Second attempt: use replace (cleaner history)
+        setTimeout(() => {
+          window.location.replace(redirectUrl);
+        }, 100);
+        
+        // Last resort: if both fail after a delay, use direct assignment with random param to avoid caching
+        setTimeout(() => {
+          const cacheBuster = '?nocache=' + new Date().getTime();
+          window.location.href = redirectUrl + cacheBuster;
+        }, 300);
+      } catch (e) {
+        console.error('Error during redirect:', e);
+        alert('Redirect failed. Please navigate to the homepage manually.');
+      }
     }, 1500);
   }
 
