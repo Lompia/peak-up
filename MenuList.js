@@ -1,5 +1,5 @@
 // Cart state
-let cartItems = [];
+let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
 let isCartOpen = false;
 
 // Add user type check
@@ -160,13 +160,13 @@ function attachMenuItemListeners(item) {
       return;
     }
 
-    const itemData = {
-      id: item.dataset.id,
-      name: item.dataset.name,
-      price: parseFloat(item.dataset.price),
-      category: item.dataset.category,
-      image: item.querySelector('img').src
-    };
+      const itemData = {
+        id: item.dataset.id,
+        name: item.dataset.name,
+        price: parseFloat(item.dataset.price),
+        category: item.dataset.category,
+        image: item.querySelector('img').src
+      };
     
     showItemDetailsModal(itemData);
   });
@@ -239,7 +239,7 @@ function toggleCategory(category) {
       // Remove display:flex after animation completes
       setTimeout(() => {
         if (categoryList.classList.contains('collapsed')) {
-          categoryList.style.display = 'none';
+      categoryList.style.display = 'none';
         }
       }, ANIMATION_DURATION);
     }
@@ -331,7 +331,7 @@ confirmAddToCart.addEventListener('click', () => {
       });
     }
     
-    // Update cart display
+    // Update cart display and save
     updateCartDisplay();
     
     // Hide modal
@@ -351,22 +351,9 @@ itemDetailsModal.addEventListener('click', (e) => {
   }
 });
 
-// Remove item from cart
-function removeFromCart(itemId) {
-  const existingItemIndex = cartItems.findIndex(item => item.id === itemId);
-  
-  if (existingItemIndex !== -1) {
-    if (cartItems[existingItemIndex].quantity > 1) {
-      // If quantity > 1, decrease quantity
-      cartItems[existingItemIndex].quantity -= 1;
-    } else {
-      // Otherwise remove item completely
-      cartItems.splice(existingItemIndex, 1);
-    }
-    
-    // Update cart display
-    updateCartDisplay();
-  }
+// Save cart to localStorage
+function saveCartToStorage() {
+  localStorage.setItem('cartItems', JSON.stringify(cartItems));
 }
 
 // Update cart display
@@ -410,6 +397,27 @@ function updateCartDisplay() {
   // Update total price
   const totalPrice = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
   cartTotalPrice.textContent = `₱${totalPrice.toFixed(2)}`;
+  
+  // Save to localStorage
+  saveCartToStorage();
+}
+
+// Remove item from cart
+function removeFromCart(itemId) {
+  const existingItemIndex = cartItems.findIndex(item => item.id === itemId);
+  
+  if (existingItemIndex !== -1) {
+    if (cartItems[existingItemIndex].quantity > 1) {
+      // If quantity > 1, decrease quantity
+      cartItems[existingItemIndex].quantity -= 1;
+    } else {
+      // Otherwise remove item completely
+      cartItems.splice(existingItemIndex, 1);
+    }
+    
+    // Update cart display and save
+    updateCartDisplay();
+  }
 }
 
 // Handle checkout
