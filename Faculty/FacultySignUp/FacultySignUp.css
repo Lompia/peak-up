@@ -145,6 +145,7 @@ form legend {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  width: 100%;
 }
 
 input, select {
@@ -154,21 +155,52 @@ input, select {
   border-radius: 8px;
   margin-bottom: 0.75rem;
   font-size: 1rem;
-}
-
-.email1 {
   width: 100%;
 }
 
-#password-strength {
-  margin-bottom: 0.75rem;
-  font-size: 0.9rem;
-  color: #555;
+.school-info-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.school-info-row > * {
+  flex: 1;
+  min-width: 150px;
+}
+
+.school-info-row .form-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.school-info-row select {
+  flex: 1;
+  width: 100%;
+}
+
+#facultyId-error {
+  margin-top: -0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.user-info-row {
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+}
+
+.user-info-row > .form-group {
+  flex: 1;
+  min-width: 0;
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
+  width: 100%;
 }
 
 .next-button {
@@ -196,31 +228,41 @@ input, select {
 .error-message {
   color: red;
   font-size: 0.85rem;
+  display: none; /* Hidden initially */
   margin-top: 4px;
 }
 
-#password-rules {
-  list-style-type: none;
-  padding-left: 0;
-  font-size: 0.85rem;
-  margin-bottom: 10px;
+.error-message.show {
+  display: flex; /* Only shown when there's an error */
+  align-items: center;
+  padding: 1px;
 }
 
-#password-rules li {
+.error-message i {
+  margin-right: 5px;
+}
+
+input.error, select.error {
+  border: 1px solid red !important;
+  background-color: rgba(255, 0, 0, 0.03);
+}
+
+.error-container {
   color: red;
-}
-
-#password-rules li.valid {
-  color: green;
+  font-size: 0.85rem;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
 }
 
 .password-container {
   position: relative;
+  width: 100%;
 }
 
 .password-container input {
   width: 100%;
-  padding-right: 40px;
+  padding-right: 20px;
 }
 
 .password-toggle {
@@ -232,19 +274,12 @@ input, select {
   background: none;
   cursor: pointer;
   color: #666;
-}
-
-.password-rules li {
-  list-style: none;
-  color: gray;
-  font-size: 0.9em;
-}
-.password-rules li.valid {
-  color: green;
-}
-
-#password-rules {
-  display: none;
+  padding: 0;
+  width: 24px;
+  height: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .cancel-button {
@@ -264,3 +299,178 @@ input, select {
 .cancel-button:hover {
   background-color: #2a5002;
 }
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[readonly] {
+    background-color: #f0f0f0;
+    color: #666;
+    cursor: not-allowed;
+}
+
+.next-button .loading-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 1s ease-in-out infinite;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.name-group {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+}
+
+.middle-initial {
+  width: 60px !important;
+  min-width: 60px !important;
+  flex: none !important;
+}
+
+/* Password Rules Container */
+.password-rules-container {
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.password-rules-and-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+#password-rules {
+  list-style-type: none;
+  padding-left: 0;
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+  display: none; /* Hidden initially */
+  background: transparent; /* No background */
+  border-left: none; /* Removed green border */
+}
+
+#password-rules li {
+  color: gray;
+  position: relative;
+  padding-left: 20px;
+  transition: color 0.3s ease;
+}
+
+#password-rules li:before {
+  content: "•";
+  position: absolute;
+  left: 8px;
+}
+
+#password-rules li.invalid {
+  color: red; /* Red when rule is not met - matching Student signup */
+}
+
+#password-rules li.valid {
+  color: green; /* Match Student signup green color */
+}
+
+/* Password Strength Indicator */
+#password-strength {
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  min-height: 1rem;
+  width: 100%;
+  display: none;
+}
+
+.strength-indicator {
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  min-height: 1rem;
+  width: 100%;
+  display: none;
+}
+
+input.error {
+  border-color: red;
+  background-color: #fff0f0;
+}
+
+@media (max-width: 768px) {
+  .form-row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .user-info-row {
+    flex-direction: column;
+  }
+  
+  .name-group {
+    flex-direction: row;
+  }
+  
+  .school-info-row > * {
+    flex: 1 0 100%;
+  }
+  
+  .password-rules {
+    columns: 1;
+  }
+}
+
+/* Age, Birthdate, Sex Row */
+.form-row.age-birthdate-sex {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.form-row.age-birthdate-sex > * {
+  min-width: 0;
+}
+
+.form-row.age-birthdate-sex .form-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-row.age-birthdate-sex .error-container {
+  position: absolute;
+  bottom: -18px;
+  left: 0;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .form-row.age-birthdate-sex {
+    grid-template-columns: 1fr;
+  }
+}
+
+#age-error {
+  margin: 5px 0;
+}
+
+#age-error .error-message {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#age-error .error-message span {
+  overflow: visible;
+  text-overflow: clip;
+}
+

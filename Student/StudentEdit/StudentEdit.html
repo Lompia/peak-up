@@ -10,6 +10,28 @@
 </head>
 <body>
   <a href="../../LandingPage.html" class="exit-button">&times;</a>
+
+  <!-- Authentication Modal -->
+  <div id="auth-modal" class="auth-modal">
+    <div class="modal-content">
+      <h3>Reauthentication Required</h3>
+      <p>Please enter your current password to change your password:</p>
+      <div class="password-container">
+        <input type="password" id="current-password" placeholder="Current Password" required>
+        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('current-password', this)">
+          <i class="fas fa-eye-slash"></i>
+        </button>
+      </div>
+      <div id="auth-error" class="error-message"></div>
+      <div class="modal-buttons">
+        <button id="cancel-auth" class="cancel-button">Cancel</button>
+        <button id="confirm-auth" class="next-button">
+          <span id="confirm-text">Confirm</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  
   <div class="signup-container">
     <!-- Left side -->
     <div class="signup-left">
@@ -41,7 +63,7 @@
               </div>
             </div>
             <div class="form-row">
-              <input type="number" id="age" placeholder="Age *" required>
+              <input type="number" id="age" placeholder="Age *" required readonly>
               <input type="date" id="birthDate" placeholder="Birth Date *" required>
               <select id="sex" required>
                 <option value="" disabled selected>Sex *</option>
