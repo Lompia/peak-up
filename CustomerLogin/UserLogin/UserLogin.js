@@ -125,10 +125,8 @@ document.addEventListener('DOMContentLoaded', function() {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showError('email', 'Please enter a valid email');
       isValid = false;
-    } else if (!email.endsWith('@email.com') && !email.endsWith('@gmail.com')) {
-      showError('email', 'Only @email.com and @gmail.com allowed');
-      isValid = false;
     }
+    // All email domains are allowed (gmail.com, yahoo.com, etc.)
 
     if (!password) {
       showError('password', 'Please enter your password');
@@ -221,7 +219,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     if (fieldElement) fieldElement.classList.add('input-error');
     if (errorElement) errorElement.textContent = message;
-    if (errorMessage) {
+    
+    // Only show password errors in the main error element, not email errors
+    if (errorMessage && field === 'password') {
       errorMessage.textContent = message;
       errorMessage.style.color = 'red';
     }

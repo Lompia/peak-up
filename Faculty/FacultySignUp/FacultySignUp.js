@@ -297,6 +297,8 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!this.value) {
         showError(this, 'Email is required');
       } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
+        // This regex validates email format without restricting domains
+        // Valid formats include @gmail.com, @yahoo.com, and all other valid domains
         showError(this, 'Please enter a valid email address.');
       } else {
         clearError(this);
@@ -451,10 +453,13 @@ document.addEventListener('DOMContentLoaded', function() {
       isValid = false;
     }
     
+    // Email validation - accepts all valid email formats (gmail, yahoo, etc.)
     if (!emailInput.value.trim()) {
       showError(emailInput, 'Email is required');
       isValid = false;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
+      // This validation accepts all properly formatted email addresses
+      // including @yahoo.com, @gmail.com, and all other valid domains
       showError(emailInput, 'Please enter a valid email');
       isValid = false;
     }
