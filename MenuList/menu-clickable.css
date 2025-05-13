@@ -1,0 +1,51 @@
+/* Direct CSS fixes to make menu items clickable */
+.menu-item {
+  cursor: pointer !important;
+  position: relative !important;
+  z-index: 1 !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.menu-item:hover {
+  transform: translateY(-5px) !important;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1) !important;
+}
+
+.menu-item img {
+  pointer-events: none !important;
+}
+
+.menu-item p {
+  pointer-events: none !important;
+}
+
+.menu-item .cart-hover {
+  pointer-events: none !important;
+}
+
+.menu-item .cart-overlay {
+  pointer-events: none !important;
+}
+
+/* Force all menu items to have a higher z-index to ensure clickability */
+.menu-items {
+  position: relative !important;
+  z-index: 5 !important;
+}
+
+/* Add a subtle effect to indicate clickability */
+.menu-item::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(57, 108, 3, 0);
+  transition: background-color 0.3s ease;
+  pointer-events: none;
+}
+
+.menu-item:hover::after {
+  background-color: rgba(57, 108, 3, 0.1);
+}

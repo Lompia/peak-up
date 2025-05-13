@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu List with Cart</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="MenuList.css">
+  <link rel="stylesheet" href="MenuList-fixes.css">
+  <link rel="stylesheet" href="menu-clickable.css">
+  <link rel="stylesheet" href="direct-fixes.css">
+  <link rel="stylesheet" href="cart-style.css">
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+  <div class="side-menu">
+    <div class="menu-content">
+      <div class="navigation-logo">
+        <img src="../FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+        <img src="../FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
+      </div>
+
+      <div class="dashboard-item" onclick="location.href='../Orders.html'">
+        <i class="fas fa-box"></i>
+        <span>Orders</span>
+      </div>
+      <div class="dashboard-item active" onclick="location.href='MenuList.html'">
+        <i class="fas fa-utensils"></i>
+        <span>Menu</span>
+      </div>
+      <div class="dashboard-item" onclick="location.href='../Billing.html'">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Billing</span>
+      </div>
+      <div class="dashboard-item" onclick="location.href='../Sales.html'">
+        <i class="fas fa-chart-line"></i>
+        <span>Sales</span>
+      </div>
+    </div>
+
+    <div class="user-profile">
+      <a href="../Student/StudentProfile/studentprofile.html" class="profile-link">
+        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
+      </a>
+      <div class="user-details">
+        <div class="user-name">Jane Doe</div>
+        <div class="user-email">jane.doe@example.com</div>
+      </div>
+      <i class="fas fa-arrow-circle-left profile-icon" onclick="location.href='../vendorprofile.html'" title="Back to Profile"></i>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <div class="hamburger" id="hamburger" onclick="document.body.classList.toggle('drawer-open');" style="cursor:pointer;">
+        <i class="fas fa-bars"></i>
+      </div>
+      <div class="profile-section">
+        <a href="../LandingPage-loggedin.html" class="logo-link">
+          <img src="../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </a>
+        <a href="../Student/StudentProfile/studentprofile.html" class="profile-link">
+          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-img">
+        </a>
+      </div>
+
+      <div id="cart-icon" style="position: relative; margin-left: auto; margin-right: 20px; cursor:pointer;">
+        <i class="fas fa-shopping-cart fa-lg"></i>
+        <span id="cart-count" class="cart-count">0</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="main">
+      <div style="display: flex; align-items: center;">
+        <h1>Menu List</h1>
+        <div class="utensil"><i class="fas fa-utensils"></i></div>
+      </div>
+
+      <!-- Dishes -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="dishes-toggle"><i class="fas fa-concierge-bell"></i> Dishes</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="dishes-list">
+          <div class="menu-item" data-id="d1" data-name="Adobo" data-price="150" data-category="dishes" onclick="showDirectItemModal(this)" style="cursor:pointer;">
+            <img src="https://images.unsplash.com/photo-1600891963935-9e9544daf776?w=400" alt="Adobo">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Adobo</p>
+          </div>
+          <div class="menu-item" data-id="d2" data-name="Sinigang" data-price="180" data-category="dishes" onclick="showDirectItemModal(this)" style="cursor:pointer;">
+            <img src="https://images.unsplash.com/photo-1576675784432-994941412b3d?w=400" alt="Sinigang">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Sinigang</p>
+          </div>
+          <div class="menu-item" data-id="d3" data-name="Kare-Kare" data-price="200" data-category="dishes" onclick="showDirectItemModal(this)" style="cursor:pointer;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Kare-kare_oxtail_stew_1.jpg/800px-Kare-kare_oxtail_stew_1.jpg" alt="Kare-Kare">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Kare-Kare</p>
+          </div>
+          <div class="menu-item" data-id="d4" data-name="Lechon Kawali" data-price="220" data-category="dishes" onclick="showDirectItemModal(this)" style="cursor:pointer;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Lechon_kawali.jpg/800px-Lechon_kawali.jpg" alt="Lechon Kawali">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Lechon Kawali</p>
+          </div>
+          <div class="menu-item" data-id="d5" data-name="Pancit Canton" data-price="150" data-category="dishes" onclick="showDirectItemModal(this)" style="cursor:pointer;">
+            <img src="https://images.unsplash.com/photo-1585032226651-759b368d7246?w=400" alt="Pancit Canton">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Pancit Canton</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Beverages -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="beverages-toggle"><i class="fas fa-coffee"></i> Beverages</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="beverages-list">
+          <div class="menu-item" data-id="b1" data-name="Iced Tea" data-price="50" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400" alt="Iced Tea">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Iced Tea</p>
+          </div>
+          <div class="menu-item" data-id="b2" data-name="Calamansi Juice" data-price="60" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400" alt="Calamansi Juice">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Calamansi Juice</p>
+          </div>
+          <div class="menu-item" data-id="b3" data-name="Sago't Gulaman" data-price="70" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=400" alt="Sago't Gulaman">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Sago't Gulaman</p>
+          </div>
+          <div class="menu-item" data-id="b4" data-name="Buko Juice" data-price="80" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1546443046-ed1ce6ffd1ab?w=400" alt="Buko Juice">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Buko Juice</p>
+          </div>
+          <div class="menu-item" data-id="b5" data-name="Coffee" data-price="90" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400" alt="Coffee">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Coffee</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desserts -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="desserts-toggle"><i class="fas fa-ice-cream"></i> Desserts</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="desserts-list">
+          <div class="menu-item" data-id="ds1" data-name="Leche Flan" data-price="100" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400" alt="Leche Flan">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Leche Flan</p>
+          </div>
+          <div class="menu-item" data-id="ds2" data-name="Halo-Halo" data-price="120" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=400" alt="Halo-Halo">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Halo-Halo</p>
+          </div>
+          <div class="menu-item" data-id="ds3" data-name="Biko" data-price="80" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1528975604071-b4dc52a2d18c?w=400" alt="Biko">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Biko</p>
+          </div>
+          <div class="menu-item" data-id="ds4" data-name="Bibingka" data-price="90" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1515037893149-de7f840978e2?w=400" alt="Bibingka">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Bibingka</p>
+          </div>
+          <div class="menu-item" data-id="ds5" data-name="Puto" data-price="60" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=400" alt="Puto">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Puto</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salads -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="salads-toggle"><i class="fas fa-bowl-food"></i> Salads</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="salads-list">
+          <div class="menu-item" data-id="s1" data-name="Fruit Salad" data-price="120" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1564093497595-593b96d80180?w=400" alt="Fruit Salad">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Fruit Salad</p>
+          </div>
+          <div class="menu-item" data-id="s2" data-name="Ensaladang Talong" data-price="100" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400" alt="Ensaladang Talong">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Ensaladang Talong</p>
+          </div>
+          <div class="menu-item" data-id="s3" data-name="Green Mango Salad" data-price="110" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400" alt="Green Mango Salad">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Green Mango Salad</p>
+          </div>
+          <div class="menu-item" data-id="s4" data-name="Cucumber Salad" data-price="90" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1623428187969-5da2dcea5ebf?w=400" alt="Cucumber Salad">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Cucumber Salad</p>
+          </div>
+          <div class="menu-item" data-id="s5" data-name="Macaroni Salad" data-price="130" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1648231838863-d46eecd386fb?w=400" alt="Macaroni Salad">
+            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+            <p>Macaroni Salad</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Item Details Modal -->
+  <div id="item-details-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Item Details</h3>
+        <button id="close-item-details" class="close-modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="item-image-container">
+          <img id="modal-item-image" src="" alt="Item Image">
+        </div>
+        <div class="item-info">
+          <h4 id="modal-item-name"></h4>
+          <p class="item-price">₱<span id="modal-item-price"></span></p>
+          <p id="modal-item-description" class="item-description"></p>
+          <div class="quantity-selector">
+            <label for="item-quantity">Quantity:</label>
+            <div class="quantity-controls">
+              <button class="quantity-btn" id="decrease-quantity">
+                <i class="fas fa-minus"></i>
+              </button>
+              <input type="number" id="item-quantity" value="1" min="1" max="99">
+              <button class="quantity-btn" id="increase-quantity">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-add-to-cart" class="cancel-button">Cancel</button>
+        <button id="confirm-add-to-cart" class="confirm-button">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div id="cart-modal" class="cart-modal">
+    <div class="cart-modal-content">
+      <div class="cart-modal-header">
+        <h3>Your Cart</h3>
+        <button id="close-cart" class="close-cart" onclick="document.getElementById('cart-modal').classList.remove('active'); console.log('Cart closed via direct click');" style="cursor:pointer;">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="cart-items" class="cart-modal-body">
+        <!-- Cart items will be added here dynamically -->
+      </div>
+      <div class="cart-modal-footer">
+        <div class="cart-total">
+          <span>Total:</span>
+          <span id="cart-total-price" class="total-price">₱0.00</span>
+        </div>
+        <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Panel removed, using only the cart modal below -->
+
+  <script>
+    // Define the showDirectItemModal function first
+    function showDirectItemModal(item) {
+      // Get item data from the element
+      const itemId = item.getAttribute('data-id');
+      const itemName = item.getAttribute('data-name');
+      const itemPrice = parseFloat(item.getAttribute('data-price'));
+      const itemCategory = item.getAttribute('data-category');
+      const itemImage = item.querySelector('img').src;
+      
+      console.log('Modal function triggered for:', itemName);
+      
+      // Get description from predefined list
+      const descriptions = {
+        'd1': 'A classic Filipino dish of meat marinated in vinegar, soy sauce, and garlic, then slowly cooked until tender. Served with steamed rice.',
+        'd2': 'A sour and savory Filipino soup made with tamarind, various vegetables, and your choice of meat or seafood.',
+        'd3': 'A rich and creamy Filipino stew made with oxtail and vegetables in a peanut sauce. Served with shrimp paste on the side.',
+        'd4': 'Crispy deep-fried pork belly slices served with a special dipping sauce.',
+        'd5': 'Stir-fried noodles with vegetables, meat, and seafood in a savory sauce.',
+        'b1': 'Refreshing sweetened tea served over ice, perfect for hot days.',
+        'b2': 'Fresh calamansi juice sweetened to perfection, a Filipino citrus favorite.',
+        'b3': 'A refreshing mix of sweetened gelatin, sago pearls, and brown sugar syrup.',
+        'b4': 'Fresh young coconut water with tender coconut meat.',
+        'b5': 'Freshly brewed coffee using locally sourced beans.',
+        'ds1': 'A smooth and creamy Filipino caramel custard made with egg yolks and milk.',
+        'ds2': 'A popular Filipino dessert with shaved ice, sweet beans, fruits, and ice cream.',
+        'ds3': 'Sweet and sticky Filipino rice cake made with glutinous rice and coconut milk.',
+        'ds4': 'Traditional Filipino rice cake cooked in banana leaves, topped with salted egg and cheese.',
+        'ds5': 'Steamed Filipino rice cakes, soft and fluffy with a slightly sweet taste.',
+        's1': 'A sweet and creamy mix of fresh tropical fruits in cream.',
+        's2': 'Grilled eggplant salad with tomatoes, onions, and vinegar dressing.',
+        's3': 'Tangy green mango strips with shrimp paste dressing.',
+        's4': 'Fresh cucumber slices with tomatoes and onions in vinegar dressing.',
+        's5': 'Creamy macaroni salad with vegetables, chicken, and pineapple.'
+      };
+      
+      const itemDescription = descriptions[itemId] || 'A delicious menu item.';
+      
+      // Remove any existing modals
+      const existingModal = document.getElementById('direct-item-modal');
+      if (existingModal) {
+        existingModal.remove();
+      }
+      
+      // Create modal container
+      const modalContainer = document.createElement('div');
+      modalContainer.id = 'direct-item-modal';
+      modalContainer.style.position = 'fixed';
+      modalContainer.style.top = '0';
+      modalContainer.style.left = '0';
+      modalContainer.style.width = '100%';
+      modalContainer.style.height = '100%';
+      modalContainer.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+      modalContainer.style.display = 'flex';
+      modalContainer.style.justifyContent = 'center';
+      modalContainer.style.alignItems = 'center';
+      modalContainer.style.zIndex = '1000';
+      
+      // Create modal content
+      const modalContent = document.createElement('div');
+      modalContent.style.backgroundColor = 'white';
+      modalContent.style.borderRadius = '10px';
+      modalContent.style.width = '90%';
+      modalContent.style.maxWidth = '400px';
+      modalContent.style.maxHeight = '90vh';
+      modalContent.style.overflow = 'auto';
+      modalContent.style.position = 'relative';
+      modalContent.style.padding = '0';
+      modalContent.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.15)';
+      
+      // Close button
+      const closeButton = document.createElement('div');
+      closeButton.innerHTML = '×';
+      closeButton.style.position = 'absolute';
+      closeButton.style.top = '10px';
+      closeButton.style.right = '15px';
+      closeButton.style.fontSize = '24px';
+      closeButton.style.cursor = 'pointer';
+      closeButton.style.color = 'white';
+      closeButton.style.zIndex = '10';
+      closeButton.style.textShadow = '0 0 3px rgba(0, 0, 0, 0.5)';
+      
+      closeButton.addEventListener('click', function() {
+        modalContainer.remove();
+      });
+      
+      // Create modal HTML structure exactly like the screenshot
+      modalContent.innerHTML = `
+        <div style="width: 100%; height: 200px; overflow: hidden; border-radius: 10px 10px 0 0; position: relative;">
+          <img src="${itemImage}" alt="${itemName}" style="width: 100%; height: 100%; object-fit: cover;">
+        </div>
+        <div style="padding: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h2 style="margin: 0; font-size: 24px; color: #333;">${itemName}</h2>
+            <p style="margin: 0; color: #396C03; font-weight: bold; font-size: 18px;">₱${itemPrice.toFixed(2)}</p>
+          </div>
+          
+          <p style="color: #666; margin-bottom: 20px; line-height: 1.5;">
+            ${itemDescription}
+          </p>
+          
+          <div style="margin-bottom: 20px;">
+            <p style="margin-bottom: 8px; font-weight: 500;">Quantity:</p>
+            <div style="display: flex; align-items: center;">
+              <button id="decrease-quantity" style="width: 36px; height: 36px; border: 1px solid #ddd; background: none; border-radius: 4px 0 0 4px; cursor: pointer; font-size: 18px;">−</button>
+              <input type="text" id="quantity-input" value="1" style="width: 40px; height: 36px; border: 1px solid #ddd; border-left: none; border-right: none; text-align: center; font-size: 16px;">
+              <button id="increase-quantity" style="width: 36px; height: 36px; border: 1px solid #ddd; background: none; border-radius: 0 4px 4px 0; cursor: pointer; font-size: 18px;">+</button>
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 10px;">
+            <button id="cancel-button" style="flex: 1; padding: 12px; border: 1px solid #ddd; background-color: #f5f5f5; border-radius: 5px; cursor: pointer; font-weight: 500;">Cancel</button>
+            <button id="add-to-cart-button" style="flex: 1; padding: 12px; border: none; background-color: #396C03; color: white; border-radius: 5px; cursor: pointer; font-weight: 500;">Add to Cart</button>
+          </div>
+        </div>
+      `;
+      
+      // Add elements to the DOM
+      modalContainer.appendChild(closeButton);
+      modalContainer.appendChild(modalContent);
+      document.body.appendChild(modalContainer);
+      
+      // Handle quantity buttons
+      const quantityInput = document.getElementById('quantity-input');
+      const decreaseBtn = document.getElementById('decrease-quantity');
+      const increaseBtn = document.getElementById('increase-quantity');
+      
+      decreaseBtn.addEventListener('click', function() {
+        let value = parseInt(quantityInput.value);
+        if (value > 1) {
+          quantityInput.value = value - 1;
+        }
+      });
+      
+      increaseBtn.addEventListener('click', function() {
+        let value = parseInt(quantityInput.value);
+        quantityInput.value = value + 1;
+      });
+      
+      // Handle cancel button
+      const cancelBtn = document.getElementById('cancel-button');
+      cancelBtn.addEventListener('click', function() {
+        modalContainer.remove();
+      });
+      
+      // Handle add to cart button
+      const addToCartBtn = document.getElementById('add-to-cart-button');
+      addToCartBtn.addEventListener('click', function() {
+        const quantity = parseInt(quantityInput.value);
+        
+        // Get cart from localStorage
+        const cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
+        
+        // Check if item already exists in cart
+        const existingItemIndex = cartItems.findIndex(item => item.id === itemId);
+        
+        if (existingItemIndex !== -1) {
+          // Update quantity if item exists
+          cartItems[existingItemIndex].quantity += quantity;
+        } else {
+          // Add new item if it doesn't exist
+          cartItems.push({
+            id: itemId,
+            name: itemName,
+            price: itemPrice,
+            image: itemImage,
+            quantity: quantity
+          });
+        }
+        
+        // Save to localStorage
+        localStorage.setItem('cartItems', JSON.stringify(cartItems));
+        
+        // Update cart count in the UI
+        const cartCount = document.getElementById('cart-count');
+        if (cartCount) {
+          let totalItems = 0;
+          cartItems.forEach(item => {
+            totalItems += item.quantity;
+          });
+          cartCount.textContent = totalItems;
+          cartCount.classList.add('visible');
+        }
+        
+        // Close modal
+        modalContainer.remove();
+        
+        // Show confirmation message
+        const confirmationMsg = document.createElement('div');
+        confirmationMsg.textContent = `${itemName} added to cart!`;
+        confirmationMsg.style.position = 'fixed';
+        confirmationMsg.style.bottom = '20px';
+        confirmationMsg.style.left = '50%';
+        confirmationMsg.style.transform = 'translateX(-50%)';
+        confirmationMsg.style.backgroundColor = '#396C03';
+        confirmationMsg.style.color = 'white';
+        confirmationMsg.style.padding = '10px 20px';
+        confirmationMsg.style.borderRadius = '5px';
+        confirmationMsg.style.zIndex = '1000';
+        document.body.appendChild(confirmationMsg);
+        
+        // Remove confirmation after 3 seconds
+        setTimeout(() => {
+          confirmationMsg.remove();
+        }, 3000);
+      });
+      
+      // Close modal when clicking outside
+      modalContainer.addEventListener('click', function(e) {
+        if (e.target === modalContainer) {
+          modalContainer.remove();
+        }
+      });
+    }
+  </script>
+
+  <script>
+    // Simple cart toggle function
+    function toggleCart() {
+      console.log('Toggle cart called');
+      var cartPanel = document.getElementById('cart-panel');
+      var cartModal = document.getElementById('cart-modal');
+      
+      // Try both possible cart containers
+      if (cartPanel) {
+        cartPanel.classList.toggle('active');
+        console.log('Toggled cart panel');
+      }
+      
+      if (cartModal) {
+        cartModal.classList.toggle('active');
+        console.log('Toggled cart modal');
+      }
+      
+      // Update the cart count display
+      updateCartCount();
+    }
+    
+    // Update cart count
+    function updateCartCount() {
+      var cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
+      var count = 0;
+      
+      // Sum up quantities
+      for (var i = 0; i < cartItems.length; i++) {
+        count += cartItems[i].quantity || 1;
+      }
+      
+      // Update UI
+      var countElement = document.getElementById('cart-count');
+      if (countElement) {
+        countElement.textContent = count;
+        countElement.classList.toggle('visible', count > 0);
+      }
+    }
+    
+    // Direct inline fix for menu items clickability
+    document.addEventListener('DOMContentLoaded', function() {
+      // Wait for a moment to ensure all other scripts have run
+      setTimeout(function() {
+        // Get all menu items
+        var menuItems = document.querySelectorAll('.menu-item');
+        console.log('Found menu items to make clickable:', menuItems.length);
+        
+        // Add click event to each item
+        menuItems.forEach(function(item) {
+          // Override any existing click handlers
+          item.onclick = function(e) {
+            e.stopPropagation();
+            console.log('Menu item clicked:', this.getAttribute('data-name'));
+            
+            // Call our direct modal function
+            showDirectItemModal(this);
+            return false;
+          };
+          
+          // Make it visually clickable
+          item.style.cursor = 'pointer';
+          item.style.position = 'relative';
+          item.style.zIndex = '10';
+        });
+        
+        console.log('All menu items have been made clickable');
+        
+        // Initialize cart count
+        updateCartCount();
+      }, 500);
+    });
+  </script>
+  
+  <!-- Direct fixes that completely handle cart and hamburger functionality -->
+  <script src="cart-fix.js"></script>
+  <script src="hamburger-fix.js"></script>
+</body>
+</html>

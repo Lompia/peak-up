@@ -114,8 +114,10 @@ function initializePasswordFields() {
 function showError(input, message) {
   if (!input) return;
   
+  // Clear any existing errors first
   clearError(input);
   
+  // Create a new error element
   const errorElement = document.createElement('div');
   errorElement.className = 'error-message show';
   errorElement.innerHTML = `
@@ -126,6 +128,7 @@ function showError(input, message) {
   // Force error messages to display correctly
   errorElement.style.display = 'flex';
   
+  // Handle different input types
   if (input.id === 'email') {
     const container = document.getElementById('email-error');
     if (container) {
@@ -136,30 +139,25 @@ function showError(input, message) {
   } else if (input.id === 'password') {
     const container = document.getElementById('password-strength');
     if (container) {
-      // Save any non-error content
-      const strengthText = container.querySelector('.strength-text');
-      container.innerHTML = '';
-      container.appendChild(errorElement);
-      // Ensure the error is visible
-      container.style.display = 'block';
-    }
-  } else if (input.id === 'confirm-password') {
-    const container = document.getElementById('password-match-error');
-    if (container) {
       container.innerHTML = '';
       container.appendChild(errorElement);
       container.style.display = 'block';
     }
   } else if (input.id === 'birthDate' || input.id === 'schoolId') {
-    let errorContainer = input.parentElement?.querySelector('.error-container');
-    if (!errorContainer) {
-      errorContainer = document.createElement('div');
-      errorContainer.className = 'error-container';
-      input.parentElement?.appendChild(errorContainer);
+    // Remove any existing error container first
+    const existingContainer = input.parentElement?.querySelector('.error-container');
+    if (existingContainer) {
+      existingContainer.remove();
     }
+    
+    // Create a new error container
+    const errorContainer = document.createElement('div');
+    errorContainer.className = 'error-container';
+    input.parentElement?.appendChild(errorContainer);
     errorContainer.appendChild(errorElement);
   }
   
+  // Add error class to highlight the input field
   if (['birthDate', 'schoolId', 'email', 'password', 'confirm-password'].includes(input.id)) {
     input.classList.add('error');
   }
@@ -168,15 +166,21 @@ function showError(input, message) {
 function clearError(input) {
   if (!input) return;
   
+  // Remove the error class from the input field
   if (['birthDate', 'schoolId', 'email', 'password', 'confirm-password'].includes(input.id)) {
     input.classList.remove('error');
   }
   
+  // Helper function to clear container contents
   const clearContainer = (containerId) => {
     const container = document.getElementById(containerId);
-    if (container) container.innerHTML = '';
+    if (container) {
+      container.innerHTML = '';
+      container.style.display = 'none'; // Hide the container
+    }
   };
 
+  // Clear specific error containers based on input type
   if (input.id === 'email') {
     clearContainer('email-error');
   } else if (input.id === 'password') {
@@ -184,6 +188,10 @@ function clearError(input) {
   } else if (input.id === 'confirm-password') {
     clearContainer('password-match-error');
   } else if (input.id === 'birthDate' || input.id === 'schoolId') {
+    const errorContainer = input.parentElement?.querySelector('.error-container');
+    if (errorContainer) errorContainer.remove();
+  } else {
+    // For any other input fields, check for general error containers
     const errorContainer = input.parentElement?.querySelector('.error-container');
     if (errorContainer) errorContainer.remove();
   }
@@ -300,6 +308,25 @@ document.addEventListener('DOMContentLoaded', function() {
   if (collegeSelect) {
     collegeSelect.addEventListener('change', window.filterPrograms);
   }
+  
+  // Add birthDate validation event listener
+  if (birthDateInput) {
+    birthDateInput.addEventListener('change', function() {
+      const birthDate = new Date(this.value);
+      const currentYear = new Date().getFullYear();
+      const birthYear = birthDate.getFullYear();
+      const age = calculateAge(this.value);
+      
+      if (birthYear > currentYear - 16) {
+        showError(this, 'Invalid Birthdate. Please try again.');
+        this.value = '';
+        if (ageInput) ageInput.value = '';
+      } else if (age && ageInput) {
+        ageInput.value = age;
+        clearError(this);
+      }
+    });
+  }
 
   if (ageInput) {
     ageInput.readOnly = true;
@@ -326,18 +353,24 @@ document.addEventListener('DOMContentLoaded', function() {
           }
         } catch (error) {
           showError(this, 'Error validating School ID.');
+        }
       }
-      const currentYear = new Date().getFullYear();
-      const birthYear = birthDate.getFullYear();
-      const age = calculateAge(this.value);
       
-      if (birthYear > currentYear - 16) {
-        showError(this, 'Invalid Birthdate. Please try again.');
-        this.value = '';
-        if (ageInput) ageInput.value = '';
-      } else if (age && ageInput) {
-        ageInput.value = age;
-        clearError(this);
+      // Birth date validation - keep as requested by user
+      if (birthDateInput) {
+        const birthDate = new Date(birthDateInput.value);
+        const currentYear = new Date().getFullYear();
+        const birthYear = birthDate.getFullYear();
+        const age = calculateAge(birthDate);
+        
+        if (birthYear > currentYear - 16) {
+          showError(birthDateInput, 'Invalid Birthdate. Please try again.');
+          birthDateInput.value = '';
+          if (ageInput) ageInput.value = '';
+        } else if (age && ageInput) {
+          ageInput.value = age;
+          clearError(birthDateInput);
+        }
       }
     });
   }

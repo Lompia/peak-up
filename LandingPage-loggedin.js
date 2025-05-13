@@ -1,139 +1,166 @@
-document.addEventListener("DOMContentLoaded", () => {
-  // Mobile menu toggle
-  const createMobileMenu = () => {
-    if (window.innerWidth <= 767 && !document.querySelector(".mobile-menu-button")) {
-      const navContainer = document.querySelector(".nav-container")
-      const mainNav = document.querySelector(".main-nav")
+/**
+ * LandingPage-loggedin.js
+ * Handles functionality for the logged-in version of the Landing Page
+ */
 
-      // Create mobile menu button
-      const mobileMenuButton = document.createElement("button")
-      mobileMenuButton.className = "mobile-menu-button"
-      mobileMenuButton.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-        `
+// Import Firebase modules
+import { 
+  getAuth, 
+  signOut, 
+  onAuthStateChanged 
+} from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+import { 
+  getFirestore,
+  doc, 
+  getDoc 
+} from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+import { app } from "./firebase-config.js";
 
-      // Insert before the auth buttons
-      navContainer.insertBefore(mobileMenuButton, document.querySelector(".auth-buttons"))
+// Initialize Firebase services
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-      // Add click event
-      mobileMenuButton.addEventListener("click", () => {
-        if (mainNav.style.display === "flex") {
-          mainNav.style.display = "none"
-        } else {
-          mainNav.style.display = "flex"
-          mainNav.style.flexDirection = "column"
-          mainNav.style.position = "absolute"
-          mainNav.style.top = "64px"
-          mainNav.style.left = "0"
-          mainNav.style.right = "0"
-          mainNav.style.backgroundColor = "white"
-          mainNav.style.padding = "16px"
-          mainNav.style.boxShadow = "0 4px 6px rgba(0, 0, 0, 0.1)"
-        }
-      })
-    }
-  }
+// DOM Elements
+const profileDropdown = document.querySelector('.profile-dropdown');
+const dropdownContent = document.querySelector('.dropdown-content');
+const signOutButton = document.querySelector('.signout-button');
+const welcomeBanner = document.querySelector('.welcome-banner');
+const userNameElement = document.querySelector('.user-name');
 
-  // Call on load and resize
-  createMobileMenu()
-  window.addEventListener("resize", createMobileMenu)
-
-  // Smooth scrolling for anchor links
-  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-    anchor.addEventListener("click", function (e) {
-      e.preventDefault()
-
-      const targetId = this.getAttribute("href")
-      if (targetId === "#") return
-
-      const targetElement = document.querySelector(targetId)
-      if (targetElement) {
-        targetElement.scrollIntoView({
-          behavior: "smooth",
-        })
+// Check if user is logged in
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    // User is signed in
+    console.log('User is logged in:', user.uid);
+    
+    // Load user data from Firestore if available
+    try {
+      // First try to get student profile
+      let userDoc = await getDoc(doc(db, "students", user.uid));
+      
+      if (!userDoc.exists()) {
+        // If not a student, try faculty
+        userDoc = await getDoc(doc(db, "faculty", user.uid));
       }
-    })
-  })
-
-  // Handle sign out button
-  const signoutButton = document.querySelector(".signout-button")
-  if (signoutButton) {
-    signoutButton.addEventListener("click", () => {
-      // Sign out the user and redirect to landing page
-      window.location.href = "LandingPage.html"
-    })
+      
+      if (userDoc.exists()) {
+        const userData = userDoc.data();
+        
+        // Set profile icon if user has a custom profile picture
+        if (userData.profilePicture) {
+          const profileIcon = document.querySelector('.profile-icon');
+          profileIcon.src = userData.profilePicture;
+        }
+        
+        // Display welcome message if element exists
+        if (welcomeBanner && userNameElement) {
+          userNameElement.textContent = userData.firstName || userData.email;
+          welcomeBanner.style.display = 'block';
+        }
+      }
+    } catch (error) {
+      console.error("Error getting user data:", error);
+    }
+  } else {
+    // No user is signed in, redirect to regular landing page
+    window.location.href = 'LandingPage.html';
   }
+});
 
-  // Transform profile button into dropdown
-  const profileButton = document.querySelector(".profile-button")
-  if (profileButton) {
-    // Clone the profile button to preserve its exact styling and dimensions
-    const clonedButton = profileButton.cloneNode(true)
-
-    // Create dropdown container
-    const dropdownContainer = document.createElement("div")
-    dropdownContainer.className = "profile-dropdown-container"
-    dropdownContainer.style.display = "inline-block"
-
-    // Create dropdown content
-    const dropdownContent = document.createElement("div")
-    dropdownContent.className = "profile-dropdown-content"
-    dropdownContent.style.boxSizing = "border-box"
-
-    // Create dropdown options
-    const viewProfileOption = document.createElement("a")
-    viewProfileOption.href = "javascript:void(0)"
-    viewProfileOption.textContent = "View Profile"
-    viewProfileOption.addEventListener("click", () => {
-      window.location.href = "Student/StudentProfile/StudentProfile.html"
-    })
-
-    const ordersOption = document.createElement("a")
-    ordersOption.href = "javascript:void(0)"
-    ordersOption.textContent = "My Orders"
-    ordersOption.addEventListener("click", () => {
-      window.location.href = "OrderHistory.html"
-    })
-
-    const accountOption = document.createElement("a")
-    accountOption.href = "javascript:void(0)"
-    accountOption.textContent = "Account Settings"
-    accountOption.addEventListener("click", () => {
-      window.location.href = "Student/StudentEdit/StudentEdit.html"
-    })
-
-    // Add options to dropdown content
-    dropdownContent.appendChild(viewProfileOption)
-    dropdownContent.appendChild(ordersOption)
-    dropdownContent.appendChild(accountOption)
-
-    // Add cloned button and content to container
-    dropdownContainer.appendChild(clonedButton)
-    dropdownContainer.appendChild(dropdownContent)
-
-    // Replace original profile button with dropdown
-    profileButton.parentNode.replaceChild(dropdownContainer, profileButton)
-
-    // Toggle dropdown on click
-    clonedButton.addEventListener("click", (e) => {
-      e.stopPropagation()
-      const isDisplayed = dropdownContent.style.display === "block"
-      dropdownContent.style.display = isDisplayed ? "none" : "block"
-    })
-
-    // Close dropdown when clicking outside
-    document.addEventListener("click", () => {
-      dropdownContent.style.display = "none"
-    })
-
-    // Ensure the dropdown width matches exactly after everything is rendered
-    setTimeout(() => {
-      const buttonRect = clonedButton.getBoundingClientRect()
-      dropdownContent.style.width = buttonRect.width + "px"
-    }, 0)
+// Handle sign out
+signOutButton.addEventListener('click', async () => {
+  try {
+    await signOut(auth);
+    // Redirect to regular landing page after sign out
+    window.location.href = 'LandingPage.html';
+  } catch (error) {
+    console.error("Error signing out:", error);
   }
-})
+});
+
+// Profile dropdown interactions
+// Toggle dropdown when clicking on profile icon
+profileDropdown.addEventListener('click', (event) => {
+  // Prevent this from immediately triggering the document click handler
+  event.stopPropagation();
+  
+  // Toggle dropdown visibility
+  if (dropdownContent.style.display === 'block') {
+    dropdownContent.style.display = 'none';
+  } else {
+    dropdownContent.style.display = 'block';
+  }
+});
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (event) => {
+  if (!profileDropdown.contains(event.target) && dropdownContent.style.display === 'block') {
+    dropdownContent.style.display = 'none';
+  }
+});
+
+// Profile dropdown links
+const setupProfileLinks = () => {
+  const viewProfileLink = document.querySelector('.dropdown-content a:first-child');
+  const myOrdersLink = document.querySelector('.dropdown-content a:nth-child(2)');
+  const accountSettingsLink = document.querySelector('.dropdown-content a:nth-child(3)');
+  
+  if (viewProfileLink) {
+    viewProfileLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      // Check if user is student or faculty and redirect accordingly
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          try {
+            const studentDoc = await getDoc(doc(db, "students", user.uid));
+            if (studentDoc.exists()) {
+              window.location.href = 'Student/StudentProfile/StudentProfile.html';
+            } else {
+              window.location.href = 'Faculty/FacultyProfile/FacultyProfile.html';
+            }
+          } catch (error) {
+            console.error("Error checking user type:", error);
+          }
+        }
+      });
+    });
+  }
+  
+  if (myOrdersLink) {
+    myOrdersLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.location.href = 'OrderHistory.html';
+    });
+  }
+  
+  if (accountSettingsLink) {
+    accountSettingsLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          try {
+            const studentDoc = await getDoc(doc(db, "students", user.uid));
+            if (studentDoc.exists()) {
+              window.location.href = 'Student/StudentEdit/StudentEdit.html';
+            } else {
+              window.location.href = 'Faculty/FacultyEdit/FacultyEdit.html';
+            }
+          } catch (error) {
+            console.error("Error checking user type:", error);
+          }
+        }
+      });
+    });
+  }
+};
+
+// Set up links after DOM is fully loaded
+document.addEventListener('DOMContentLoaded', setupProfileLinks);
+
+// Handle Order Now button
+const orderNowButton = document.querySelector('.primary-button');
+if (orderNowButton) {
+  orderNowButton.addEventListener('click', () => {
+    window.location.href = 'MenuList.html';
+  });
+}
