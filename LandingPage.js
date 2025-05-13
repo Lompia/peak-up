@@ -131,4 +131,115 @@ document.addEventListener("DOMContentLoaded", () => {
       dropdownContent.style.width = buttonRect.width + "px"
     }, 0)
   }
+
+  // Navigation links
+  const aboutUsLinks = document.querySelectorAll('a[href="#"]');
+  const orderNowBtn = document.querySelector('.primary-button');
+  const learnMoreBtn = document.querySelector('.secondary-button');
+
+  // Create modal
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+      <div class="modal-content">
+          <span class="close-button">&times;</span>
+          <h2>Sign Up Now</h2>
+          <p>Create an account to start ordering from our campus cafeteria!</p>
+          <a href="customerlogin/userlogin/userlogin.html" class="modal-button">Sign Up</a>
+      </div>
+  `;
+  document.body.appendChild(modal);
+
+  // Get the close button
+  const closeButton = modal.querySelector('.close-button');
+
+  // Function to show modal
+  const showModal = () => {
+      modal.style.display = 'flex';
+  };
+
+  // Function to hide modal
+  const hideModal = () => {
+      modal.style.display = 'none';
+  };
+
+  // Event Listeners
+  aboutUsLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const href = link.textContent.toLowerCase();
+          if (href.includes('about')) {
+              window.location.href = '#about-peak-up';
+              document.querySelector('.about-peak-up').scrollIntoView({ behavior: 'smooth' });
+          } else if (href.includes('contact')) {
+              window.location.href = '#footer';
+              document.querySelector('.footer').scrollIntoView({ behavior: 'smooth' });
+          }
+      });
+  });
+
+  orderNowBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      showModal();
+  });
+
+  learnMoreBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelector('.how-it-works').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // Close modal when clicking the close button
+  closeButton.addEventListener('click', hideModal);
+
+  // Close modal when clicking outside
+  window.addEventListener('click', (e) => {
+      if (e.target === modal) {
+          hideModal();
+      }
+  });
+
+  // Footer links functionality
+  const footerLinks = document.querySelectorAll('.footer-column a');
+  footerLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      const linkText = link.textContent.toLowerCase();
+      
+      if (linkText === 'contact us') {
+        e.preventDefault();
+        document.querySelector('.footer').scrollIntoView({ behavior: 'smooth' });
+      } else if (linkText === 'our menu') {
+        e.preventDefault();
+        showModal();
+      } else if (linkText === 'about us') {
+        e.preventDefault();
+        document.querySelector('.about-peak-up').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Dish Animation
+  const mainFoodImg = document.querySelector('.main-food-img');
+  const smallDishes = document.querySelectorAll('.food-row .food-img');
+  const dishImages = Array.from(smallDishes).map(img => img.src);
+  let currentIndex = 0;
+
+  function rotateDishes() {
+    currentIndex = (currentIndex + 1) % dishImages.length;
+    
+    // Fade out
+    mainFoodImg.style.opacity = '0';
+    
+    setTimeout(() => {
+      // Change image
+      mainFoodImg.src = dishImages[currentIndex];
+      // Fade in
+      mainFoodImg.style.opacity = '1';
+    }, 300);
+  }
+
+  // Add transition style to main food image
+  mainFoodImg.style.transition = 'opacity 0.3s ease-in-out';
+
+  // Start the rotation
+  setInterval(rotateDishes, 3000);
 })
