@@ -7,7 +7,7 @@
 
 body {
   font-family: "Inter", sans-serif;
-  background-color: #f0faee;
+  background-color: #f8f8f0;
   color: #333;
   line-height: 1.6;
 }
@@ -44,8 +44,7 @@ body {
   width: 40px;
   border-radius: 50%;
   margin-right: 8px;
-  background-color: #4a772f;
-  object-fit: contain;
+  background-color: #376C03;
 }
 
 .logo-text {
@@ -596,17 +595,6 @@ body {
   margin: 0 auto 16px;
 }
 
-.steps {
-  width: 200px;
-  margin-bottom: 50px;
-}
-
-.stepss {
-  width: 200px;
-  margin-bottom: 50px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
 .process-step h3 {
   font-size: 18px;
   font-weight: 700;
@@ -634,6 +622,7 @@ body {
 
 .process-image img {
   border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 /* Why Choose Peak Up Section */
@@ -922,7 +911,3 @@ body {
     height: 100px;
   }
 }
-
-
-
-
