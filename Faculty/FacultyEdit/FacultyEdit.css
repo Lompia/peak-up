@@ -28,6 +28,71 @@ body {
   background-color: #2a5002;
 }
 
+/* Authentication Modal */
+.auth-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background-color: white;
+  padding: 2rem;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.modal-content h3 {
+  color: #396c03;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
+.modal-content p {
+  margin-bottom: 1.5rem;
+  color: #333;
+  font-size: 0.95rem;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  gap: 1rem;
+}
+
+#auth-error {
+  color: #e74c3c;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  display: none;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.5rem;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
 .signup-container {
   display: flex;
   flex-direction: row;
@@ -145,6 +210,7 @@ form legend {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  width: 100%;
 }
 
 input, select {
@@ -154,6 +220,7 @@ input, select {
   border-radius: 8px;
   margin-bottom: 0.75rem;
   font-size: 1rem;
+  width: 100%;
 }
 
 .email1 {
@@ -169,10 +236,12 @@ input, select {
 .form-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1rem;
+  margin-bottom: 2rem;
 }
 
-.next-button {
-  margin-left: 20px;
+.next-button, #submitButton {
   background-color: #396c03;
   color: white;
   border: none;
@@ -182,10 +251,14 @@ input, select {
   font-weight: 600;
   cursor: pointer;
   transition: background 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 120px;
 }
 
 .cancel-button {
-  margin-left: 20px;
   background-color: #396c03;
   color: white;
   border: none;
@@ -196,6 +269,11 @@ input, select {
   cursor: pointer;
   transition: background 0.3s ease;
   text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-width: 120px;
 }
 
 .next-button:hover {
@@ -208,16 +286,77 @@ input, select {
 }
 
 .error-message {
-  color: red;
+  color: #ff0000;
   font-size: 0.85rem;
-  margin-top: 4px;
+  margin-top: 1px;
+  margin-bottom: 1px;
+  display: none;
 }
+
+.error-message.show {
+  display: flex;
+  align-items: center;
+  padding: 1px;
+}
+
+.error-message i {
+  margin-right: 5px;
+}
+
+#email-error, #password-strength, #password-match-error {
+  min-height: 18px;
+  position: absolute;
+  background-color: #fff0f0;
+  border-radius: 4px;
+  z-index: 10;
+  font-size: 0.85rem;
+  padding: 2px 8px;
+  width: 100%;
+  left: 0;
+  top: 45px;
+  margin-top: 0;
+}
+
+#password-strength {
+  background-color: transparent;
+}
+
+#password-strength.error-message {
+  background-color: #fff0f0;
+}
+
+.password-container,
+.email-container {
+  position: relative;
+  width: 100%;
+  height: 45px;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+}
+
+.password-container input,
+.email-container input {
+  width: 100%;
+  height: 45px;
+  padding: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+/* Remove redundant style as it's covered by the more specific selectors above */
+
+/* All user-info-row inputs now have consistent styling */
 
 #password-rules {
   list-style-type: none;
   padding-left: 0;
   font-size: 0.85rem;
   margin-bottom: 10px;
+  display: none; /* Hidden initially */
+  background: transparent; /* No background */
+  border-left: none; /* Removed green border */
 }
 
 #password-rules li {
@@ -230,11 +369,12 @@ input, select {
 
 .password-container {
   position: relative;
+  width: 100%;
 }
 
 .password-container input {
   width: 100%;
-  padding-right: 40px;
+  padding-right: 40px; /* Space for eye icon */
 }
 
 .password-toggle {
@@ -246,18 +386,84 @@ input, select {
   background: none;
   cursor: pointer;
   color: #666;
+  padding: 0;
+  width: 24px;
+  height: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .password-rules li {
-  list-style: none;
   color: gray;
-  font-size: 0.9em;
+  position: relative;
+  padding-left: 20px;
 }
 .password-rules li.valid {
   color: green;
 }
 
-#password-rules {
+.strength-indicator {
+  color: #666;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+  min-height: 1rem;
+  width: 100%;
+  display: none;
+  position: relative;
+}
+
+.strength-indicator.error-message {
+  color: #ff0000;
+  font-size: 0.85rem;
+  margin-top: 1px;
+  margin-bottom: 1px;
   display: none;
 }
 
+.user-info-row {
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.user-info-row > .form-group {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 90px;
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.name-group {
+  display: flex;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.middle-initial {
+  width: 60px !important;
+  min-width: 60px !important;
+  flex: none !important;
+}
+
+input[readonly] {
+  background-color: #f0f0f0;
+  color: #666;
+  cursor: not-allowed;
+}
+
+input.error {
+  border-color: red;
+  background-color: #fff0f0;
+}
