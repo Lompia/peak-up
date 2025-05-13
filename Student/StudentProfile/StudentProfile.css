@@ -95,6 +95,31 @@ body {
   align-items: center;
   justify-content: center;
   text-decoration: none;
+  z-index: 10;
+}
+
+.edit-loading-indicator {
+  position: absolute;
+  top: 10px;
+  right: 50px;
+  background-color: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 100;
+}
+
+.spinner-small {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: spin 1s ease-in-out infinite;
 }
 
 .edit-icon:hover {
@@ -335,14 +360,48 @@ body {
   }
 }
 .success-message {
-  background-color: #d4edda;
-  color: #155724;
-  padding: 15px;
-  margin-bottom: 20px;
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(46, 125, 50, 0.9);
+  color: white;
+  padding: 12px 24px;
   border-radius: 4px;
   display: flex;
   align-items: center;
   gap: 10px;
+  z-index: 1000;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  animation: slideDown 0.5s ease-out forwards;
+}
+
+.success-message i {
+  font-size: 20px;
+}
+
+.success-message.fade-out {
+  animation: fadeOut 0.5s ease-out forwards;
+}
+
+@keyframes slideDown {
+  from {
+    transform: translate(-50%, -20px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 .error-message {
@@ -369,4 +428,26 @@ body {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+.loading-state {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.error-message {
+  display: none;
+  color: #d32f2f;
+  background-color: #fdecea;
+  padding: 10px;
+  border-radius: 4px;
+  margin: 10px 0;
+}
+
+/* Keep the styles above for the success message */
+
+.fade-out {
+  opacity: 0;
 }

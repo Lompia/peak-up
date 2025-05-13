@@ -15,88 +15,104 @@
       </div>
       <div class="header-right">
         <a href="../../LandingPage.html" class="home-button">Home</a>
-        <a href="../FacultyEdit/FacultyEdit.html" class="edit-button">Edit</a>
-        <a href="../../LandingPage.html" class="sign-out-button">Sign Out</a>
+        <button id="sign-out-button" class="sign-out-button">Sign Out</button>
       </div>
     </header>
 
-    <section class="profile-container">
-      <div class="info-section">
-        <div class="profile-info">
-          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" />
-          <div class="profile-details">
-            <h1 class="profile-name">Wonwoo Reyes</h1>
-            <p class="profile-role">Faculty</p>
-          </div>
-        </div>
-      </div>
-    </section>
+    <div id="loading-indicator" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading profile data...</p>
+    </div>
 
-    <main class="personal-info-container">
-      <section class="info-section">
-        <h2 class="section-title">Personal Information</h2>
-        <div class="info-box">
-          <div class="info-grid">
-            <div class="info-column">
-              <label class="info-label">Family Name</label>
-              <p class="info-value">Reyes</p>
+    <div id="error-container" class="error-message"></div>
 
-              <label class="info-label">Given Name</label>
-              <p class="info-value">Wonwoo</p>
-
-              <label class="info-label">Middle Initial</label>
-              <p class="info-value">J</p>
+    <div class="content-state">
+      <div id="loading-text" class="loading-text" style="display: none;">Loading profile data...</div>
+      <section class="profile-container">
+        <div class="info-section">
+          <div class="profile-info">
+            <a href="../FacultyEdit/FacultyEdit.html" class="edit-icon" id="edit-profile-link">
+              <i class="fas fa-edit"></i>
+            </a>
+            <div id="edit-loading" class="edit-loading-indicator" style="display: none;">
+              <div class="spinner-small"></div>
+              <span>Loading data...</span>
             </div>
-
-            <div class="info-column">
-              <label class="info-label">Age</label>
-              <p class="info-value">25</p>
-
-              <label class="info-label">Birth Date</label>
-              <p class="info-value">January 12, 2000</p>
-
-              <label class="info-label">Sex</label>
-              <p class="info-value">Male</p>
+            <img id="profile-picture" src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" />
+            <div class="profile-details">
+              <h1 id="profile-name" class="profile-name">Loading...</h1>
+              <p id="profile-role" class="profile-role">Faculty</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="info-section">
-        <h2 class="section-title">School Related Information</h2>
-        <div class="info-box">
-          <div class="info-grid">
-            <div class="info-column">
-              <label class="info-label">ID Number</label>
-              <p class="info-value">2024-01234</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <main class="personal-info-container">
+        <section class="info-section">
+          <h2 class="section-title">Personal Information</h2>
+          <div class="info-box">
+            <div class="info-grid">
+              <div class="info-column">
+                <label class="info-label">Family Name</label>
+                <p id="family-name" class="info-value">Loading...</p>
 
-      <section class="info-section">
-        <h2 class="section-title">User Information</h2>
-        <div class="info-box">
-          <div class="info-grid">
-            <div class="info-column">
-              <label class="info-label">Email</label>
-              <p class="info-value">reyes.wonwoosy@gmail.com</p>
-            </div>
-            <div class="info-column">
-              <label class="info-label">Password</label>
-              <div class="password-view">
-                <p id="password-field" class="info-value">********</p>
-                <button class="password-toggle" onclick="togglePasswordVisibility()">
-                  <i id="toggle-icon" class="fas fa-eye"></i>
-                </button>
+                <label class="info-label">Given Name</label>
+                <p id="given-name" class="info-value">Loading...</p>
+
+                <label class="info-label">Middle Initial</label>
+                <p id="middle-initial" class="info-value">Loading...</p>
+              </div>
+
+              <div class="info-column">
+                <label class="info-label">Age</label>
+                <p id="age" class="info-value">Loading...</p>
+
+                <label class="info-label">Birth Date</label>
+                <p id="birth-date" class="info-value">Loading...</p>
+
+                <label class="info-label">Sex</label>
+                <p id="sex" class="info-value">Loading...</p>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+
+        <section class="info-section">
+          <h2 class="section-title">School Related Information</h2>
+          <div class="info-box">
+            <div class="info-grid">
+              <div class="info-column">
+                <label class="info-label">ID Number</label>
+                <p id="faculty-id" class="info-value">Loading...</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="info-section">
+          <h2 class="section-title">Account Information</h2>
+          <div class="info-box">
+            <div class="info-grid">
+              <div class="info-column">
+                <label class="info-label">Email</label>
+                <p id="email" class="info-value">Loading...</p>
+              </div>
+              <div class="info-column">
+                <label class="info-label">Password</label>
+                <div class="password-container">
+                  <p id="password-field" class="info-value">********</p>
+                  <button id="toggle-password" class="password-toggle">
+                    <i id="toggle-icon" class="fas fa-eye-slash"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <script src="FacultyProfile.js"></script>
+  <script type="module" src="FacultyProfile.js"></script>
 </body>
 </html>
