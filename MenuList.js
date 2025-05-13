@@ -17,6 +17,59 @@ const checkoutBtn = document.getElementById('checkout-btn');
 const categoryToggles = document.querySelectorAll('.category-header h2');
 const expandButtons = document.querySelectorAll('.expand-btn');
 
+// Handle clicks outside cart
+document.addEventListener('click', (e) => {
+  if (isCartOpen && 
+      !cartModal.contains(e.target) && 
+      !cartIcon.contains(e.target)) {
+    toggleCart();
+  }
+});
+
+// Prevent cart modal clicks from closing
+cartModal.addEventListener('click', (e) => {
+  e.stopPropagation();
+});
+
+// Item Details Modal Elements
+const itemDetailsModal = document.getElementById('item-details-modal');
+const closeItemDetails = document.getElementById('close-item-details');
+const modalItemImage = document.getElementById('modal-item-image');
+const modalItemName = document.getElementById('modal-item-name');
+const modalItemPrice = document.getElementById('modal-item-price');
+const modalItemDescription = document.getElementById('modal-item-description');
+const itemQuantityInput = document.getElementById('item-quantity');
+const decreaseQuantity = document.getElementById('decrease-quantity');
+const increaseQuantity = document.getElementById('increase-quantity');
+const cancelAddToCart = document.getElementById('cancel-add-to-cart');
+const confirmAddToCart = document.getElementById('confirm-add-to-cart');
+
+let currentItem = null;
+
+// Menu item descriptions
+const itemDescriptions = {
+  'd1': 'A classic Filipino dish of meat marinated in vinegar, soy sauce, and garlic, then slowly cooked until tender. Served with steamed rice.',
+  'd2': 'A sour and savory Filipino soup made with tamarind, various vegetables, and your choice of meat or seafood.',
+  'd3': 'A rich and creamy Filipino stew made with oxtail and vegetables in a peanut sauce. Served with shrimp paste on the side.',
+  'd4': 'Crispy deep-fried pork belly slices served with a special dipping sauce.',
+  'd5': 'Stir-fried noodles with vegetables, meat, and seafood in a savory sauce.',
+  'b1': 'Refreshing sweetened tea served over ice, perfect for hot days.',
+  'b2': 'Fresh calamansi juice sweetened to perfection, a Filipino citrus favorite.',
+  'b3': 'A refreshing mix of sweetened gelatin, sago pearls, and brown sugar syrup.',
+  'b4': 'Fresh young coconut water with tender coconut meat.',
+  'b5': 'Freshly brewed coffee using locally sourced beans.',
+  'ds1': 'A smooth and creamy Filipino caramel custard made with egg yolks and milk.',
+  'ds2': 'A popular Filipino dessert with shaved ice, sweet beans, fruits, and ice cream.',
+  'ds3': 'Sweet and sticky Filipino rice cake made with glutinous rice and coconut milk.',
+  'ds4': 'Traditional Filipino rice cake cooked in banana leaves, topped with salted egg and cheese.',
+  'ds5': 'Steamed Filipino rice cakes, soft and fluffy with a slightly sweet taste.',
+  's1': 'A sweet and creamy mix of fresh tropical fruits in cream.',
+  's2': 'Grilled eggplant salad with tomatoes, onions, and vinegar dressing.',
+  's3': 'Tangy green mango strips with shrimp paste dressing.',
+  's4': 'Fresh cucumber slices with tomatoes and onions in vinegar dressing.',
+  's5': 'Creamy macaroni salad with vegetables, chicken, and pineapple.'
+};
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
   // Hide billing and sales for customers
@@ -101,7 +154,7 @@ function initializeMenuItems() {
 // Attach event listeners to a menu item
 function attachMenuItemListeners(item) {
   item.addEventListener('click', (e) => {
-    // Check if we're dragging before adding to cart
+    // Check if we're dragging before showing modal
     const menuList = item.closest('.menu-items');
     if (menuList && menuList.isDragging) {
       return;
@@ -114,7 +167,8 @@ function attachMenuItemListeners(item) {
       category: item.dataset.category,
       image: item.querySelector('img').src
     };
-    addToCart(itemData);
+    
+    showItemDetailsModal(itemData);
   });
 }
 
@@ -129,6 +183,11 @@ function addMenuItem(categoryId, itemData) {
   menuItem.dataset.name = itemData.name;
   menuItem.dataset.price = itemData.price;
   menuItem.dataset.category = itemData.category;
+  
+  // Add description to itemDescriptions if provided
+  if (itemData.description) {
+    itemDescriptions[itemData.id] = itemData.description;
+  }
   
   menuItem.innerHTML = `
     <img src="${itemData.image}" alt="${itemData.name}">
@@ -198,29 +257,99 @@ function toggleCart() {
   }
 }
 
-// Add item to cart
-function addToCart(item) {
-  const existingItemIndex = cartItems.findIndex(cartItem => cartItem.id === item.id);
+// Show item details modal
+function showItemDetailsModal(itemData) {
+  currentItem = itemData;
   
-  if (existingItemIndex !== -1) {
-    // If item already exists, increase quantity
-    cartItems[existingItemIndex].quantity += 1;
-  } else {
-    // Otherwise add new item with quantity 1
-    cartItems.push({
-      ...item,
-      quantity: 1
-    });
-  }
+  // Set modal content
+  modalItemImage.src = itemData.image;
+  modalItemName.textContent = itemData.name;
+  modalItemPrice.textContent = itemData.price.toFixed(2);
+  modalItemDescription.textContent = itemDescriptions[itemData.id] || 'A delicious addition to our menu.';
+  itemQuantityInput.value = '1';
   
-  // Update cart display
-  updateCartDisplay();
-  
-  // Show cart modal
-  if (!isCartOpen) {
-    toggleCart();
-  }
+  // Show modal
+  itemDetailsModal.classList.add('active');
 }
+
+// Hide item details modal
+function hideItemDetailsModal() {
+  itemDetailsModal.classList.remove('active');
+  currentItem = null;
+}
+
+// Quantity controls
+decreaseQuantity.addEventListener('click', () => {
+  const currentValue = parseInt(itemQuantityInput.value);
+  if (currentValue > 1) {
+    itemQuantityInput.value = currentValue - 1;
+  }
+});
+
+increaseQuantity.addEventListener('click', () => {
+  const currentValue = parseInt(itemQuantityInput.value);
+  if (currentValue < 99) {
+    itemQuantityInput.value = currentValue + 1;
+  }
+});
+
+// Prevent manual input
+itemQuantityInput.addEventListener('keydown', (e) => {
+  e.preventDefault();
+  return false;
+});
+
+// Prevent paste
+itemQuantityInput.addEventListener('paste', (e) => {
+  e.preventDefault();
+  return false;
+});
+
+// Prevent drag and drop
+itemQuantityInput.addEventListener('drop', (e) => {
+  e.preventDefault();
+  return false;
+});
+
+// Modal controls
+closeItemDetails.addEventListener('click', hideItemDetailsModal);
+cancelAddToCart.addEventListener('click', hideItemDetailsModal);
+
+confirmAddToCart.addEventListener('click', () => {
+  if (currentItem) {
+    const quantity = parseInt(itemQuantityInput.value);
+    const existingItemIndex = cartItems.findIndex(item => item.id === currentItem.id);
+    
+    if (existingItemIndex !== -1) {
+      // If item already exists, increase quantity
+      cartItems[existingItemIndex].quantity += quantity;
+    } else {
+      // Otherwise add new item with specified quantity
+      cartItems.push({
+        ...currentItem,
+        quantity: quantity
+      });
+    }
+    
+    // Update cart display
+    updateCartDisplay();
+    
+    // Hide modal
+    hideItemDetailsModal();
+    
+    // Show cart modal
+    if (!isCartOpen) {
+      toggleCart();
+    }
+  }
+});
+
+// Close modal when clicking outside
+itemDetailsModal.addEventListener('click', (e) => {
+  if (e.target === itemDetailsModal) {
+    hideItemDetailsModal();
+  }
+});
 
 // Remove item from cart
 function removeFromCart(itemId) {
@@ -245,6 +374,7 @@ function updateCartDisplay() {
   // Update cart count
   const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
   cartCount.textContent = totalItems;
+  cartCount.classList.toggle('visible', totalItems > 0);
   
   // Update cart items
   if (cartItems.length === 0) {
