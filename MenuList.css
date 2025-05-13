@@ -465,6 +465,7 @@ body {
   height: 40px;
   border-radius: 50%;
   object-fit: cover;
+  transition: transform 0.2s ease;
 }
 
 .user-details {
@@ -1069,4 +1070,36 @@ body.drawer-open {
   border-radius: 50%;
   background-color: #4a772f;
   margin-left: 20px;
+}
+
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.profile-link:hover {
+  transform: scale(1.05);
+}
+
+.profile-img {
+  height: 48px;
+  width: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-left: 10px;
+}
+
+/* Update existing user-avatar styles */
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.profile-link:hover .user-avatar {
+  transform: scale(1.05);
 }
