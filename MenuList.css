@@ -826,10 +826,13 @@ body.drawer-open {
 .modal .modal-content {
   background: white;
   width: 90%;
-  max-width: 500px;
+  max-width: 600px;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   animation: modalSlideIn 0.3s ease;
+  margin: 20px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 @keyframes modalSlideIn {
@@ -1011,10 +1014,55 @@ body.drawer-open {
   background-color: #6a843d;
 }
 
-/* Responsive adjustments for the modal */
-@media screen and (max-width: 576px) {
+/* Enhanced responsive adjustments for the modal */
+@media screen and (max-width: 768px) {
   .modal .modal-content {
     width: 95%;
+    margin: 15px;
+  }
+
+  .modal .modal-header {
+    padding: 15px;
+  }
+
+  .modal .modal-body {
+    padding: 15px;
+  }
+
+  .item-image-container {
+    height: 250px;
+  }
+
+  .item-info h4 {
+    font-size: 22px;
+  }
+
+  .item-description {
+    font-size: 14px;
+    padding: 8px;
+  }
+
+  .quantity-selector {
+    gap: 8px;
+  }
+}
+
+@media screen and (max-width: 576px) {
+  .modal .modal-content {
+    width: 98%;
+    margin: 10px;
+  }
+
+  .modal .modal-header {
+    padding: 12px;
+  }
+
+  .modal .modal-header h3 {
+    font-size: 18px;
+  }
+
+  .modal .modal-body {
+    padding: 12px;
   }
 
   .item-image-container {
@@ -1023,18 +1071,20 @@ body.drawer-open {
 
   .item-info h4 {
     font-size: 20px;
+    margin-bottom: 8px;
   }
 
   .item-price {
     font-size: 18px;
+    margin-bottom: 15px;
   }
 
   .quantity-controls {
-    gap: 10px;
+    gap: 8px;
   }
 
   .quantity-controls input[type="number"] {
-    width: 50px;
+    width: 45px;
     height: 35px;
     font-size: 16px;
   }
@@ -1045,9 +1095,108 @@ body.drawer-open {
     font-size: 14px;
   }
 
+  .modal .modal-footer {
+    padding: 12px;
+    gap: 10px;
+  }
+
   .modal .modal-footer button {
-    padding: 10px 20px;
+    padding: 10px 16px;
     font-size: 14px;
+  }
+}
+
+@media screen and (max-width: 360px) {
+  .modal .modal-content {
+    width: 100%;
+    margin: 5px;
+  }
+
+  .modal .modal-header {
+    padding: 10px;
+  }
+
+  .modal .modal-header h3 {
+    font-size: 16px;
+  }
+
+  .modal .modal-body {
+    padding: 10px;
+  }
+
+  .item-image-container {
+    height: 180px;
+  }
+
+  .item-info h4 {
+    font-size: 18px;
+  }
+
+  .item-price {
+    font-size: 16px;
+  }
+
+  .quantity-controls input[type="number"] {
+    width: 40px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .quantity-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .modal .modal-footer button {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+}
+
+@media screen and (max-height: 700px) {
+  .modal .modal-content {
+    max-height: 95vh;
+  }
+
+  .item-image-container {
+    height: 180px;
+  }
+
+  .item-description {
+    margin: 10px 0;
+  }
+
+  .modal .modal-body {
+    padding: 15px;
+  }
+}
+
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .modal .modal-content {
+    display: flex;
+    flex-direction: row;
+    max-width: 90%;
+    max-height: 90vh;
+  }
+
+  .modal .modal-body {
+    display: flex;
+    flex: 1;
+    padding: 15px;
+    gap: 20px;
+  }
+
+  .item-image-container {
+    width: 40%;
+    height: auto;
+    margin-bottom: 0;
+  }
+
+  .item-info {
+    width: 60%;
+    display: flex;
+    flex-direction: column;
   }
 }
 
