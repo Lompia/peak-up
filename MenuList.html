@@ -1,22 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Menu List</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu List with Cart</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="MenuList.css">
-  
-  
 </head>
 <body>
   <div class="side-menu">
     <div class="menu-content">
       <div class="navigation-logo">
-        <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas" />
-        <img src="FinalAssets/ustplogo.png" alt="Ustp Logo" class="ustp" />
+        <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+        <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
       </div>
-  
+
       <div class="dashboard-item" onclick="location.href='Orders.html'">
         <i class="fas fa-box"></i>
         <span>Orders</span>
@@ -34,16 +32,18 @@
         <span>Sales</span>
       </div>
     </div>
-  
+
     <div class="user-profile">
-      <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar" />
+      <a href="student/studentprofile/studentprofile.html" class="profile-link">
+        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
+      </a>
       <div class="user-details">
         <div class="user-name">Jane Doe</div>
         <div class="user-email">jane.doe@example.com</div>
       </div>
       <i class="fas fa-arrow-circle-left profile-icon" onclick="location.href='vendorprofile.html'" title="Back to Profile"></i>
     </div>
-  </div>  
+  </div>
 
   <div class="container">
     <header class="header">
@@ -51,96 +51,65 @@
         <i class="fas fa-bars"></i>
       </div>
       <div class="profile-section">
-        <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo" />
-        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Vendor Profile" />
+        <a href="landingpage.html" class="logo-link">
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </a>
+        <a href="student/studentprofile/studentprofile.html" class="profile-link">
+          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-img">
+        </a>
       </div>
 
       <div id="cart-icon" style="position: relative; margin-left: auto; margin-right: 20px;">
         <i class="fas fa-shopping-cart fa-lg"></i>
         <span id="cart-count" class="cart-count">0</span>
-      </div>          
-
+      </div>
     </header>
 
+    <!-- Main Content -->
     <div class="main">
-      <h1>Menu List</h1>
-      <div class="utensil"><i class="fas fa-utensils"></i></div>
-      <h2 class="main-subh">Manage your list of menus</h2>
+      <div style="display: flex; align-items: center;">
+        <h1>Menu List</h1>
+        <div class="utensil"><i class="fas fa-utensils"></i></div>
+      </div>
 
       <!-- Dishes -->
       <div class="category-box">
         <div class="category-header">
-          <h2 id="dishes-toggle">Dishes</h2>
+          <h2 id="dishes-toggle"><i class="fas fa-concierge-bell"></i> Dishes</h2>
           <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-ellipsis-h"></i></button>
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
           </div>
         </div>
-        <div class="menu-items collapsed" id="dishes-list" style="display: none;">
-          <div class="menu-item" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 1">
+        <div class="menu-items" id="dishes-list">
+          <div class="menu-item" data-id="d1" data-name="Adobo" data-price="150" data-category="dishes">
+            <img src="https://images.unsplash.com/photo-1600891963935-9e9544daf776?w=400" alt="Adobo">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
             <p>Adobo</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 2">
+          <div class="menu-item" data-id="d2" data-name="Sinigang" data-price="180" data-category="dishes">
+            <img src="https://images.unsplash.com/photo-1576675784432-994941412b3d?w=400" alt="Sinigang">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
+            <p>Sinigang</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 3">
+          <div class="menu-item" data-id="d3" data-name="Kare-Kare" data-price="200" data-category="dishes">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Kare-kare_oxtail_stew_1.jpg/800px-Kare-kare_oxtail_stew_1.jpg" alt="Kare-Kare">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
+            <p>Kare-Kare</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 4">
+          <div class="menu-item" data-id="d4" data-name="Lechon Kawali" data-price="220" data-category="dishes">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Lechon_kawali.jpg/800px-Lechon_kawali.jpg" alt="Lechon Kawali">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
+            <p>Lechon Kawali</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 5">
+          <div class="menu-item" data-id="d5" data-name="Pancit Canton" data-price="150" data-category="dishes">
+            <img src="https://images.unsplash.com/photo-1585032226651-759b368d7246?w=400" alt="Pancit Canton">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 6">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 7">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 8">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 9">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 10">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Adobo')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dish 11">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
+            <p>Pancit Canton</p>
           </div>
         </div>
       </div>
@@ -148,83 +117,41 @@
       <!-- Beverages -->
       <div class="category-box">
         <div class="category-header">
-          <h2 id="beverages-toggle">Beverages</h2>
+          <h2 id="beverages-toggle"><i class="fas fa-coffee"></i> Beverages</h2>
           <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-ellipsis-h"></i></button>
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
           </div>
         </div>
-        <div class="menu-items collapsed" id="beverages-list" style="display: none;">
-          <div class="menu-item" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 1">
+        <div class="menu-items" id="beverages-list">
+          <div class="menu-item" data-id="b1" data-name="Iced Tea" data-price="50" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400" alt="Iced Tea">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
+            <p>Iced Tea</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 2">
+          <div class="menu-item" data-id="b2" data-name="Calamansi Juice" data-price="60" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400" alt="Calamansi Juice">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
+            <p>Calamansi Juice</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 3">
+          <div class="menu-item" data-id="b3" data-name="Sago't Gulaman" data-price="70" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=400" alt="Sago't Gulaman">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
+            <p>Sago't Gulaman</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 4">
+          <div class="menu-item" data-id="b4" data-name="Buko Juice" data-price="80" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1546443046-ed1ce6ffd1ab?w=400" alt="Buko Juice">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
+            <p>Buko Juice</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 5">
+          <div class="menu-item" data-id="b5" data-name="Coffee" data-price="90" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400" alt="Coffee">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 6">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 7">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 8">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 9">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 10">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 11">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Iced tea')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Beverage 12">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced tea</p>
+            <p>Coffee</p>
           </div>
         </div>
       </div>
@@ -232,83 +159,41 @@
       <!-- Desserts -->
       <div class="category-box">
         <div class="category-header">
-          <h2 id="desserts-toggle">Desserts</h2>
+          <h2 id="desserts-toggle"><i class="fas fa-ice-cream"></i> Desserts</h2>
           <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-ellipsis-h"></i></button>
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
           </div>
         </div>
-        <div class="menu-items collapsed" id="desserts-list" style="display: none;">
-          <div class="menu-item" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 1">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p> 
-          </div>
-          <div class="menu-item" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 2">
+        <div class="menu-items" id="desserts-list">
+          <div class="menu-item" data-id="ds1" data-name="Leche Flan" data-price="100" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400" alt="Leche Flan">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
             <p>Leche Flan</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 3">
+          <div class="menu-item" data-id="ds2" data-name="Halo-Halo" data-price="120" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=400" alt="Halo-Halo">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
+            <p>Halo-Halo</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 4">
+          <div class="menu-item" data-id="ds3" data-name="Biko" data-price="80" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1528975604071-b4dc52a2d18c?w=400" alt="Biko">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
+            <p>Biko</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 5">
+          <div class="menu-item" data-id="ds4" data-name="Bibingka" data-price="90" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1515037893149-de7f840978e2?w=400" alt="Bibingka">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
+            <p>Bibingka</p>
           </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 6">
+          <div class="menu-item" data-id="ds5" data-name="Puto" data-price="60" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=400" alt="Puto">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 7">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 8">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 9">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 10">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 11">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Leche Flan')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Dessert 12">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
+            <p>Puto</p>
           </div>
         </div>
       </div>
@@ -316,84 +201,107 @@
       <!-- Salads -->
       <div class="category-box">
         <div class="category-header">
-          <h2 id="salads-toggle">Salads</h2>
+          <h2 id="salads-toggle"><i class="fas fa-bowl-food"></i> Salads</h2>
           <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-ellipsis-h"></i></button>
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
           </div>
         </div>
-        <div class="menu-items collapsed" id="salads-list" style="display: none;">
-          <div class="menu-item" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 1">
+        <div class="menu-items" id="salads-list">
+          <div class="menu-item" data-id="s1" data-name="Fruit Salad" data-price="120" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1564093497595-593b96d80180?w=400" alt="Fruit Salad">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
             <p>Fruit Salad</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 2">
+          <div class="menu-item" data-id="s2" data-name="Ensaladang Talong" data-price="100" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400" alt="Ensaladang Talong">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
+            <p>Ensaladang Talong</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 3">
+          <div class="menu-item" data-id="s3" data-name="Green Mango Salad" data-price="110" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400" alt="Green Mango Salad">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
+            <p>Green Mango Salad</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 4">
+          <div class="menu-item" data-id="s4" data-name="Cucumber Salad" data-price="90" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1623428187969-5da2dcea5ebf?w=400" alt="Cucumber Salad">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
+            <p>Cucumber Salad</p>
           </div>
-          <div class="menu-item" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 5">
+          <div class="menu-item" data-id="s5" data-name="Macaroni Salad" data-price="130" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1648231838863-d46eecd386fb?w=400" alt="Macaroni Salad">
             <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
             <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 6">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 7">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 8">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 9">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 10">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
-          </div>
-          <div class="menu-item extra" onclick="addToCart(this, 'Fruit Salad')">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Salad 11">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
+            <p>Macaroni Salad</p>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="MenuList.js"></script>
+  <!-- Item Details Modal -->
+  <div id="item-details-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Item Details</h3>
+        <button id="close-item-details" class="close-modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="item-image-container">
+          <img id="modal-item-image" src="" alt="Item Image">
+        </div>
+        <div class="item-info">
+          <h4 id="modal-item-name"></h4>
+          <p class="item-price">₱<span id="modal-item-price"></span></p>
+          <p id="modal-item-description" class="item-description"></p>
+          <div class="quantity-selector">
+            <label for="item-quantity">Quantity:</label>
+            <div class="quantity-controls">
+              <button class="quantity-btn" id="decrease-quantity">
+                <i class="fas fa-minus"></i>
+              </button>
+              <input type="number" id="item-quantity" value="1" min="1" max="99">
+              <button class="quantity-btn" id="increase-quantity">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-add-to-cart" class="cancel-button">Cancel</button>
+        <button id="confirm-add-to-cart" class="confirm-button">Add to Cart</button>
+      </div>
+    </div>
+  </div>
 
+  <!-- Cart Modal -->
+  <div id="cart-modal" class="cart-modal">
+    <div class="cart-modal-content">
+      <div class="cart-modal-header">
+        <h3>Your Cart</h3>
+        <button id="close-cart" class="close-cart">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="cart-items" class="cart-modal-body">
+        <!-- Cart items will be added here dynamically -->
+      </div>
+      <div class="cart-modal-footer">
+        <div class="cart-total">
+          <span>Total:</span>
+          <span id="cart-total-price" class="total-price">₱0.00</span>
+        </div>
+        <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="MenuList.js"></script>
 </body>
 </html>
