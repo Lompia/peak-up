@@ -79,7 +79,7 @@ body {
   align-items: center;
   height: 64px;
   padding: 22px 30px;
-  background-color: #7e9b57;
+  background-color: #376C03;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
   position: relative;
   z-index: 999;
@@ -109,7 +109,7 @@ body {
   height: 32px;
   object-fit: contain;
   border-radius: 50%;
-  background-color: #4a772f;
+  background-color: #376C03;
   margin-left: 20px;
 }
 
@@ -1217,7 +1217,7 @@ body.drawer-open {
   height: 32px;
   object-fit: contain;
   border-radius: 50%;
-  background-color: #4a772f;
+  background-color: #376C03;
   margin-left: 20px;
 }
 
