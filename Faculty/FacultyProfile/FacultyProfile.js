@@ -74,7 +74,12 @@ function togglePasswordVisibility() {
 
 async function loadUserData(uid) {
   try {
-    showLoadingState(true);
+    // Handle either normal loading or content-only loading
+    const isContentLoading = document.getElementById('loading-text').style.display === 'block';
+    
+    if (!isContentLoading) {
+      showLoadingState(true);
+    }
     
     const docRef = doc(db, 'faculty', uid);
     const docSnap = await getDoc(docRef);
@@ -101,6 +106,9 @@ async function loadUserData(uid) {
         passwordField.textContent = 'Not specified';
       }
       
+      // Check for success message in URL
+      checkForSuccessMessage();
+      
       if (userData.personal.profilePicture) {
         profilePicture.src = userData.personal.profilePicture;
       }
@@ -112,6 +120,7 @@ async function loadUserData(uid) {
     showErrorMessage("Failed to load user data. Please refresh the page.");
   } finally {
     showLoadingState(false);
+    showContentLoadingState(false);
   }
 }
 
@@ -120,10 +129,39 @@ function showLoadingState(isLoading) {
   if (contentState) contentState.style.display = isLoading ? 'none' : 'block';
 }
 
+function showContentLoadingState(isLoading) {
+  const loadingText = document.getElementById('loading-text');
+  if (loadingText) loadingText.style.display = isLoading ? 'block' : 'none';
+}
+
 function showErrorMessage(message) {
   if (errorContainer) {
     errorContainer.textContent = message;
     errorContainer.style.display = 'block';
+  }
+}
+
+function showSuccessMessage(message) {
+  const container = document.querySelector('.profile-container') || document.body;
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'success-message';
+  messageDiv.innerHTML = `
+    <i class="fas fa-check-circle"></i>
+    <span>${message}</span>
+  `;
+  
+  container.prepend(messageDiv);
+  setTimeout(() => {
+    messageDiv.classList.add('fade-out');
+    setTimeout(() => messageDiv.remove(), 500);
+  }, 5000);
+}
+
+function checkForSuccessMessage() {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('success') === 'true') {
+    showSuccessMessage('Profile updated successfully!');
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
 }
 
@@ -141,9 +179,99 @@ function setupSignOut() {
   }
 }
 
+function setupEditLink() {
+  const editLink = document.getElementById('edit-profile-link');
+  const editLoading = document.getElementById('edit-loading');
+  
+  if (editLink && editLoading) {
+    editLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      // Show loading indicator
+      editLoading.style.display = 'flex';
+      
+      // Store the href to navigate to
+      const href = this.getAttribute('href');
+      
+      // Get current user data and store in sessionStorage
+      const user = auth.currentUser;
+      if (user) {
+        loadUserDataForEdit(user.uid, href);
+      } else {
+        // Fallback if no user is found
+        setTimeout(() => {
+          window.location.href = href;
+        }, 2000);
+      }
+    });
+  }
+}
+
+async function loadUserDataForEdit(uid, redirectUrl) {
+  try {
+    const docRef = doc(db, 'faculty', uid);
+    const docSnap = await getDoc(docRef);
+    
+    if (docSnap.exists()) {
+      // Store the user data in sessionStorage
+      sessionStorage.setItem('facultyEditData', JSON.stringify(docSnap.data()));
+      
+      // Wait a bit longer to show the loading animation (2 seconds)
+      setTimeout(() => {
+        window.location.href = redirectUrl;
+      }, 2000);
+    } else {
+      // If data doesn't exist, redirect anyway after showing loading for a while
+      setTimeout(() => {
+        window.location.href = redirectUrl;
+      }, 2000);
+    }
+  } catch (error) {
+    console.error("Error loading user data for edit:", error);
+    // On error, redirect anyway after showing loading for a while
+    setTimeout(() => {
+      window.location.href = redirectUrl;
+    }, 2000);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   if (togglePasswordButton) {
     togglePasswordButton.addEventListener('click', togglePasswordVisibility);
+  }
+
+  setupEditLink();
+  
+  // Check if we're coming from the edit page (canceling or after save)
+  const isLoadingFromEdit = sessionStorage.getItem('facultyProfileLoading') === 'true';
+  
+  if (isLoadingFromEdit) {
+    // Clear the flag
+    sessionStorage.removeItem('facultyProfileLoading');
+    
+    // Show the loading text at the top - similar to Student Profile
+    showContentLoadingState(true);
+    
+    // Hide the main loading spinner
+    if (loadingIndicator) loadingIndicator.style.display = 'none';
+    
+    // Show the content area with loading states
+    if (contentState) contentState.style.display = 'block';
+    
+    // Set profile fields to loading state
+    if (profileName) profileName.textContent = 'Loading...';
+    if (profilePicture && profilePicture.parentElement) {
+      const roleElement = profilePicture.nextElementSibling.querySelector('.profile-role');
+      if (roleElement) roleElement.textContent = 'Faculty';
+    }
+    
+    // Set all other fields to '-' to match the first image
+    const infoValues = document.querySelectorAll('.info-value');
+    infoValues.forEach(value => {
+      if (value.id !== 'profile-name') {
+        value.textContent = '-';
+      }
+    });
   }
 
   onAuthStateChanged(auth, (user) => {

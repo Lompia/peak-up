@@ -26,29 +26,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const authModal = document.createElement('div');
-authModal.id = 'auth-modal';
-authModal.style.display = 'none';
-authModal.innerHTML = `
-  <div class="modal-content">
-    <h3>Reauthentication Required</h3>
-    <p>Please enter your current password to change your password:</p>
-    <div class="password-container">
-      <input type="password" id="current-password" placeholder="Current Password" required>
-      <button type="button" class="password-toggle" onclick="togglePasswordVisibility('current-password', this)">
-        <i class="fas fa-eye-slash"></i>
-      </button>
-    </div>
-    <div id="auth-error" class="error-message"></div>
-    <div class="modal-buttons">
-      <button id="cancel-auth" class="cancel-button">Cancel</button>
-      <button id="confirm-auth" class="next-button">
-        <span id="confirm-text">Confirm</span>
-      </button>
-    </div>
-  </div>
-`;
-document.body.appendChild(authModal);
+const authModal = document.getElementById('auth-modal');
 
 window.togglePasswordVisibility = function(inputId, toggleButton) {
   const input = document.getElementById(inputId);
@@ -284,13 +262,29 @@ document.addEventListener('DOMContentLoaded', function() {
       window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
       return;
     }
-
+    
     try {
-      const userDoc = await getDoc(doc(db, "students", user.uid));
+      // Check if data is available in sessionStorage first
+      const sessionData = sessionStorage.getItem('studentEditData');
+      let userData;
       
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-
+      if (sessionData) {
+        // Use the data from sessionStorage
+        userData = JSON.parse(sessionData);
+        console.log('Loading data from sessionStorage');
+        
+        // Clear sessionStorage after using it
+        sessionStorage.removeItem('studentEditData');
+      } else {
+        // Fallback to fetching from Firestore if not available in sessionStorage
+        console.log('Fetching data from Firestore');
+        const userDoc = await getDoc(doc(db, "students", user.uid));
+        if (userDoc.exists()) {
+          userData = userDoc.data();
+        }
+      }
+      
+      if (userData) {
         familyNameInput.value = userData.personal?.familyName || '';
         givenNameInput.value = userData.personal?.givenName || '';
         middleInitialInput.value = userData.personal?.middleInitial || '';

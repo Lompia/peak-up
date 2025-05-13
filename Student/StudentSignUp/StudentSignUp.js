@@ -123,15 +123,33 @@ function showError(input, message) {
     <span>${message}</span>
   `;
   
+  // Force error messages to display correctly
+  errorElement.style.display = 'flex';
+  
   if (input.id === 'email') {
     const container = document.getElementById('email-error');
-    if (container) container.appendChild(errorElement);
+    if (container) {
+      container.innerHTML = '';
+      container.appendChild(errorElement);
+      container.style.display = 'block';
+    }
   } else if (input.id === 'password') {
-    const container = document.getElementById('password-feedback');
-    if (container) container.appendChild(errorElement);
+    const container = document.getElementById('password-strength');
+    if (container) {
+      // Save any non-error content
+      const strengthText = container.querySelector('.strength-text');
+      container.innerHTML = '';
+      container.appendChild(errorElement);
+      // Ensure the error is visible
+      container.style.display = 'block';
+    }
   } else if (input.id === 'confirm-password') {
-    const container = document.getElementById('confirm-password-error');
-    if (container) container.appendChild(errorElement);
+    const container = document.getElementById('password-match-error');
+    if (container) {
+      container.innerHTML = '';
+      container.appendChild(errorElement);
+      container.style.display = 'block';
+    }
   } else if (input.id === 'birthDate' || input.id === 'schoolId') {
     let errorContainer = input.parentElement?.querySelector('.error-container');
     if (!errorContainer) {
@@ -162,9 +180,9 @@ function clearError(input) {
   if (input.id === 'email') {
     clearContainer('email-error');
   } else if (input.id === 'password') {
-    clearContainer('password-feedback');
+    clearContainer('password-strength');
   } else if (input.id === 'confirm-password') {
-    clearContainer('confirm-password-error');
+    clearContainer('password-match-error');
   } else if (input.id === 'birthDate' || input.id === 'schoolId') {
     const errorContainer = input.parentElement?.querySelector('.error-container');
     if (errorContainer) errorContainer.remove();
@@ -358,12 +376,13 @@ document.addEventListener('DOMContentLoaded', function() {
   if (password) {
     password.addEventListener('focus', function() {
       if (passwordRules) passwordRules.style.display = 'block';
-      if (strengthDisplay) strengthDisplay.style.display = 'block';
+      if (strengthDisplay && !strengthDisplay.querySelector('.error-message')) {
+        strengthDisplay.style.display = 'block';
+      }
     });
 
     password.addEventListener('blur', function() {
       if (passwordRules) passwordRules.style.display = 'none';
-      if (strengthDisplay) strengthDisplay.style.display = 'none';
       
       if (this.value === '') {
         showError(this, 'Password is required.');
@@ -375,6 +394,10 @@ document.addEventListener('DOMContentLoaded', function() {
         showError(this, feedback);
       } else {
         clearError(this);
+        // Only hide strength if no error is shown
+        if (strengthDisplay && !strengthDisplay.querySelector('.error-message')) {
+          strengthDisplay.style.display = 'none';
+        }
       }
     });
 
@@ -382,12 +405,27 @@ document.addEventListener('DOMContentLoaded', function() {
       const value = this.value;
       const { length, upper, lower, number, special, score } = checkPasswordStrength(value);
       
-      const strengthText = ['Weak', 'Medium', 'Strong'][Math.min(2, Math.floor(score/2))];
-      const strengthColor = ['red', 'orange', 'green'][Math.min(2, Math.floor(score/2))];
-      
+      // Clear any previous strength text if there's an error message present
       if (strengthDisplay) {
-        strengthDisplay.textContent = `Password Strength: ${strengthText}`;
-        strengthDisplay.style.color = strengthColor;
+        // Remove any previous strength text but keep error messages
+        const errorMsg = strengthDisplay.querySelector('.error-message');
+        strengthDisplay.innerHTML = '';
+        if (errorMsg) strengthDisplay.appendChild(errorMsg);
+        
+        if (value) {
+          const strengthText = ['Weak', 'Medium', 'Strong'][Math.min(2, Math.floor(score/2))];
+          const strengthColor = ['red', 'orange', 'green'][Math.min(2, Math.floor(score/2))];
+          
+          // Only show strength if no error message
+          if (!errorMsg) {
+            const strengthSpan = document.createElement('span');
+            strengthSpan.className = 'strength-text';
+            strengthSpan.textContent = `Password Strength: ${strengthText}`;
+            strengthSpan.style.color = strengthColor;
+            strengthDisplay.appendChild(strengthSpan);
+            strengthDisplay.style.display = 'block';
+          }
+        }
       }
 
       if (passwordRules) {
@@ -405,10 +443,8 @@ document.addEventListener('DOMContentLoaded', function() {
       if (this.value && password.value) {
         if (this.value !== password.value) {
           showError(this, 'Passwords do not match.');
-          showError(password, 'Passwords do not match.');
         } else {
           clearError(this);
-          clearError(password);
         }
       } else {
         clearError(this);
@@ -418,7 +454,6 @@ document.addEventListener('DOMContentLoaded', function() {
     confirmPassword.addEventListener('blur', function() {
       if (this.value && password.value && this.value !== password.value) {
         showError(this, 'Passwords do not match. Please try again.');
-        showError(password, 'Passwords do not match. Please try again.');
       }
     });
   }
@@ -430,7 +465,7 @@ document.addEventListener('DOMContentLoaded', function() {
       submitButton.disabled = true;
       submitButton.innerHTML = `
         <span class="loading-spinner"></span>
-        Creating Account...
+        Loading
       `;
       submitButton.style.opacity = '0.8';
     }

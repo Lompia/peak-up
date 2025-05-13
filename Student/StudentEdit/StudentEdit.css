@@ -363,85 +363,78 @@ input.error {
   }
 }
 /* Reauthentication Modal Styles */
-#auth-modal {
+.auth-modal {
   display: none;
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0,0,0,0.5);
+  background-color: rgba(0, 0, 0, 0.5);
   z-index: 1000;
   justify-content: center;
   align-items: center;
 }
 
-#auth-modal .modal-content {
-  background: white;
-  padding: 20px;
+.modal-content {
+  background-color: white;
+  padding: 2rem;
   border-radius: 8px;
-  width: 350px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
-#auth-modal h3 {
-  margin-top: 0;
+.modal-content h3 {
   color: #396c03;
-  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
 }
 
-#auth-modal p {
-  margin-bottom: 15px;
-  color: #555;
+.modal-content p {
+  margin-bottom: 1.5rem;
+  color: #333;
+  font-size: 0.95rem;
 }
 
-#auth-modal input {
-  width: 100%;
-  padding: 10px;
-  margin-bottom: 15px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font-size: 1rem;
-}
-
-#auth-modal .modal-buttons {
+.modal-buttons {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-}
-
-#auth-modal .modal-buttons button {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-
-#auth-modal #cancel-auth {
-  background: #f0f0f0;
-  color: #333;
-}
-
-#auth-modal #confirm-auth {
-  background: #396c03;
-  color: white;
+  margin-top: 1.5rem;
+  gap: 1rem;
 }
 
 #auth-error {
-  color: #ff4444;
+  color: #e74c3c;
+  margin-top: 0.5rem;
   font-size: 0.85rem;
-  margin-bottom: 10px;
-  min-height: 20px;
+  display: none;
 }
 
-#auth-modal .password-container {
+.loading-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.5rem;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Auth modal password container and toggle */
+.auth-modal .password-container {
   position: relative;
   width: 100%;
   margin-bottom: 15px;
 }
 
-#auth-modal .password-container input {
+.auth-modal .password-container input {
   width: 100%;
   padding: 10px 40px 10px 15px;
   border: 1px solid #ccc;
@@ -449,7 +442,7 @@ input.error {
   font-size: 16px;
 }
 
-#auth-modal .password-toggle {
+.auth-modal .password-toggle {
   position: absolute;
   right: 10px;
   top: 50%;
@@ -460,21 +453,8 @@ input.error {
   cursor: pointer;
 }
 
-#auth-modal .password-toggle i {
+.auth-modal .password-toggle i {
   font-size: 16px;
-}
-.loading-spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(255,255,255,0.3);
-  border-radius: 50%;
-  border-top-color: #fff;
-  animation: spin 1s ease-in-out infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .next-button i.fa-check {

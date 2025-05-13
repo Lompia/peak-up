@@ -199,6 +199,7 @@ input, select {
   color: red;
   font-size: 0.85rem;
   display: none; /* Hidden initially */
+  margin-top: 4px;
 }
 
 .error-message.show {
@@ -364,8 +365,9 @@ input[readonly] {
 .strength-indicator {
   font-size: 0.85rem;
   margin-top: 0.25rem;
-  height: 1rem;
-  margin-left: -14rem;
+  min-height: 1rem;
+  width: 100%;
+  display: none;
 }
 
 /* Error container styling */

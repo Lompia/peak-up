@@ -80,36 +80,73 @@ function showError(input, message) {
     <span>${message}</span>
   `;
   
+  // Position error message correctly based on field type
   if (input.id === 'email') {
     const container = document.getElementById('email-error');
-    if (container) container.appendChild(errorElement);
+    if (container) {
+      container.innerHTML = '';
+      container.appendChild(errorElement);
+      container.style.display = 'block';
+      container.style.top = '45px';
+      container.style.width = '100%';
+    }
   } else if (input.id === 'password') {
-    const container = document.getElementById('password-feedback');
-    if (container) container.appendChild(errorElement);
+    const container = document.getElementById('password-strength');
+    if (container) {
+      container.innerHTML = '';
+      container.appendChild(errorElement);
+      container.style.display = 'block';
+      container.style.top = '45px';
+      container.style.width = '100%';
+    }
   } else if (input.id === 'confirm-password') {
     const container = document.getElementById('password-match-error');
-    if (container) container.appendChild(errorElement);
+    if (container) {
+      container.innerHTML = '';
+      container.appendChild(errorElement);
+      container.style.display = 'block';
+      container.style.top = '45px';
+      container.style.width = '100%';
+    }
+  } else if (input.id === 'birthDate' || input.id === 'facultyId') {
+    let errorContainer = input.parentElement?.querySelector('.error-container');
+    if (!errorContainer) {
+      errorContainer = document.createElement('div');
+      errorContainer.className = 'error-container';
+      input.parentElement?.appendChild(errorContainer);
+    }
+    errorContainer.appendChild(errorElement);
   }
   
-  input.classList.add('error');
+  if (['birthDate', 'facultyId', 'email', 'password', 'confirm-password', 'familyName', 'givenName'].includes(input.id)) {
+    input.classList.add('error');
+  }
 }
 
 function clearError(input) {
   if (!input) return;
   
-  input.classList.remove('error');
+  if (['birthDate', 'facultyId', 'email', 'password', 'confirm-password', 'familyName', 'givenName'].includes(input.id)) {
+    input.classList.remove('error');
+  }
   
   const clearContainer = (containerId) => {
     const container = document.getElementById(containerId);
-    if (container) container.innerHTML = '';
+    if (container) {
+      container.innerHTML = '';
+      container.style.display = 'none';
+    }
   };
 
   if (input.id === 'email') {
     clearContainer('email-error');
   } else if (input.id === 'password') {
-    clearContainer('password-feedback');
+    clearContainer('password-strength');
   } else if (input.id === 'confirm-password') {
     clearContainer('password-match-error');
+  } else if (input.id === 'birthDate' || input.id === 'facultyId') {
+    const errorContainer = input.parentElement?.querySelector('.error-container');
+    if (errorContainer) errorContainer.remove();
   }
 }
 
@@ -151,225 +188,478 @@ function checkPasswordStrength(password) {
   };
 }
 
+// Calculate age from birth date
+function calculateAge(birthDateString) {
+  if (!birthDateString) return null;
+  
+  try {
+    const birthDate = new Date(birthDateString);
+    const today = new Date();
+    
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDifference = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
+  } catch (error) {
+    console.error("Error calculating age:", error);
+    return null;
+  }
+}
+
 // Load faculty data
 async function loadFacultyData(user) {
   try {
-    const loadingIndicator = document.getElementById('loading-indicator');
-    if (loadingIndicator) loadingIndicator.style.display = 'block';
+    // Check for data in sessionStorage first
+    const sessionData = sessionStorage.getItem('facultyEditData');
+    let facultyData;
     
-    const userDoc = await getDoc(doc(db, "faculty", user.uid));
-    
-    if (userDoc.exists()) {
-      const facultyData = userDoc.data();
-
-      // Personal Information
-      document.getElementById('givenName').value = facultyData.personal?.givenName || '';
-      document.getElementById('familyName').value = facultyData.personal?.familyName || '';
-      document.getElementById('middleInitial').value = facultyData.personal?.middleInitial || '';
-      document.getElementById('age').value = facultyData.personal?.age || '';
-      document.getElementById('birthDate').value = facultyData.personal?.birthDate || '';
-      document.getElementById('sex').value = facultyData.personal?.sex || 'Male';
-
-      // School Information (faculty ID is read-only)
-      const facultyIdInput = document.getElementById('faculty-id');
-      if (facultyIdInput) {
-        facultyIdInput.value = facultyData.school?.id || '';
-        facultyIdInput.readOnly = true;
-      }
-
-      // Department Information
-      document.getElementById('department').value = facultyData.school?.department || '';
-
-      // Account Information (email is read-only)
-      const emailInput = document.getElementById('email');
-      if (emailInput) {
-        emailInput.value = facultyData.account?.email || user.email || '';
-        emailInput.readOnly = true;
-      }
-
-      // Store current password for verification
-      const passwordInput = document.getElementById('password');
-      if (passwordInput) {
-        passwordInput.dataset.currentPassword = facultyData.account?.password || '';
+    if (sessionData) {
+      // Use data from sessionStorage
+      facultyData = JSON.parse(sessionData);
+      console.log('Loading faculty data from sessionStorage');
+      
+      // Clear sessionStorage after using it
+      sessionStorage.removeItem('facultyEditData');
+    } else {
+      // Fallback to fetching from Firestore
+      console.log('Fetching faculty data from Firestore');
+      const docRef = doc(db, "faculty", user.uid);
+      const docSnap = await getDoc(docRef);
+      
+      if (docSnap.exists()) {
+        facultyData = docSnap.data();
+      } else {
+        console.log("No faculty data found!");
+        return;
       }
     }
+    
+    // Populate form fields directly by ID
+    const familyNameInput = document.getElementById('familyName');
+    const givenNameInput = document.getElementById('givenName');
+    const middleInitialInput = document.getElementById('middleInitial');
+    const ageInput = document.getElementById('age');
+    const birthDateInput = document.getElementById('birthDate');
+    const sexSelect = document.getElementById('sex');
+    const facultyIdInput = document.getElementById('facultyId');
+    const emailInput = document.getElementById('email');
+    
+    if (familyNameInput) familyNameInput.value = facultyData.personal?.familyName || '';
+    if (givenNameInput) givenNameInput.value = facultyData.personal?.givenName || '';
+    if (middleInitialInput) middleInitialInput.value = facultyData.personal?.middleInitial || '';
+    if (ageInput) ageInput.value = facultyData.personal?.age || '';
+    if (birthDateInput) birthDateInput.value = facultyData.personal?.birthDate || '';
+    if (sexSelect) sexSelect.value = facultyData.personal?.sex || '';
+    if (facultyIdInput) facultyIdInput.value = facultyData.school?.id || '';
+    if (emailInput) emailInput.value = facultyData.account?.email || '';
+    
+    // Set readonly fields
+    if (emailInput) emailInput.readOnly = true;
+    if (facultyIdInput) facultyIdInput.readOnly = true;
+    if (ageInput) ageInput.readOnly = true;
+    
+    console.log("Faculty data loaded successfully!");
   } catch (error) {
     console.error("Error loading faculty data:", error);
-    showError(document.getElementById('email'), "Error loading profile data. Please try again later.");
-  } finally {
-    const loadingIndicator = document.getElementById('loading-indicator');
-    if (loadingIndicator) loadingIndicator.style.display = 'none';
   }
 }
 
 // Form submission
 async function handleFormSubmit(e) {
   e.preventDefault();
-  const form = e.target;
-  const saveButton = document.getElementById('submitButton');
-
-  // Set loading state
-  if (saveButton) {
-    saveButton.disabled = true;
-    saveButton.innerHTML = `
-      <span class="loading-spinner"></span>
-      Saving...
-    `;
-  }
-
-  // Validate form
+  
+  // Get form elements
+  const familyNameInput = document.getElementById('familyName');
+  const givenNameInput = document.getElementById('givenName');
+  const middleInitialInput = document.getElementById('middleInitial');
+  const birthDateInput = document.getElementById('birthDate');
+  const sexSelect = document.getElementById('sex');
+  const facultyIdInput = document.getElementById('facultyId');
+  const emailInput = document.getElementById('email');
   const passwordInput = document.getElementById('password');
   const confirmPasswordInput = document.getElementById('confirm-password');
   
-  if (passwordInput?.value && confirmPasswordInput?.value && 
-      passwordInput.value !== confirmPasswordInput.value) {
-    showError(confirmPasswordInput, 'Passwords do not match');
-    showError(passwordInput, 'Passwords do not match');
-    if (saveButton) {
-      saveButton.disabled = false;
-      saveButton.innerHTML = 'Save Changes';
+  let isValid = true;
+  
+  // Validate required fields
+  if (!familyNameInput.value.trim()) {
+    showError(familyNameInput, 'Family name is required');
+    isValid = false;
+  } else {
+    clearError(familyNameInput);
+  }
+  
+  if (!givenNameInput.value.trim()) {
+    showError(givenNameInput, 'Given name is required');
+    isValid = false;
+  } else {
+    clearError(givenNameInput);
+  }
+  
+  if (!birthDateInput.value) {
+    showError(birthDateInput, 'Birth date is required');
+    isValid = false;
+  } else {
+    clearError(birthDateInput);
+  }
+  
+  if (!sexSelect.value) {
+    showError(sexSelect, 'Sex is required');
+    isValid = false;
+  } else {
+    clearError(sexSelect);
+  }
+  
+  // Validate password fields if entered
+  if (passwordInput.value || confirmPasswordInput.value) {
+    if (!passwordInput.value) {
+      showError(passwordInput, 'Password is required');
+      isValid = false;
+    } else {
+      const { isValid: isPasswordValid, feedback } = checkPasswordStrength(passwordInput.value);
+      if (!isPasswordValid) {
+        showError(passwordInput, feedback);
+        isValid = false;
+      } else {
+        clearError(passwordInput);
+      }
     }
+    
+    if (!confirmPasswordInput.value) {
+      showError(confirmPasswordInput, 'Please confirm your password');
+      isValid = false;
+    } else if (passwordInput.value !== confirmPasswordInput.value) {
+      showError(confirmPasswordInput, 'Passwords do not match');
+      isValid = false;
+    } else {
+      clearError(confirmPasswordInput);
+    }
+  } else {
+    // If both are empty, clear any errors
+    clearError(passwordInput);
+    clearError(confirmPasswordInput);
+  }
+  
+  if (!isValid) {
+    const firstError = document.querySelector('.error');
+    if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-
-  if (passwordInput?.value) {
-    const { isValid, feedback } = checkPasswordStrength(passwordInput.value);
-    if (!isValid) {
-      showError(passwordInput, feedback);
-      if (saveButton) {
-        saveButton.disabled = false;
-        saveButton.innerHTML = 'Save Changes';
-      }
-      return;
-    }
-  }
-
+  
+  // Show loading state
+  const saveButton = document.getElementById('submitButton');
+  const originalButtonText = saveButton.innerHTML;
+  saveButton.disabled = true;
+  saveButton.innerHTML = `<span class="loading-spinner"></span> Saving...`;
+  
   try {
+    // Get current user
     const user = auth.currentUser;
-    if (!user) throw new Error("User not authenticated");
-
+    if (!user) throw new Error("No authenticated user found");
+    
     // Prepare updated data
     const updatedData = {
       personal: {
-        givenName: document.getElementById('givenName').value.trim(),
-        familyName: document.getElementById('familyName').value.trim(),
-        middleInitial: document.getElementById('middleInitial').value.trim(),
-        age: parseInt(document.getElementById('age').value) || 0,
-        birthDate: document.getElementById('birthDate').value,
-        sex: document.getElementById('sex').value
+        familyName: familyNameInput.value.trim(),
+        givenName: givenNameInput.value.trim(),
+        middleInitial: middleInitialInput.value.trim(),
+        age: parseInt(document.getElementById('age').value),
+        birthDate: birthDateInput.value,
+        sex: sexSelect.value
       },
       school: {
-        id: document.getElementById('faculty-id').value.trim(),
-        department: document.getElementById('department').value.trim()
+        id: facultyIdInput.value.trim()
+      },
+      account: {
+        email: document.getElementById('email').value.trim()
       }
     };
-
-    // Handle password change if needed
-    const newPassword = passwordInput?.value;
-    const currentPassword = passwordInput?.dataset.currentPassword;
-    const isChangingPassword = newPassword && newPassword !== currentPassword;
-
-    if (isChangingPassword) {
-      // Show reauthentication modal
-      authModal.style.display = 'flex';
+    
+    // Check if password needs to be updated
+    if (passwordInput.value) {
+      // Show the reauthentication modal
+      const authModal = document.getElementById('auth-modal');
+      const authError = document.getElementById('auth-error');
+      const confirmAuthButton = document.getElementById('confirm-auth');
+      const cancelAuthButton = document.getElementById('cancel-auth');
+      const currentPasswordInput = document.getElementById('current-password');
+      const confirmText = document.getElementById('confirm-text');
       
-      return new Promise((resolve) => {
-        document.getElementById('confirm-auth').onclick = async () => {
-          const currentPasswordInput = document.getElementById('current-password');
-          const authError = document.getElementById('auth-error');
+      authModal.style.display = 'flex';
+      if (authError) authError.textContent = '';
+      authError.style.display = 'none';
+      if (currentPasswordInput) currentPasswordInput.value = '';
+      currentPasswordInput.classList.remove('error');
+      
+      // Handle modal button clicks
+      const confirmHandler = async () => {
+        const currentPassword = currentPasswordInput.value;
+        
+        if (!currentPassword) {
+          currentPasswordInput.classList.add('error');
+          authError.textContent = 'Please enter your current password';
+          authError.style.display = 'block';
+          return;
+        }
+        
+        try {
+          // Update button to show loading
+          confirmAuthButton.disabled = true;
+          confirmText.innerHTML = `
+            <span class="loading-spinner"></span>
+            Confirming...
+          `;
           
-          if (!currentPasswordInput.value) {
-            authError.textContent = 'Please enter your current password';
-            return;
-          }
-
-          try {
-            // Reauthenticate
-            const credential = EmailAuthProvider.credential(
-              user.email, 
-              currentPasswordInput.value
-            );
-            await reauthenticateWithCredential(user, credential);
-            
-            // Update password
-            await updatePassword(user, newPassword);
-            
-            // Update Firestore with new password
-            updatedData.account = {
-              password: newPassword,
-              passwordMetadata: {
-                lastChanged: new Date().toISOString(),
-                strength: checkPasswordStrength(newPassword).score
-              }
-            };
-
-            // Update all data
-            await updateDoc(doc(db, "faculty", user.uid), updatedData);
-            
-            // Redirect on success
-            window.location.href = "../FacultyProfile/FacultyProfile.html?success=true";
-            resolve();
-          } catch (error) {
-            console.error("Reauthentication failed:", error);
-            authError.textContent = "Incorrect password. Please try again.";
-            currentPasswordInput.value = '';
-          }
-        };
-
-        document.getElementById('cancel-auth').onclick = () => {
-          authModal.style.display = 'none';
-          if (saveButton) {
-            saveButton.disabled = false;
-            saveButton.innerHTML = 'Save Changes';
-          }
-          resolve();
-        };
-      });
+          const credential = EmailAuthProvider.credential(
+            user.email,
+            currentPassword
+          );
+          
+          // Authenticate user
+          await reauthenticateWithCredential(user, credential);
+          
+          // Update password
+          await updatePassword(user, passwordInput.value);
+          
+          // Add password to updated data
+          updatedData.account = {
+            ...updatedData.account,
+            password: passwordInput.value,
+            passwordMetadata: {
+              lastChanged: new Date().toISOString(),
+              strength: checkPasswordStrength(passwordInput.value).score
+            }
+          };
+          
+          // Update the data in Firestore
+          await updateDoc(doc(db, "faculty", user.uid), updatedData);
+          
+          // Show success state
+          confirmText.innerHTML = `
+            <i class="fas fa-check"></i>
+            Success!
+          `;
+          
+          // Wait a moment to show success message
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          
+          // Redirect to profile page with success parameter
+          window.location.href = "../FacultyProfile/FacultyProfile.html?success=true";
+        } catch (error) {
+          console.error("Authentication error:", error);
+          
+          currentPasswordInput.classList.add('error');
+          authError.textContent = "Incorrect password. Please try again.";
+          authError.style.display = 'block';
+          currentPasswordInput.value = '';
+          
+          confirmAuthButton.disabled = false;
+          confirmText.textContent = 'Confirm';
+        }
+      };
+      
+      const cancelHandler = () => {
+        authModal.style.display = 'none';
+        saveButton.disabled = false;
+        saveButton.innerHTML = originalButtonText;
+      };
+      
+      // Remove previous listeners to avoid duplicates
+      confirmAuthButton.removeEventListener('click', confirmHandler);
+      cancelAuthButton.removeEventListener('click', cancelHandler);
+      
+      // Add new listeners
+      confirmAuthButton.addEventListener('click', confirmHandler);
+      cancelAuthButton.addEventListener('click', cancelHandler);
     } else {
-      // No password change - just update other fields
+      // Just update data without changing password
       await updateDoc(doc(db, "faculty", user.uid), updatedData);
       window.location.href = "../FacultyProfile/FacultyProfile.html?success=true";
     }
   } catch (error) {
-    console.error("Update error:", error);
-    showError(document.getElementById('email'), `Update failed: ${error.message}`);
-  } finally {
-    if (saveButton && !authModal.style.display === 'flex') {
-      saveButton.disabled = false;
-      saveButton.innerHTML = 'Save Changes';
-    }
+    console.error("Error updating profile:", error);
+    
+    saveButton.disabled = false;
+    saveButton.innerHTML = originalButtonText;
+    
+    // Show general error
+    alert("Failed to update profile. Please try again.");
   }
 }
 
 // Initialize
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('facultyEditForm');
-  if (form) {
-    form.addEventListener('submit', handleFormSubmit);
-  }
+  if (!form) return;
 
-  // Password strength indicators
+  const familyNameInput = document.getElementById('familyName');
+  const givenNameInput = document.getElementById('givenName');
+  const middleInitialInput = document.getElementById('middleInitial');
+  const ageInput = document.getElementById('age');
+  const birthDateInput = document.getElementById('birthDate');
+  const sexSelect = document.getElementById('sex');
+  const facultyIdInput = document.getElementById('facultyId');
+  const emailInput = document.getElementById('email');
   const passwordInput = document.getElementById('password');
+  const confirmPasswordInput = document.getElementById('confirm-password');
+  const strengthDisplay = document.getElementById('password-strength');
+  const passwordRules = document.getElementById('password-rules');
+  const saveButton = document.getElementById('submitButton');
+
+  // Setup event listeners
+  form.addEventListener('submit', handleFormSubmit);
+  
+  // Add cancel button event listener
+  const cancelButton = document.getElementById('cancel-button');
+  if (cancelButton) {
+    cancelButton.addEventListener('click', function(e) {
+      e.preventDefault();
+      const href = this.getAttribute('href');
+      
+      // Set loading flag in sessionStorage to indicate we're coming from cancel
+      sessionStorage.setItem('facultyProfileLoading', 'true');
+      
+      // Show loading state
+      cancelButton.disabled = true;
+      cancelButton.innerHTML = `<span class="loading-spinner"></span> Loading...`;
+      
+      // Navigate to the profile page after a short delay
+      setTimeout(() => {
+        window.location.href = href;
+      }, 500);
+    });
+  }
+  
+  // Check if user is authenticated
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      // User is signed in, load their data
+      loadFacultyData(user);
+    } else {
+      // User is not signed in, redirect to login
+      window.location.href = "../../CustomerLogin/AreYou/AreYou.html";
+    }
+  });
+  
+  // Set up password field behavior
   if (passwordInput) {
+    passwordInput.addEventListener('focus', function() {
+      if (passwordRules) passwordRules.style.display = 'block';
+      if (strengthDisplay && !strengthDisplay.querySelector('.error-message')) {
+        strengthDisplay.style.display = 'block';
+      }
+    });
+
+    passwordInput.addEventListener('blur', function() {
+      if (passwordRules) passwordRules.style.display = 'none';
+      
+      if (this.value) {
+        const { isValid, feedback } = checkPasswordStrength(this.value);
+        if (!isValid) {
+          showError(this, feedback);
+        } else {
+          clearError(this);
+          // Only hide strength if no error is shown
+          if (strengthDisplay && !strengthDisplay.querySelector('.error-message')) {
+            strengthDisplay.style.display = 'none';
+          }
+        }
+      } else {
+        clearError(this);
+        if (strengthDisplay) strengthDisplay.style.display = 'none';
+      }
+    });
+
     passwordInput.addEventListener('input', function() {
       const value = this.value;
-      const { length, upper, lower, number, special } = checkPasswordStrength(value);
+      const { length, upper, lower, number, special, score } = checkPasswordStrength(value);
       
-      // Update visual indicators
-      document.getElementById('rule-length').style.color = length ? 'green' : 'red';
-      document.getElementById('rule-uppercase').style.color = upper ? 'green' : 'red';
-      document.getElementById('rule-lowercase').style.color = lower ? 'green' : 'red';
-      document.getElementById('rule-number').style.color = number ? 'green' : 'red';
-      document.getElementById('rule-special').style.color = special ? 'green' : 'red';
+      // Clear any previous strength text if there's an error message present
+      if (strengthDisplay) {
+        // Remove any previous strength text but keep error messages
+        const errorMsg = strengthDisplay.querySelector('.error-message');
+        strengthDisplay.innerHTML = '';
+        if (errorMsg) strengthDisplay.appendChild(errorMsg);
+        
+        if (value) {
+          const strengthText = ['Weak', 'Medium', 'Strong'][Math.min(2, Math.floor(score/2))];
+          const strengthColor = ['red', 'orange', 'green'][Math.min(2, Math.floor(score/2))];
+          
+          // Only show strength if no error message
+          if (!errorMsg) {
+            const strengthSpan = document.createElement('span');
+            strengthSpan.className = 'strength-text';
+            strengthSpan.textContent = `Password Strength: ${strengthText}`;
+            strengthSpan.style.color = strengthColor;
+            strengthDisplay.appendChild(strengthSpan);
+            strengthDisplay.style.display = 'block';
+          }
+        }
+      }
+      
+      if (passwordRules) {
+        document.getElementById('rule-length').style.color = length ? 'green' : 'red';
+        document.getElementById('rule-uppercase').style.color = upper ? 'green' : 'red';
+        document.getElementById('rule-lowercase').style.color = lower ? 'green' : 'red';
+        document.getElementById('rule-number').style.color = number ? 'green' : 'red';
+        document.getElementById('rule-special').style.color = special ? 'green' : 'red';
+      }
     });
   }
 
-  // Auth state listener
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      loadFacultyData(user);
-    } else {
-      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
+  if (confirmPasswordInput && passwordInput) {
+    confirmPasswordInput.addEventListener('input', function() {
+      if (!this.value) {
+        showError(this, 'Please confirm your password');
+      } else if (this.value && passwordInput.value && this.value !== passwordInput.value) {
+        showError(this, 'Passwords do not match');
+      } else {
+        clearError(this);
+      }
+    });
+
+    confirmPasswordInput.addEventListener('blur', function() {
+      if (this.value && passwordInput.value && this.value !== passwordInput.value) {
+        showError(this, 'Passwords do not match. Please try again.');
+      }
+    });
+  }
+  
+  // Set up birth date handling
+  if (birthDateInput && ageInput) {
+    birthDateInput.addEventListener('change', function() {
+      const birthDate = new Date(this.value);
+      const currentYear = new Date().getFullYear();
+      const birthYear = birthDate.getFullYear();
+      const age = calculateAge(this.value);
+      
+      if (birthYear > currentYear - 16) {
+        showError(this, 'Invalid Birthdate. Please try again.');
+        this.value = '';
+        if (ageInput) ageInput.value = '';
+      } else if (age && ageInput) {
+        ageInput.value = age;
+        clearError(this);
+      }
+    });
+  }
+  
+  // Set up name input validation
+  [familyNameInput, givenNameInput].forEach(input => {
+    if (input) {
+      input.addEventListener('input', function() {
+        this.value = this.value.replace(/[^A-Za-z]/g, '');
+      });
     }
   });
+
+  if (middleInitialInput) {
+    middleInitialInput.addEventListener('input', function() {
+      this.value = this.value.replace(/[^A-Za-z]/g, '').substring(0, 1);
+    });
+  }
 });

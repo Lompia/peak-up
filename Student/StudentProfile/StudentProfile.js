@@ -160,7 +160,11 @@ function checkForSuccessMessage() {
 }
 
 function showTemporaryMessage(type, text) {
-  const container = document.querySelector('.profile-container') || document.body;
+  // Remove any existing messages first
+  const existingMessages = document.querySelectorAll('.success-message');
+  existingMessages.forEach(msg => msg.remove());
+  
+  // Create the success message element
   const messageDiv = document.createElement('div');
   messageDiv.className = `${type}-message`;
   messageDiv.innerHTML = `
@@ -168,7 +172,9 @@ function showTemporaryMessage(type, text) {
     <span>${text}</span>
   `;
   
-  container.prepend(messageDiv);
+  // Append to body (for fixed positioning)
+  document.body.appendChild(messageDiv);
+
   setTimeout(() => {
     messageDiv.classList.add('fade-out');
     setTimeout(() => messageDiv.remove(), 500);
@@ -199,8 +205,64 @@ function setupSignOut() {
   }
 }
 
+function setupEditLink() {
+  const editLink = document.getElementById('edit-profile-link');
+  const editLoading = document.getElementById('edit-loading');
+  
+  if (editLink && editLoading) {
+    editLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      // Show loading indicator
+      editLoading.style.display = 'flex';
+      
+      // Store the href to navigate to
+      const href = this.getAttribute('href');
+      
+      // Get current user data and store in sessionStorage
+      const user = auth.currentUser;
+      if (user) {
+        loadUserDataForEdit(user.uid, href);
+      } else {
+        // Fallback if no user is found
+        setTimeout(() => {
+          window.location.href = href;
+        }, 2000);
+      }
+    });
+  }
+}
+
+async function loadUserDataForEdit(uid, redirectUrl) {
+  try {
+    const userDoc = await getDoc(doc(db, "students", uid));
+    
+    if (userDoc.exists()) {
+      // Store the user data in sessionStorage
+      sessionStorage.setItem('studentEditData', JSON.stringify(userDoc.data()));
+      
+      // Wait a bit longer to show the loading animation (2 seconds)
+      setTimeout(() => {
+        window.location.href = redirectUrl;
+      }, 2000);
+    } else {
+      // If data doesn't exist, redirect anyway after showing loading for a while
+      setTimeout(() => {
+        window.location.href = redirectUrl;
+      }, 2000);
+    }
+  } catch (error) {
+    console.error("Error loading user data for edit:", error);
+    // On error, redirect anyway after showing loading for a while
+    setTimeout(() => {
+      window.location.href = redirectUrl;
+    }, 2000);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   setupPasswordToggle();
+  setupEditLink();
   
   onAuthStateChanged(auth, (user) => {
     if (user) {

@@ -228,19 +228,31 @@ input, select {
 .error-message {
   color: red;
   font-size: 0.85rem;
-  margin-top: 1px;
-  margin-bottom: 1px;
-  display: none;
+  display: none; /* Hidden initially */
+  margin-top: 4px;
 }
 
 .error-message.show {
-  display: flex;
+  display: flex; /* Only shown when there's an error */
   align-items: center;
   padding: 1px;
 }
 
 .error-message i {
   margin-right: 5px;
+}
+
+input.error, select.error {
+  border: 1px solid red !important;
+  background-color: rgba(255, 0, 0, 0.03);
+}
+
+.error-container {
+  color: red;
+  font-size: 0.85rem;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
 }
 
 .password-container {
@@ -340,12 +352,13 @@ input[readonly] {
 }
 
 #password-rules {
-  order: 1;
   list-style-type: none;
   padding-left: 0;
   font-size: 0.85rem;
-  margin-bottom: 0;
-  display: none;
+  margin-bottom: 10px;
+  display: none; /* Hidden initially */
+  background: transparent; /* No background */
+  border-left: none; /* Removed green border */
 }
 
 #password-rules li {
@@ -362,28 +375,28 @@ input[readonly] {
 }
 
 #password-rules li.invalid {
-  color: #d32f2f; /* Red when rule is not met */
+  color: red; /* Red when rule is not met - matching Student signup */
 }
 
 #password-rules li.valid {
-  color: #4caf50;
+  color: green; /* Match Student signup green color */
 }
 
-/* Password Strength Indicator - Always Red */
+/* Password Strength Indicator */
 #password-strength {
-  order: 2;
   font-size: 0.85rem;
   margin-top: 0.25rem;
-  height: 1rem;
+  min-height: 1rem;
+  width: 100%;
   display: none;
-  color: red; /* Set to always be red */
 }
 
 .strength-indicator {
   font-size: 0.85rem;
   margin-top: 0.25rem;
-  height: 1rem;
-  color: red; /* Ensures consistent red color */
+  min-height: 1rem;
+  width: 100%;
+  display: none;
 }
 
 input.error {
