@@ -136,4 +136,75 @@ document.addEventListener("DOMContentLoaded", () => {
       dropdownContent.style.width = buttonRect.width + "px"
     }, 0)
   }
+
+  // Navigation links
+  const aboutUsLinks = document.querySelectorAll('a[href="#"]');
+  const orderNowBtn = document.querySelector('.primary-button');
+  const learnMoreBtn = document.querySelector('.secondary-button');
+
+  // Event Listeners
+  aboutUsLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const href = link.textContent.toLowerCase();
+      if (href.includes('about')) {
+        window.location.href = '#about-peak-up';
+        document.querySelector('.about-peak-up').scrollIntoView({ behavior: 'smooth' });
+      } else if (href.includes('contact')) {
+        window.location.href = '#footer';
+        document.querySelector('.footer').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  if (orderNowBtn) {
+    orderNowBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.location.href = 'MenuList.html';
+    });
+  }
+
+  if (learnMoreBtn) {
+    learnMoreBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelector('.how-it-works').scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+
+  // Footer links functionality
+  const footerLinks = document.querySelectorAll('.footer-column a');
+  footerLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      const linkText = link.textContent.toLowerCase();
+      
+      if (linkText === 'contact us') {
+        e.preventDefault();
+        document.querySelector('.footer').scrollIntoView({ behavior: 'smooth' });
+      } else if (linkText === 'our menu') {
+        e.preventDefault();
+        window.location.href = 'MenuList.html';
+      } else if (linkText === 'about us') {
+        e.preventDefault();
+        document.querySelector('.about-peak-up').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Dish Animation
+  const mainFoodImg = document.querySelector('.main-food-img');
+  const smallDishes = document.querySelectorAll('.food-row .food-img');
+
+  if (mainFoodImg && smallDishes.length > 0) {
+    smallDishes.forEach(dish => {
+      dish.addEventListener('mouseenter', () => {
+        mainFoodImg.src = dish.src;
+        mainFoodImg.alt = dish.alt;
+      });
+
+      dish.addEventListener('mouseleave', () => {
+        mainFoodImg.src = 'finalassets/MainDish.png';
+        mainFoodImg.alt = 'Main dish';
+      });
+    });
+  }
 })
