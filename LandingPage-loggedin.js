@@ -277,18 +277,26 @@ document.addEventListener("DOMContentLoaded", () => {
   // Dish Animation
   const mainFoodImg = document.querySelector('.main-food-img');
   const smallDishes = document.querySelectorAll('.food-row .food-img');
+  const dishImages = Array.from(smallDishes).map(img => img.src);
+  let currentIndex = 0;
 
-  if (mainFoodImg && smallDishes.length > 0) {
-    smallDishes.forEach(dish => {
-      dish.addEventListener('mouseenter', () => {
-        mainFoodImg.src = dish.src;
-        mainFoodImg.alt = dish.alt;
-      });
-
-      dish.addEventListener('mouseleave', () => {
-        mainFoodImg.src = 'finalassets/MainDish.png';
-        mainFoodImg.alt = 'Main dish';
-      });
-    });
+  function rotateDishes() {
+    currentIndex = (currentIndex + 1) % dishImages.length;
+    
+    // Fade out
+    mainFoodImg.style.opacity = '0';
+    
+    setTimeout(() => {
+      // Change image
+      mainFoodImg.src = dishImages[currentIndex];
+      // Fade in
+      mainFoodImg.style.opacity = '1';
+    }, 300);
   }
+
+  // Add transition style to main food image
+  mainFoodImg.style.transition = 'opacity 0.3s ease-in-out';
+
+  // Start the rotation
+  setInterval(rotateDishes, 3000);
 })
