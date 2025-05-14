@@ -11,14 +11,10 @@
   <link rel="stylesheet" href="LandingPage-loggedin.css">
 </head>
 <body>
-  <!-- Welcome banner - hidden by default, shown via JS when user is logged in -->
-  <div class="welcome-banner">
-    Welcome back, <strong class="user-name">User</strong>!
-  </div>
   
   <header class="header">
     <div class="logo-container">
-      <img src="./FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+      <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
     </div>
 
     <div class="nav-container">
@@ -27,14 +23,13 @@
         <a href="#" class="nav-link">Contact Us</a>
       </nav>
       <div class="auth-buttons">
-        <div class="profile-dropdown">
-          <img src="./FinalAssets/user-profile.png" alt="Profile" class="profile-icon">
-          <div class="dropdown-content">
-            <a href="#" id="view-profile-link">View Profile</a>
-            <a href="#" id="my-orders-link">My Orders</a>
-            <a href="#" id="account-settings-link">Account Settings</a>
-          </div>
-        </div>
+        <button class="profile-button">
+          <img src="finalassets/user-profile.png" class="profile-icon">
+          <span>Profile</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
         <button class="signout-button">Sign Out</button>
       </div>
     </div>
@@ -57,7 +52,7 @@
           </p>
 
           <div class="button-group">
-            <a href="MenuList.html"><button class="primary-button">Order Now</button></a>
+            <a href="MenuList.html" class="primary-button">Order Now</a>
             <button class="secondary-button">Learn More</button>
           </div>
         </div>
@@ -66,31 +61,30 @@
         <div class="food-display">
           <div class="main-food">
             <div class="food-circle">
-              <img src="./FinalAssets/Main.png" alt="Main dish" class="main-food-img">
+              <img src="finalassets/MainDish.png" alt="Main dish" class="main-food-img">
             </div>
           </div>
           <div class="food-row">
             <div class="food-item">
-              <img src="./FinalAssets/LDish1.png" alt="Food 1" class="food-img">
+              <img src="finalassets/LDish1.png" alt="Food 1" class="food-img">
             </div>
             <div class="food-item">
-              <img src="./FinalAssets/LDish2.png" alt="Food 2" class="food-img">
+              <img src="finalassets/LDish2.png" alt="Food 2" class="food-img">
             </div>
             <div class="food-item">
-              <img src="./FinalAssets/LDish3.png" alt="Food 3" class="food-img">
+              <img src="finalassets/LDish3.png" alt="Food 3" class="food-img">
             </div>
             <div class="food-item">
-              <img src="./FinalAssets/LDish4.png" alt="Food 4" class="food-img">
+              <img src="finalassets/LDish4.png" alt="Food 4" class="food-img">
             </div>
             <div class="food-item">
-              <img src="./FinalAssets/LDish5.png" alt="Food 5" class="food-img">
+              <img src="finalassets/LDish5.png" alt="Food 5" class="food-img">
             </div>
           </div>
         </div>
       </div>
 
-      <h2 class="section-title">Why Choose Peak Up?</h2>
-      
+      <!-- Features Section -->
       <div class="features-section">
         <div class="feature-card">
           <div class="feature-icon">
@@ -100,7 +94,17 @@
             </svg>
           </div>
           <h3 class="feature-title">Save Time</h3>
-          <p>No more waiting in long lines</p>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          <h3 class="feature-title">Full Menu</h3>
         </div>
 
         <div class="feature-card">
@@ -110,18 +114,7 @@
               <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
           </div>
-          <h3 class="feature-title">Convenient</h3>
-          <p>Less hassle</p>
-        </div>
-
-        <div class="feature-card">
-          <div class="feature-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
-            </svg>
-          </div>
-          <h3 class="feature-title">User-Friendly Design</h3>
-          <p>The interface is simple and understandable</p>
+          <h3 class="feature-title">Easy Pickup</h3>
         </div>
       </div>
 
@@ -132,7 +125,7 @@
           <p>Campus ordering is becoming more efficient with the help of technology. With Peak Up, students can easily browse the menu, and place their orders without waiting in line. This online ordering system streamlines cafeteria operations and ensures a smooth, hassle-free experience for both students and staff. By simplifying the ordering process, Peak Up enhances efficiency and keeps the cafeteria running steadily.</p>
         </div>
         <div class="about-image">
-          <img src="./FinalAssets/cafeteria.jpg" alt="Cafeteria Image">
+          <img src="finalassets/ustptables.jpg" alt="Cafeteria Image">
         </div>
       </section>
 
@@ -147,11 +140,11 @@
       <section class="partners-section">
         <div class="partners-container">
           <div class="partner-logo">
-            <img src="./FinalAssets/ustplogopng.png" alt="USTP Logo">
+            <img src="finalassets/ustplogopng.png" alt="USTP Logo">
             <span>USTP Campus</span>
           </div>
           <div class="partner-logo">
-            <img src="./FinalAssets/faspec.jpg" alt="FASPeCC Logo">
+            <img src="finalassets/faspec.jpg" alt="FASPeCC Logo">
             <span>USTP-FASPeCC</span>
           </div>
         </div>
@@ -167,7 +160,7 @@
         <div class="process-diagram">
           <div class="process-step">
             <div class="step-icon">
-              <img src="./FinalAssets/Browse.jpg" alt="Browse Menu Icon">
+              <img src="finalassets/Browse.jpg" class="stepss" alt="Browse Menu Icon">
             </div>
             <h3>BROWSE THE MENU</h3>
             <p>Check out daily specials and favorite meals</p>
@@ -182,7 +175,7 @@
           
           <div class="process-step">
             <div class="step-icon">
-              <img src="./FinalAssets/Place.png" alt="Place Order Icon">
+              <img src="finalassets/Place.png" class="steps" alt="Place Order Icon">
             </div>
             <h3>PLACE ORDER</h3>
             <p>Select your meal</p>
@@ -197,29 +190,74 @@
           
           <div class="process-step">
             <div class="step-icon">
-              <img src="./FinalAssets/PickIt.png" alt="Pick Up Icon">
+              <img src="finalassets/PickIt.png" class="steps" alt="Pick Up Icon">
             </div>
             <h3>PICK IT UP</h3>
             <p>Skip the wait and grab your order from the counter</p>
           </div>
         </div>
-        
-        <div class="process-image">
-          <img src="./FinalAssets/MainDish.png" alt="Food Image">
-        </div>
+
       </section>
 
-
+      <!-- Why Choose Peak Up Section -->
+      <section class="why-choose">
+        <h2 class="section-title">Why Choose Peak Up?</h2>
+        
+        <div class="benefits-grid">
+          <div class="benefit-card">
+            <div class="benefit-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <h3>Save Time</h3>
+            <p>No more waiting in long lines</p>
+          </div>
+          
+          <div class="benefit-card">
+            <div class="benefit-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+            <h3>Convenient</h3>
+            <p>Less hassle</p>
+          </div>
+          
+          <div class="benefit-card">
+            <div class="benefit-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <h3>User-Friendly Design</h3>
+            <p>The interface is simple and understandable</p>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
+  <!-- Sign Out Modal -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <h2>Sign Out</h2>
+      <p>Are you sure you want to sign out?</p>
+      <div class="modal-buttons">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Footer -->
-<div class="container">
-  <footer class="footer">
-    
+  <div class="container">
+    <footer class="footer">
       <div class="footer-top">
         <div class="footer-logo">
-          <img src="./FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="footer-logo-img">
+          <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="footer-logo-img">
         </div>
         
         <div class="footer-links">
@@ -263,8 +301,8 @@
           <div class="footer-column">
             <h3>Partners</h3>
             <div class="footer-partners">
-              <img src="./FinalAssets/ustplogopng.png" alt="USTP Logo">
-              <img src="./FinalAssets/faspec.jpg" alt="FASPeCC Logo">
+              <img src="finalassets/ustplogopng.png" alt="USTP Logo">
+              <img src="finalassets/faspec.jpg" alt="FASPeCC Logo">
             </div>
           </div>
         </div>
@@ -278,9 +316,9 @@
           <a href="#">Partner</a>
         </div>
       </div>
-    </div>
-  </footer>
+    </footer>
+  </div>
 
-  <script type="module" src="LandingPage-loggedin.js"></script>
+  <script src="LandingPage-loggedin.js" type="module"></script>
 </body>
 </html>
