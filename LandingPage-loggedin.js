@@ -38,10 +38,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (studentSnap.exists()) {
           const studentData = studentSnap.data();
           
-          // Update profile button with student name if available
+          // Update profile button with student name
           const profileButtonText = document.querySelector(".profile-button span");
-          if (profileButtonText && studentData.name) {
-            profileButtonText.textContent = studentData.name;
+          if (profileButtonText && studentData.personal) {
+            const fullName = `${studentData.personal.givenName} ${studentData.personal.familyName}`;
+            profileButtonText.textContent = fullName;
           }
 
           // Store student data in sessionStorage for other pages
@@ -122,103 +123,112 @@ document.addEventListener("DOMContentLoaded", () => {
   const signoutModal = document.getElementById('signout-modal');
   const cancelSignoutBtn = document.getElementById('cancel-signout');
   const confirmSignoutBtn = document.getElementById('confirm-signout');
-  const signoutBtn = document.querySelector('.sign-out-button');
+  const signoutBtn = document.querySelector('.signout-button');
 
   // Show modal when sign out button is clicked
-  signoutBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    signoutModal.style.display = 'flex';
-  });
+  if (signoutBtn) {
+    signoutBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      signoutModal.style.display = 'flex';
+    });
+  }
 
   // Hide modal when cancel is clicked
-  cancelSignoutBtn.addEventListener('click', () => {
-    signoutModal.style.display = 'none';
-  });
+  if (cancelSignoutBtn) {
+    cancelSignoutBtn.addEventListener('click', () => {
+      signoutModal.style.display = 'none';
+    });
+  }
 
   // Handle sign out when confirm is clicked
-  confirmSignoutBtn.addEventListener('click', async () => {
-    try {
-      await signOut(auth);
-      window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  });
+  if (confirmSignoutBtn) {
+    confirmSignoutBtn.addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        // Clear any stored data
+        sessionStorage.clear();
+        localStorage.clear();
+        window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
+      } catch (error) {
+        console.error('Error signing out:', error);
+      }
+    });
+  }
 
   // Close modal when clicking outside
-  window.addEventListener('click', (e) => {
-    if (e.target === signoutModal) {
-      signoutModal.style.display = 'none';
-    }
-  });
+  if (signoutModal) {
+    window.addEventListener('click', (e) => {
+      if (e.target === signoutModal) {
+        signoutModal.style.display = 'none';
+      }
+    });
+  }
 
   // Transform profile button into dropdown
-  const profileButton = document.querySelector(".profile-button")
+  const profileButton = document.querySelector(".profile-button");
   if (profileButton) {
-    // Clone the profile button to preserve its exact styling and dimensions
-    const clonedButton = profileButton.cloneNode(true)
-
-    // Create dropdown container
-    const dropdownContainer = document.createElement("div")
-    dropdownContainer.className = "profile-dropdown-container"
-    dropdownContainer.style.display = "inline-block"
+    const dropdownContainer = document.createElement("div");
+    dropdownContainer.className = "profile-dropdown-container";
+    dropdownContainer.style.position = "relative";
+    dropdownContainer.style.display = "inline-block";
 
     // Create dropdown content
-    const dropdownContent = document.createElement("div")
-    dropdownContent.className = "profile-dropdown-content"
-    dropdownContent.style.boxSizing = "border-box"
+    const dropdownContent = document.createElement("div");
+    dropdownContent.className = "profile-dropdown-content";
+    dropdownContent.style.display = "none";
+    dropdownContent.style.position = "absolute";
+    dropdownContent.style.backgroundColor = "#fff";
+    dropdownContent.style.minWidth = "200px";
+    dropdownContent.style.boxShadow = "0 2px 5px rgba(0,0,0,0.2)";
+    dropdownContent.style.zIndex = "1000";
+    dropdownContent.style.borderRadius = "8px";
+    dropdownContent.style.top = "calc(100% + 5px)";
+    dropdownContent.style.right = "0";
 
     // Create dropdown options
-    const viewProfileOption = document.createElement("a")
-    viewProfileOption.href = "javascript:void(0)"
-    viewProfileOption.textContent = "View Profile"
-    viewProfileOption.addEventListener("click", () => {
-      window.location.href = "student/studentprofile/studentprofile.html"
-    })
+    const options = [
+      { text: "View Profile", href: "Student/StudentProfile/StudentProfile.html" },
+      { text: "My Orders", href: "OrderHistory.html" },
+      { text: "Account Settings", href: "Student/StudentEdit/StudentEdit.html" }
+    ];
 
-    const ordersOption = document.createElement("a")
-    ordersOption.href = "javascript:void(0)"
-    ordersOption.textContent = "My Orders"
-    ordersOption.addEventListener("click", () => {
-      window.location.href = "OrderHistory.html"
-    })
+    options.forEach(option => {
+      const link = document.createElement("a");
+      link.href = option.href;
+      link.textContent = option.text;
+      link.style.padding = "12px 16px";
+      link.style.display = "block";
+      link.style.textDecoration = "none";
+      link.style.color = "#333";
+      link.style.transition = "background-color 0.2s";
+      
+      link.addEventListener("mouseover", () => {
+        link.style.backgroundColor = "#f5f5f5";
+      });
+      
+      link.addEventListener("mouseout", () => {
+        link.style.backgroundColor = "transparent";
+      });
+      
+      dropdownContent.appendChild(link);
+    });
 
-    const accountOption = document.createElement("a")
-    accountOption.href = "javascript:void(0)"
-    accountOption.textContent = "Account Settings"
-    accountOption.addEventListener("click", () => {
-      window.location.href = "student/studentedit/studentedit.html"
-    })
+    // Wrap the profile button in the dropdown container
+    profileButton.parentNode.insertBefore(dropdownContainer, profileButton);
+    dropdownContainer.appendChild(profileButton);
+    dropdownContainer.appendChild(dropdownContent);
 
-    // Add options to dropdown content
-    dropdownContent.appendChild(viewProfileOption)
-    dropdownContent.appendChild(ordersOption)
-    dropdownContent.appendChild(accountOption)
-
-    // Add cloned button and content to container
-    dropdownContainer.appendChild(clonedButton)
-    dropdownContainer.appendChild(dropdownContent)
-
-    // Replace original profile button with dropdown
-    profileButton.parentNode.replaceChild(dropdownContainer, profileButton)
-
-    // Toggle dropdown on click
-    clonedButton.addEventListener("click", (e) => {
-      e.stopPropagation()
-      const isDisplayed = dropdownContent.style.display === "block"
-      dropdownContent.style.display = isDisplayed ? "none" : "block"
-    })
+    // Toggle dropdown on profile button click
+    profileButton.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isDisplayed = dropdownContent.style.display === "block";
+      dropdownContent.style.display = isDisplayed ? "none" : "block";
+    });
 
     // Close dropdown when clicking outside
     document.addEventListener("click", () => {
-      dropdownContent.style.display = "none"
-    })
-
-    // Ensure the dropdown width matches exactly after everything is rendered
-    setTimeout(() => {
-      const buttonRect = clonedButton.getBoundingClientRect()
-      dropdownContent.style.width = buttonRect.width + "px"
-    }, 0)
+      dropdownContent.style.display = "none";
+    });
   }
 
   // Navigation links
