@@ -1,3 +1,4 @@
+
 # 📦 Peak Up
 
 **Peak Up** is a campus-focused order-and-pickup web application that helps students, faculty, and staff skip the lines by ordering from campus vendors ahead of time. With a simple, modern interface and real-time updates, Peak Up makes grabbing food and essentials faster and easier.
@@ -25,8 +26,7 @@
 ---
 
 ## 📸 Preview
-
-![screenshot](https://github.com/user-attachments/assets/d029773d-306a-4c9d-8d08-0d06189e6f27)
+![screenshot](https://github.com/user-attachments/assets/c201edc1-7d70-4a92-98b1-58a4862279e9)
 ---
 
 ## 🛠 Getting Started
