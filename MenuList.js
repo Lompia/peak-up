@@ -491,16 +491,44 @@ function updateCartDisplay() {
           <div class="cart-item-price">₱${item.price.toFixed(2)}</div>
         </div>
         <div class="cart-item-quantity">
-          <button class="quantity-btn" onclick="removeFromCart('${item.id}')">
+          <button class="quantity-btn minus" data-item-id="${item.id}">
             <i class="fas fa-minus"></i>
           </button>
           <span>${item.quantity}</span>
-          <button class="quantity-btn" onclick="addToCart({id:'${item.id}',name:'${item.name}',price:${item.price},category:'${item.category}',image:'${item.image}'})">
+          <button class="quantity-btn plus" data-item-id="${item.id}">
             <i class="fas fa-plus"></i>
           </button>
         </div>
       </div>
     `).join('');
+
+    // Add event listeners to quantity buttons
+    const minusButtons = cartItemsContainer.querySelectorAll('.quantity-btn.minus');
+    const plusButtons = cartItemsContainer.querySelectorAll('.quantity-btn.plus');
+
+    minusButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const itemId = button.dataset.itemId;
+        removeFromCart(itemId);
+      });
+    });
+
+    plusButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const itemId = button.dataset.itemId;
+        const item = cartItems.find(item => item.id === itemId);
+        if (item) {
+          addToCart({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            category: item.category,
+            image: item.image
+          });
+        }
+      });
+    });
+
     checkoutBtn.disabled = false;
   }
   
@@ -510,6 +538,25 @@ function updateCartDisplay() {
   
   // Save to localStorage
   saveCartToStorage();
+}
+
+// Add item to cart
+function addToCart(itemData) {
+  const existingItemIndex = cartItems.findIndex(item => item.id === itemData.id);
+  
+  if (existingItemIndex !== -1) {
+    // If item exists, increase quantity
+    cartItems[existingItemIndex].quantity += 1;
+  } else {
+    // If item doesn't exist, add it with quantity 1
+    cartItems.push({
+      ...itemData,
+      quantity: 1
+    });
+  }
+  
+  // Update cart display and save
+  updateCartDisplay();
 }
 
 // Remove item from cart
