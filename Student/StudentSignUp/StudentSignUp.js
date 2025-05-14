@@ -326,35 +326,41 @@ document.addEventListener('DOMContentLoaded', function() {
           }
         } catch (error) {
           showError(this, 'Error validating School ID.');
-        }
       }
-    });
-  }
-
-  if (emailInput) {
-    emailInput.addEventListener('blur', function() {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
-        showError(this, 'Please enter a valid email address.');
-      } else {
-        clearError(this);
-      }
-    });
-  }
-
-  if (birthDateInput) {
-    birthDateInput.addEventListener('change', function() {
-      const birthDate = new Date(this.value);
       const currentYear = new Date().getFullYear();
+      const birthDate = new Date(this.value);
       const birthYear = birthDate.getFullYear();
       const age = calculateAge(this.value);
       
       if (birthYear > currentYear - 16) {
-        showError(this, 'Invalid Birthdate. Please try again.');
+        showError(this, 'Invalid Birthdate. Must be at least 16 years old.');
         this.value = '';
         if (ageInput) ageInput.value = '';
       } else if (age && ageInput) {
         ageInput.value = age;
         clearError(this);
+      }
+    });
+  }
+
+  if (emailInput) {
+    emailInput.addEventListener('input', function() {
+      const email = this.value.trim();
+      if (!email) {
+        clearError(this);
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError(this, 'Please enter a valid email address');
+      } else if (!email.toLowerCase().endsWith('.com') && !email.toLowerCase().endsWith('.edu.ph')) {
+        showError(this, 'Please use a valid .com or .edu.ph email address');
+      } else {
+        clearError(this);
+      }
+    });
+
+    emailInput.addEventListener('blur', function() {
+      const email = this.value.trim();
+      if (!email) {
+        showError(this, 'Email is required');
       }
     });
   }
@@ -389,9 +395,11 @@ document.addEventListener('DOMContentLoaded', function() {
         return;
       }
       
-      const { isValid, feedback } = checkPasswordStrength(this.value);
-      if (!isValid) {
-        showError(this, feedback);
+      const strengthCheck = checkPasswordStrength(this.value);
+      if (!strengthCheck.isValid) {
+        showError(this, strengthCheck.feedback);
+      } else if (strengthCheck.score < 3) {
+        showError(this, 'Password is too weak. Please make it stronger.');
       } else {
         clearError(this);
         // Only hide strength if no error is shown
@@ -508,25 +516,50 @@ document.addEventListener('DOMContentLoaded', function() {
       isValid = false;
     }
 
+    // Accept all valid email formats including @gmail.com, @yahoo.com, etc.
     if (!emailInput || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
       showError(emailInput, 'Please enter a valid email address');
       isValid = false;
+    } else {
+      const email = emailInput.value.trim();
+      if (!email) {
+        showError(emailInput, 'Email is required');
+        isValid = false;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError(emailInput, 'Please enter a valid email address');
+        isValid = false;
+      } else if (!email.toLowerCase().endsWith('.com') && !email.toLowerCase().endsWith('.edu.ph')) {
+        showError(emailInput, 'Please use a valid .com or .edu.ph email address');
+        isValid = false;
+      } else {
+        clearError(emailInput);
+      }
     }
 
     if (!password) {
       showError(password, 'Password is required');
       isValid = false;
     } else {
-      const { isValid: isPasswordValid, feedback } = checkPasswordStrength(password.value);
-      if (!isPasswordValid) {
-        showError(password, feedback);
+      const strengthCheck = checkPasswordStrength(password.value);
+      if (!strengthCheck.isValid) {
+        showError(password, strengthCheck.feedback);
         isValid = false;
+      } else if (strengthCheck.score < 3) {
+        showError(password, 'Password is too weak. Please make it stronger.');
+        isValid = false;
+      } else {
+        clearError(password);
       }
     }
 
-    if (!confirmPassword || !confirmPassword.value || password.value !== confirmPassword.value) {
-      showError(confirmPassword, 'Passwords must match');
+    if (!confirmPassword || !confirmPassword.value) {
+      showError(confirmPassword, 'Please confirm your password');
       isValid = false;
+    } else if (password.value !== confirmPassword.value) {
+      showError(confirmPassword, 'Passwords do not match');
+      isValid = false;
+    } else {
+      clearError(confirmPassword);
     }
 
     if (!collegeSelect || !collegeSelect.value) {
