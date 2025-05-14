@@ -14,7 +14,9 @@
         <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
       </div>
       <div class="header-right">
-        <a href="../../LandingPage.html" class="home-button">Home</a>
+
+        <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
+
         <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="sign-out-button">Sign Out</a>
       </div>
     </header>
@@ -119,6 +121,24 @@
       </section>
     </main>
   </div>
+
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
 
   <script type="module" src="StudentProfile.js"></script>
 </body>

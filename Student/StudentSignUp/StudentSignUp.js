@@ -326,6 +326,7 @@ document.addEventListener('DOMContentLoaded', function() {
           }
         } catch (error) {
           showError(this, 'Error validating School ID.');
+
         }
       }
     });
@@ -336,10 +337,24 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
         showError(this, 'Please enter a valid email address.');
       } else {
+
+      }
+      const currentYear = new Date().getFullYear();
+      const birthYear = birthDate.getFullYear();
+      const age = calculateAge(this.value);
+      
+      if (birthYear > currentYear - 16) {
+        showError(this, 'Invalid Birthdate. Please try again.');
+        this.value = '';
+        if (ageInput) ageInput.value = '';
+      } else if (age && ageInput) {
+        ageInput.value = age;
+
         clearError(this);
       }
     });
   }
+
 
   if (birthDateInput) {
     birthDateInput.addEventListener('change', function() {
@@ -508,6 +523,7 @@ document.addEventListener('DOMContentLoaded', function() {
       isValid = false;
     }
 
+
     if (!emailInput || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
       showError(emailInput, 'Please enter a valid email address');
       isValid = false;
@@ -634,11 +650,13 @@ document.addEventListener('DOMContentLoaded', function() {
         case 'auth/invalid-email':
           errorMessage = 'Please enter a valid email address.';
           showError(emailInput, errorMessage);
+
           break;
         case 'auth/operation-not-allowed':
           errorMessage = 'Account creation is currently disabled.';
           showError(emailInput, errorMessage);
           break;
+
         default:
           showError(form, errorMessage);
       }

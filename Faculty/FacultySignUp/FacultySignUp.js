@@ -297,6 +297,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!this.value) {
         showError(this, 'Email is required');
       } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value)) {
+
         showError(this, 'Please enter a valid email address.');
       } else {
         clearError(this);
@@ -451,10 +452,12 @@ document.addEventListener('DOMContentLoaded', function() {
       isValid = false;
     }
     
+
     if (!emailInput.value.trim()) {
       showError(emailInput, 'Email is required');
       isValid = false;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
+
       showError(emailInput, 'Please enter a valid email');
       isValid = false;
     }

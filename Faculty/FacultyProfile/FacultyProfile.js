@@ -23,6 +23,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+
 const profileName = document.getElementById('profile-name');
 const familyName = document.getElementById('family-name');
 const givenName = document.getElementById('given-name');
@@ -58,6 +59,7 @@ function capitalizeFirstLetter(str) {
   return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
 }
 
+
 function togglePasswordVisibility() {
   isPasswordVisible = !isPasswordVisible;
   
@@ -69,6 +71,7 @@ function togglePasswordVisibility() {
     toggleIcon.classList.remove('fa-eye');
     toggleIcon.classList.add('fa-eye-slash');
     passwordField.textContent = '********';
+
   }
 }
 
@@ -141,6 +144,80 @@ function showErrorMessage(message) {
   }
 }
 
+
+  }
+}
+
+async function loadUserData(uid) {
+  try {
+    // Handle either normal loading or content-only loading
+    const isContentLoading = document.getElementById('loading-text').style.display === 'block';
+    
+    if (!isContentLoading) {
+      showLoadingState(true);
+    }
+    
+    const docRef = doc(db, 'faculty', uid);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const userData = docSnap.data();
+
+      profileName.textContent = `${userData.personal.givenName || ''} ${userData.personal.familyName || ''}`.trim() || 'No name provided';
+      familyName.textContent = userData.personal.familyName || 'Not specified';
+      givenName.textContent = userData.personal.givenName || 'Not specified';
+      middleInitial.textContent = userData.personal.middleInitial || 'None';
+      age.textContent = userData.personal.age || 'Not specified';
+      birthDate.textContent = formatDate(userData.personal.birthDate);
+      sex.textContent = capitalizeFirstLetter(userData.personal.sex) || 'Not specified';
+      
+      facultyId.textContent = userData.school.id || 'Not specified';
+      
+      email.textContent = userData.account.email || 'Not specified';
+      
+      if (userData.account.password) {
+        passwordField.textContent = '********';
+        passwordField.dataset.actualPassword = userData.account.password;
+      } else {
+        passwordField.textContent = 'Not specified';
+      }
+      
+      // Check for success message in URL
+      checkForSuccessMessage();
+      
+      if (userData.personal.profilePicture) {
+        profilePicture.src = userData.personal.profilePicture;
+      }
+    } else {
+      showErrorMessage("User data not found. Please try again.");
+    }
+  } catch (error) {
+    console.error("Error loading user data:", error);
+    showErrorMessage("Failed to load user data. Please refresh the page.");
+  } finally {
+    showLoadingState(false);
+    showContentLoadingState(false);
+  }
+}
+
+function showLoadingState(isLoading) {
+  if (loadingIndicator) loadingIndicator.style.display = isLoading ? 'block' : 'none';
+  if (contentState) contentState.style.display = isLoading ? 'none' : 'block';
+}
+
+function showContentLoadingState(isLoading) {
+  const loadingText = document.getElementById('loading-text');
+  if (loadingText) loadingText.style.display = isLoading ? 'block' : 'none';
+}
+
+function showErrorMessage(message) {
+  if (errorContainer) {
+    errorContainer.textContent = message;
+    errorContainer.style.display = 'block';
+  }
+}
+
+
 function showSuccessMessage(message) {
   const container = document.querySelector('.profile-container') || document.body;
   const messageDiv = document.createElement('div');
@@ -166,16 +243,43 @@ function checkForSuccessMessage() {
 }
 
 function setupSignOut() {
+
+  const signOutButton = document.getElementById('sign-out-button');
+  const signoutModal = document.getElementById('signout-modal');
+  const cancelSignoutBtn = document.getElementById('cancel-signout');
+  const confirmSignoutBtn = document.getElementById('confirm-signout');
+
   if (signOutButton) {
-    signOutButton.addEventListener('click', async () => {
+    signOutButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      signoutModal.style.display = 'flex';
+    });
+
+    // Hide modal when cancel is clicked
+    cancelSignoutBtn.addEventListener('click', () => {
+      signoutModal.style.display = 'none';
+    });
+
+    // Handle sign out when confirm is clicked
+    confirmSignoutBtn.addEventListener('click', async () => {
       try {
         await signOut(auth);
-        window.location.href = '../../LandingPage.html';
+        window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
+
       } catch (error) {
         console.error("Sign out error:", error);
         showErrorMessage("Failed to sign out. Please try again.");
       }
     });
+
+
+    // Close modal when clicking outside
+    window.addEventListener('click', (e) => {
+      if (e.target === signoutModal) {
+        signoutModal.style.display = 'none';
+      }
+    });
+
   }
 }
 

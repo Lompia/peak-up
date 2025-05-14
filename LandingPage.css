@@ -28,7 +28,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: white;
+  background-color: #ffffff;
   border-bottom: 1px solid #e8e8d0;
   padding: 0 20px;
   z-index: 100;
@@ -40,10 +40,13 @@ body {
 }
 
 .logo {
+  padding-top: 5px;
+  padding-bottom: 5px;
   height: 40px;
   width: 40px;
   border-radius: 50%;
   margin-right: 8px;
+  background-color: #376C03;
 }
 
 .logo-text {
@@ -65,14 +68,14 @@ body {
 
 .nav-link {
   text-decoration: none;
-  color: #666;
+  color: #333;
   font-size: 14px;
   font-weight: 500;
-  transition: color 0.3s;
+  transition: color 0.3s ease;
 }
 
 .nav-link:hover {
-  color: #396c03;
+  color: #376C03;
 }
 
 .auth-buttons {
@@ -107,31 +110,37 @@ body {
 .login-dropdown-content {
   display: none;
   position: absolute;
-  left: 0;
   background-color: white;
   box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
   z-index: 1;
   border-radius: 4px;
-  margin-top: 8px;
+  margin-top: 0;
   overflow: hidden;
   box-sizing: border-box;
+  min-width: 120px; /* or whatever fits your layout */
 }
 
 .login-dropdown-content a {
   color: #666;
-  padding: 10px 6px; /* Reduced padding */
+  padding: 8px 12px;
   text-decoration: none;
+  top: 100%;
+  left: 50%;
   display: block;
-  text-align: center; /* Center the text */
-  font-size: 12px; /* Smaller font size */
+  text-align: center;
+  font-size: 12px;
   font-weight: 500;
   transition: all 0.2s ease;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px; /* You can adjust width to suit your layout*/ 
 }
+
 
 .login-dropdown-content a:hover {
   background-color: #f1f1f1;
-  color: #396c03;
+  color: #376C03;
 }
 
 .login-dropdown-container:hover .login-dropdown-content {
@@ -151,7 +160,7 @@ body {
 }
 
 .signup-button {
-  background-color: #396c03;
+  background-color: #376C03;
   color: white;
   border: none;
   border-radius: 4px;
@@ -184,15 +193,19 @@ body {
 }
 
 .main-heading {
-  font-size: 36px;
   font-weight: 700;
-  color: #396c03;
+  color: #376C03;
   line-height: 1.2;
   margin-bottom: 16px;
 }
 
+.emphasize {
+  font-size: 70px;
+}
+
 .highlight {
-  color: #7e9b57;
+  color: #689E33;
+  font-size: 58px;
 }
 
 .highlight-yellow {
@@ -203,7 +216,7 @@ body {
 .sub-heading {
   font-size: 28px;
   font-weight: 700;
-  color: #396c03;
+  color: #376C03;
   margin-bottom: 16px;
 }
 
@@ -222,15 +235,16 @@ body {
 }
 
 .primary-button {
-  background-color: #396c03;
+  background-color: #396C03;
   color: white;
   border: none;
-  border-radius: 4px;
-  padding: 12px 24px;
-  font-size: 16px;
-  font-weight: 500;
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: background-color 0.3s ease;
+  text-decoration: none;
 }
 
 .primary-button:hover {
@@ -239,8 +253,8 @@ body {
 
 .secondary-button {
   background-color: transparent;
-  color: #396c03;
-  border: 1px solid #396c03;
+  color: #376C03;
+  border: 1px solid #376C03;
   border-radius: 4px;
   padding: 12px 24px;
   font-size: 16px;
@@ -250,7 +264,8 @@ body {
 }
 
 .secondary-button:hover {
-  background-color: #f0f4e8;
+  background-color: #376C03;
+  color: white;
 }
 
 /* Food Display */
@@ -271,7 +286,7 @@ body {
 .food-circle {
   width: 200px;
   height: 200px;
-  background-color: #7e9b57;
+  background-color: #376C03;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
@@ -284,6 +299,7 @@ body {
   height: 90%;
   object-fit: cover;
   border-radius: 50%;
+  transition: opacity 0.3s ease-in-out;
 }
 
 .food-row {
@@ -327,7 +343,7 @@ body {
 .feature-icon {
   width: 48px;
   height: 48px;
-  background-color: rgba(126, 155, 87, 0.2);
+  background-color: rgba(87, 155, 128, 0.2);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -338,7 +354,7 @@ body {
 .feature-title {
   font-size: 18px;
   font-weight: 700;
-  color: #396c03;
+  color: #376C03;
   margin-bottom: 8px;
 }
 
@@ -447,7 +463,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 30px;
-  background-color: #f8f8f0;
+  background-color: #f8f8f7;
   padding: 40px 0;
 }
 
@@ -476,7 +492,8 @@ body {
 /* Efficiency Banner */
 .efficiency-banner {
   margin-top: 60px;
-  background-color: #7e9b57;
+  width: 100%;
+  background-color: #689E33;
   color: white;
   padding: 40px 20px;
   text-align: center;
@@ -547,7 +564,7 @@ body {
 .process-number {
   width: 60px;
   height: 60px;
-  background-color: #7e9b57;
+  background-color: #376C03;
   color: white;
   border-radius: 50%;
   display: flex;
@@ -566,27 +583,42 @@ body {
 }
 
 .process-step {
-  flex: 1;
-  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  padding: 20px;
+  margin: 0 20px;
 }
 
-.step-icon {
-  width: 80px;
-  height: 80px;
-  background-color: rgba(126, 155, 87, 0.2);
-  border-radius: 50%;
+.process-step .step-icon {
+  width: 60px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 16px;
+  margin-bottom: 16px;
+  background-color: rgba(87, 155, 128, 0.1);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.process-step .step-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.steps, .stepss {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .process-step h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #396c03;
+  color: #376C03;
   margin-bottom: 8px;
 }
 
@@ -636,19 +668,19 @@ body {
 .benefit-icon {
   width: 60px;
   height: 60px;
-  background-color: rgba(126, 155, 87, 0.2);
+  background-color: rgba(87, 155, 128, 0.2);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0 auto 16px;
-  color: #396c03;
+  color: #376C03;
 }
 
 .benefit-card h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #396c03;
+  color: #376C03;
   margin-bottom: 8px;
 }
 
@@ -680,7 +712,7 @@ body {
 .contact-icon {
   width: 60px;
   height: 60px;
-  background-color: rgba(126, 155, 87, 0.2);
+  background-color: rgba(87, 155, 128, 0.2);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -703,7 +735,8 @@ body {
 
 /* Footer */
 .footer {
-  background-color: #396c03;
+  background-color: #376C03;
+  align-items: center;
   color: white;
   padding: 60px 0 0;
   margin-top: 60px;
@@ -765,7 +798,7 @@ body {
 }
 
 .footer-column a:hover {
-  color: #aad36c;
+  color: #2c5302;
 }
 
 .footer-partners {
@@ -782,8 +815,8 @@ body {
 }
 
 .footer-bottom {
-  background-color: #2e2e2e;
-  padding: 20px 0;
+  background-color: #689E33;
+  padding: 20px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -804,7 +837,7 @@ body {
 }
 
 .footer-bottom-links a:hover {
-  color: #aad36c;
+  color: #376C03;
 }
 
 /* Mobile menu button */
@@ -897,4 +930,67 @@ body {
     width: 100px;
     height: 100px;
   }
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background-color: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    max-width: 400px;
+    width: 90%;
+    position: relative;
+    text-align: center;
+}
+
+.close-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 24px;
+    cursor: pointer;
+    color: #666;
+}
+
+.close-button:hover {
+    color: #333;
+}
+
+.modal h2 {
+    color: #396C03;
+    margin-bottom: 1rem;
+}
+
+.modal p {
+    margin-bottom: 1.5rem;
+    color: #555;
+}
+
+.modal-button {
+    display: inline-block;
+    padding: 0.8rem 2rem;
+    background-color: #396C03;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    font-weight: 600;
+    transition: background-color 0.3s;
+}
+
+.modal-button:hover {
+    background-color: #2c5302;
 }
