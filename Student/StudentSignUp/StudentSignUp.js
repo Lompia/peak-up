@@ -203,7 +203,7 @@ function validateMiddleInitial(input) {
 function validateAgeInput(input) {
   if (!input) return false;
   const age = parseInt(input.value);
-  return !isNaN(age) && age >= 16 && age <= 100;
+  return !isNaN(age) && age >= 16 && age <= 60;
 }
 
 function calculateAge(birthdate) {
@@ -326,7 +326,13 @@ document.addEventListener('DOMContentLoaded', function() {
           }
         } catch (error) {
           showError(this, 'Error validating School ID.');
+        }
       }
+    });
+  }
+  
+  if (birthDateInput) {
+    birthDateInput.addEventListener('change', function() {
       const currentYear = new Date().getFullYear();
       const birthDate = new Date(this.value);
       const birthYear = birthDate.getFullYear();
@@ -334,6 +340,10 @@ document.addEventListener('DOMContentLoaded', function() {
       
       if (birthYear > currentYear - 16) {
         showError(this, 'Invalid Birthdate. Must be at least 16 years old.');
+        this.value = '';
+        if (ageInput) ageInput.value = '';
+      } else if (birthYear < currentYear - 60) {
+        showError(this, 'Invalid Birthdate. Age must not exceed 60 years old.');
         this.value = '';
         if (ageInput) ageInput.value = '';
       } else if (age && ageInput) {
@@ -502,7 +512,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (!ageInput || !validateAgeInput(ageInput)) {
-      showError(ageInput, 'Age must be between 16 and 100');
+      showError(ageInput, 'Age must be between 16 and 60 years old');
       isValid = false;
     }
 
