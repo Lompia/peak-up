@@ -7,6 +7,28 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="VendorSignUp.css" />
+  <style>
+    .spinner-border {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      vertical-align: text-bottom;
+      border: 0.25em solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spinner-border 0.75s linear infinite;
+      margin-right: 0.5rem;
+    }
+
+    @keyframes spinner-border {
+      to { transform: rotate(360deg); }
+    }
+
+    .next-button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+  </style>
 </head>
 <body>
   <a href="../../LandingPage.html" class="exit-button">&times;</a>
@@ -29,81 +51,216 @@
       <div class="form-container">
         <h1 class="signup-title">Create Your Account</h1>
 
-        <form id="studentSignupForm">
+        <form id="vendorSignupForm">
           <!-- Personal Information -->
           <fieldset>
             <legend>Personal Information (Representative of the Store)</legend>
             <div class="form-row">
-              <input type="text" placeholder="Family Name *" required>
-              <input type="text" placeholder="Given Name *" required>
-              <input type="text" placeholder="Middle Initial">
+              <input type="text" id="familyName" placeholder="Family Name *" required>
+              <div class="name-group">
+                <input type="text" id="givenName" placeholder="Given Name *" required>
+                <input type="text" id="middleInitial" placeholder="M.I." class="middle-initial" maxlength="1">
+              </div>
             </div>
             <div class="form-row">
-              <input type="number" placeholder="Age *" required>
-              <input type="date" placeholder="Birth Date *" required>
-              <select required>
+              <input type="number" id="age" placeholder="Age *" required readonly>
+              <input type="date" id="birthDate" placeholder="Birth Date *" required>
+              <select id="sex" required>
                 <option value="" disabled selected>Sex *</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
               </select>
             </div>
+            <div id="birthdate-error" class="error-message"></div>
           </fieldset>
 
           <!-- Store Information -->
           <fieldset>
             <legend>Store Information</legend>
-            <div class="form-row">
-              <input type="text" placeholder="Store Name *" required>
-              <input type="text" placeholder="About the Store *" required>
+            <div class="form-row store-info-row">
+              <div class="form-group">
+                <input type="text" id="storeName" placeholder="Store Name *" required>
+                <div id="store-error" class="error-message"></div>
+              </div>
+              <div class="form-group">
+                <input type="text" id="storeDescription" placeholder="About the Store *" required>
+              </div>
             </div>
           </fieldset>
 
-          <!-- Vendor Information -->
+          <!-- User Information -->
           <fieldset>
-            <legend>Vendor Information</legend>
-            <div class="form-group">
-              <label for="email"></label>
-              <input type="email" id="email" class="email1" placeholder="Enter your email" required>
-              <small id="email-error" style="color: red; display: none;"></small>
-            </div>
-          
-            <div class="form-group">
-              <label for="password"></label>
-              <div class="password-container">
-                <input type="password" id="password" placeholder="Enter your password" required>
-                <button type="button" class="password-toggle" onclick="togglePasswordVisibility('password', this)">
-                  <i class="fas fa-eye"></i>
-                </button>
+            <legend>User Information</legend>
+            <div class="user-info-row">
+              <!-- Email Field -->
+              <div class="form-group">
+                <label for="email"></label>
+                <input type="email" id="email" placeholder="Email *" required>
+                <div id="email-error" class="error-message"></div>
               </div>
-              <div id="password-strength"></div>
+
+              <!-- Password Field -->
+              <div class="form-group password-group">
+                <label for="password"></label>
+                <div class="password-container">
+                  <input type="password" id="password" placeholder="Password *" required>
+                  <button type="button" class="password-toggle" onclick="togglePasswordVisibility('password', this)">
+                    <i class="fas fa-eye-slash"></i>
+                  </button>
+                </div>
+                <div class="validation-container">
+                  <div id="password-strength" class="strength-indicator"></div>
+                  <div id="password-error" class="error-message"></div>
+                </div>
+              </div>
+
+              <!-- Confirm Password Field -->
+              <div class="form-group">
+                <label for="confirm-password"></label>
+                <div class="password-container">
+                  <input type="password" id="confirm-password" placeholder="Confirm Password *" required>
+                  <button type="button" class="password-toggle" onclick="togglePasswordVisibility('confirm-password', this)">
+                    <i class="fas fa-eye-slash"></i>
+                  </button>
+                </div>
+                <div id="password-match-error" class="error-message"></div>
+              </div>
+            </div>
+            
+            <div class="password-rules-container">
               <ul id="password-rules" class="password-rules">
-                <li id="rule-length">✔ At least 8 characters</li>
-                <li id="rule-uppercase">✔ At least one uppercase letter</li>
-                <li id="rule-lowercase">✔ At least one lowercase letter</li>
-                <li id="rule-number">✔ At least one number</li>
-                <li id="rule-special">✔ At least one special character</li>
+                <li id="rule-length">✔ 8+ characters</li>
+                <li id="rule-uppercase">✔ Uppercase letter</li>
+                <li id="rule-lowercase">✔ Lowercase letter</li>
+                <li id="rule-number">✔ Number</li>
+                <li id="rule-special">✔ Special character</li>
               </ul>
-            </div>
-          
-            <div class="form-group">
-              <label for="confirm-password"></label>
-              <div class="password-container">
-                <input type="password" id="confirm-password" placeholder="Re-enter password" required>
-                <button type="button" class="password-toggle" onclick="togglePasswordVisibility('confirm-password', this)">
-                  <i class="fas fa-eye"></i>
-                </button>
-              </div>
-              <small id="password-match-error" style="color: red; display: none;"></small>
             </div>
           </fieldset>
 
           <div class="form-group terms-checkbox">
             <label>
-              <input type="checkbox" id="termsCheckbox" required>
-              By signing up you <strong><a href="terms.html" target="_blank" class="policy-link">Agree to Terms</a></strong> and 
-              <strong><a href="privacy.html" target="_blank" class="policy-link">Privacy Policy</a></strong>.
+              <input type="checkbox" id="termsCheckbox" required disabled>
+              By signing up you <strong><a href="#" onclick="showTerms(); return false;" class="policy-link">Agree to Terms</a></strong> and 
+              <strong><a href="#" onclick="showPrivacy(); return false;" class="policy-link">Privacy Policy</a></strong>.
             </label>
-          </div>          
+            <div id="terms-error" class="error-message"></div>
+          </div>
+          
+          <!-- Terms Modal -->
+          <div id="terms-modal" class="modal">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h2>Terms and Conditions</h2>
+                <span class="close-modal" onclick="closeTerms()">&times;</span>
+              </div>
+              <div class="modal-body">
+                <div class="terms-container">
+                  <p>Welcome to Peak Up! These Terms and Conditions govern your use of our platform and services as a vendor. By registering as a vendor on our platform, you agree to these terms.</p>
+                  
+                  <h3>1. Vendor Registration</h3>
+                  <p>To register as a vendor, you must:</p>
+                  <ul>
+                    <li>Be at least 16 years old</li>
+                    <li>Provide accurate and complete information</li>
+                    <li>Maintain and update your information as needed</li>
+                    <li>Protect your account credentials</li>
+                  </ul>
+                  
+                  <h3>2. Store Information</h3>
+                  <p>Your store name must be unique and not infringe on any trademarks or intellectual property rights. We reserve the right to reject store names that violate our policies.</p>
+                  
+                  <h3>3. Product Listings</h3>
+                  <p>As a vendor, you are responsible for:</p>
+                  <ul>
+                    <li>Accurate product descriptions and pricing</li>
+                    <li>Ensuring products comply with all applicable laws and regulations</li>
+                    <li>Maintaining sufficient inventory</li>
+                    <li>Promptly fulfilling orders</li>
+                  </ul>
+                  
+                  <h3>4. Fees and Payments</h3>
+                  <p>We charge a commission on sales made through our platform. Payment terms and processing fees will be detailed in your vendor agreement.</p>
+                  
+                  <h3>5. Account Termination</h3>
+                  <p>We reserve the right to suspend or terminate vendor accounts that violate these terms or engage in fraudulent activity.</p>
+                  
+                  <h3>6. Changes to Terms</h3>
+                  <p>We may update these terms from time to time. Continued use of our platform after changes constitutes acceptance of the new terms.</p>
+                  
+                  <h3>7. Contact Information</h3>
+                  <p>If you have questions about these terms, please contact us at support@peakup.com</p>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="agree-button" onclick="agreeToTerms()">I Agree</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Privacy Policy Modal -->
+          <div id="privacy-modal" class="modal">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h2>Privacy Policy</h2>
+                <span class="close-modal" onclick="closePrivacy()">&times;</span>
+              </div>
+              <div class="modal-body">
+                <div class="privacy-container">
+                  <p>At Peak Up, we value your privacy and are committed to protecting your personal information. This Privacy Policy explains how we collect, use, and safeguard your data when you use our platform as a vendor.</p>
+                  
+                  <h3>1. Information We Collect</h3>
+                  <p>We collect the following types of information:</p>
+                  <ul>
+                    <li>Personal information (name, age, birthdate, gender)</li>
+                    <li>Contact information (email address)</li>
+                    <li>Store information (store name, description)</li>
+                    <li>Account credentials (password, securely stored)</li>
+                    <li>Transaction data</li>
+                    <li>Usage information and analytics</li>
+                  </ul>
+                  
+                  <h3>2. How We Use Your Information</h3>
+                  <p>We use your information to:</p>
+                  <ul>
+                    <li>Create and manage your vendor account</li>
+                    <li>Process transactions and payments</li>
+                    <li>Communicate with you about your account and orders</li>
+                    <li>Improve our platform and services</li>
+                    <li>Ensure compliance with our terms and applicable laws</li>
+                  </ul>
+                  
+                  <h3>3. Data Security</h3>
+                  <p>We implement appropriate security measures to protect your personal information from unauthorized access, alteration, disclosure, or destruction. Your password is stored in an encrypted format.</p>
+                  
+                  <h3>4. Data Sharing</h3>
+                  <p>We may share your information with:</p>
+                  <ul>
+                    <li>Payment processors to facilitate transactions</li>
+                    <li>Service providers who assist in operating our platform</li>
+                    <li>Legal authorities when required by law</li>
+                  </ul>
+                  
+                  <h3>5. Your Rights</h3>
+                  <p>You have the right to:</p>
+                  <ul>
+                    <li>Access and update your personal information</li>
+                    <li>Request deletion of your data (subject to legal requirements)</li>
+                    <li>Opt out of marketing communications</li>
+                  </ul>
+                  
+                  <h3>6. Changes to Privacy Policy</h3>
+                  <p>We may update this Privacy Policy from time to time. We will notify you of any significant changes.</p>
+                  
+                  <h3>7. Contact Us</h3>
+                  <p>If you have questions about our Privacy Policy, please contact us at privacy@peakup.com</p>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="agree-button" onclick="agreeToPrivacy()">I Agree</button>
+              </div>
+            </div>
+          </div>
 
           <div class="form-actions">
             <a href="../VendorLogin/VendorLogin.html" class="cancel-button">Back</a>
@@ -115,6 +272,12 @@
     </div>
   </div>
 
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  
+  <!-- Your JavaScript -->
   <script src="VendorSignUp.js"></script>
 </body>
 </html>
