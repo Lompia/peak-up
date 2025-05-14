@@ -1,3 +1,31 @@
+// Import Firebase modules
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { 
+  getAuth, 
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { 
+  getFirestore,
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+  authDomain: "login-3350f.firebaseapp.com",
+  projectId: "login-3350f",
+  storageBucket: "login-3350f.firebasestorage.app",
+  messagingSenderId: "39316395839",
+  appId: "1:39316395839:web:d685f27adbe81961d1658a"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
 // Cart state
 let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
 let isCartOpen = false;
@@ -70,8 +98,90 @@ const itemDescriptions = {
   's5': 'Creamy macaroni salad with vegetables, chicken, and pineapple.'
 };
 
+// Function to update user profile in sidemenu
+async function updateUserProfile(user) {
+  try {
+    const userDoc = await getDoc(doc(db, "students", user.uid));
+    
+    if (userDoc.exists()) {
+      const userData = userDoc.data();
+      
+      // Update profile image if available
+      const userAvatar = document.querySelector('.user-avatar');
+      if (userAvatar) {
+        // Use user's profile picture if available, otherwise keep default
+        if (userData.profilePicture) {
+          userAvatar.src = userData.profilePicture;
+        }
+      }
+      
+      // Update user name
+      const userName = document.querySelector('.user-name');
+      if (userName) {
+        userName.textContent = `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim() || 'Student';
+      }
+      
+      // Update user email
+      const userEmail = document.querySelector('.user-email');
+      if (userEmail) {
+        userEmail.textContent = userData.account?.email || user.email || 'No email';
+      }
+    }
+  } catch (error) {
+    console.error("Error fetching user data:", error);
+  }
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+  // Check authentication state
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      updateUserProfile(user);
+    } else {
+      // Redirect to login if not authenticated
+      window.location.href = "CustomerLogin/UserLogin/UserLogin.html";
+    }
+  });
+
+  // Get modal elements
+  const signoutModal = document.getElementById('signout-modal');
+  const cancelSignoutBtn = document.getElementById('cancel-signout');
+  const confirmSignoutBtn = document.getElementById('confirm-signout');
+  const signoutBtn = document.querySelector('.sign-out-button');
+  const sideMenuSignoutBtn = document.getElementById('side-menu-signout');
+
+  // Show modal when sign out button is clicked (either top or side menu)
+  const showSignOutModal = (e) => {
+    e.preventDefault();
+    signoutModal.style.display = 'flex';
+  };
+
+  if (signoutBtn) signoutBtn.addEventListener('click', showSignOutModal);
+  if (sideMenuSignoutBtn) sideMenuSignoutBtn.addEventListener('click', showSignOutModal);
+
+  // Hide modal when cancel is clicked
+  cancelSignoutBtn.addEventListener('click', () => {
+    signoutModal.style.display = 'none';
+  });
+
+  // Handle sign out when confirm is clicked
+  confirmSignoutBtn.addEventListener('click', async () => {
+    try {
+      await signOut(auth);
+      window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  });
+
+  // Close modal when clicking outside
+  window.addEventListener('click', (e) => {
+    if (e.target === signoutModal) {
+      signoutModal.style.display = 'none';
+    }
+  });
+
   // Hide billing and sales for customers
   if (!isVendor) {
     const billingItem = document.querySelector('.dashboard-item[onclick*="Billing.html"]');

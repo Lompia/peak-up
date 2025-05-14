@@ -1,4 +1,63 @@
+// Import Firebase modules
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { 
+  getAuth, 
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { 
+  getFirestore,
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+  authDomain: "login-3350f.firebaseapp.com",
+  projectId: "login-3350f",
+  storageBucket: "login-3350f.firebasestorage.app",
+  messagingSenderId: "39316395839",
+  appId: "1:39316395839:web:d685f27adbe81961d1658a"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
 document.addEventListener("DOMContentLoaded", () => {
+  // Check authentication state and fetch student data
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      try {
+        // Get student data from Firestore
+        const studentRef = doc(db, "students", user.uid);
+        const studentSnap = await getDoc(studentRef);
+
+        if (studentSnap.exists()) {
+          const studentData = studentSnap.data();
+          
+          // Update profile button with student name if available
+          const profileButtonText = document.querySelector(".profile-button span");
+          if (profileButtonText && studentData.name) {
+            profileButtonText.textContent = studentData.name;
+          }
+
+          // Store student data in sessionStorage for other pages
+          sessionStorage.setItem('studentData', JSON.stringify(studentData));
+        } else {
+          console.log("No student data found!");
+        }
+      } catch (error) {
+        console.error("Error fetching student data:", error);
+      }
+    } else {
+      // If not authenticated, redirect to login page
+      window.location.href = "CustomerLogin/UserLogin/UserLogin.html";
+    }
+  });
+
   // Mobile menu toggle
   const createMobileMenu = () => {
     if (window.innerWidth <= 767 && !document.querySelector(".mobile-menu-button")) {
@@ -59,14 +118,39 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   })
 
-  // Handle sign out button
-  const signoutButton = document.querySelector(".signout-button")
-  if (signoutButton) {
-    signoutButton.addEventListener("click", () => {
-      // Sign out the user and redirect to landing page
-      window.location.href = "LandingPage.html"
-    })
-  }
+  // Get modal elements
+  const signoutModal = document.getElementById('signout-modal');
+  const cancelSignoutBtn = document.getElementById('cancel-signout');
+  const confirmSignoutBtn = document.getElementById('confirm-signout');
+  const signoutBtn = document.querySelector('.sign-out-button');
+
+  // Show modal when sign out button is clicked
+  signoutBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    signoutModal.style.display = 'flex';
+  });
+
+  // Hide modal when cancel is clicked
+  cancelSignoutBtn.addEventListener('click', () => {
+    signoutModal.style.display = 'none';
+  });
+
+  // Handle sign out when confirm is clicked
+  confirmSignoutBtn.addEventListener('click', async () => {
+    try {
+      await signOut(auth);
+      window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  });
+
+  // Close modal when clicking outside
+  window.addEventListener('click', (e) => {
+    if (e.target === signoutModal) {
+      signoutModal.style.display = 'none';
+    }
+  });
 
   // Transform profile button into dropdown
   const profileButton = document.querySelector(".profile-button")
@@ -89,7 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
     viewProfileOption.href = "javascript:void(0)"
     viewProfileOption.textContent = "View Profile"
     viewProfileOption.addEventListener("click", () => {
-      window.location.href = "Student/StudentProfile/StudentProfile.html"
+      window.location.href = "student/studentprofile/studentprofile.html"
     })
 
     const ordersOption = document.createElement("a")
@@ -103,7 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
     accountOption.href = "javascript:void(0)"
     accountOption.textContent = "Account Settings"
     accountOption.addEventListener("click", () => {
-      window.location.href = "Student/StudentEdit/StudentEdit.html"
+      window.location.href = "student/studentedit/studentedit.html"
     })
 
     // Add options to dropdown content

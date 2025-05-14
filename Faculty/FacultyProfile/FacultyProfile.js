@@ -166,14 +166,37 @@ function checkForSuccessMessage() {
 }
 
 function setupSignOut() {
+  const signOutButton = document.getElementById('sign-out-button');
+  const signoutModal = document.getElementById('signout-modal');
+  const cancelSignoutBtn = document.getElementById('cancel-signout');
+  const confirmSignoutBtn = document.getElementById('confirm-signout');
+
   if (signOutButton) {
-    signOutButton.addEventListener('click', async () => {
+    signOutButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      signoutModal.style.display = 'flex';
+    });
+
+    // Hide modal when cancel is clicked
+    cancelSignoutBtn.addEventListener('click', () => {
+      signoutModal.style.display = 'none';
+    });
+
+    // Handle sign out when confirm is clicked
+    confirmSignoutBtn.addEventListener('click', async () => {
       try {
         await signOut(auth);
-        window.location.href = '../../LandingPage.html';
+        window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
       } catch (error) {
         console.error("Sign out error:", error);
         showErrorMessage("Failed to sign out. Please try again.");
+      }
+    });
+
+    // Close modal when clicking outside
+    window.addEventListener('click', (e) => {
+      if (e.target === signoutModal) {
+        signoutModal.style.display = 'none';
       }
     });
   }

@@ -23,25 +23,25 @@
         <i class="fas fa-utensils"></i>
         <span>Menu</span>
       </div>
-      <div class="dashboard-item" onclick="location.href='Billing-loggedin.html'">
+      <!-- <div class="dashboard-item" onclick="location.href='Billing-loggedin.html'">
         <i class="fas fa-file-invoice-dollar"></i>
         <span>Billing</span>
       </div>
       <div class="dashboard-item" onclick="location.href='Sales-loggedin.html'">
         <i class="fas fa-chart-line"></i>
         <span>Sales</span>
-      </div>
+      </div> -->
     </div>
 
     <div class="user-profile">
-      <a href="Student/StudentProfile/StudentProfile-loggedin.html" class="profile-link">
+      <a href="Student/StudentProfile/StudentProfile.html" class="profile-link">
         <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
       </a>
       <div class="user-details">
         <div class="user-name">Jane Doe</div>
         <div class="user-email">jane.doe@example.com</div>
       </div>
-      <i class="fas fa-arrow-circle-left profile-icon" onclick="location.href='Vendor/VendorProfile/VendorProfile-loggedin.html'" title="Back to Profile"></i>
+      <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
     </div>
   </div>
 
@@ -51,10 +51,10 @@
         <i class="fas fa-bars"></i>
       </div>
       <div class="profile-section">
-        <a href="LandingPage-loggedin.html" class="logo-link">
+        <a href="landingpage-loggedin.html" class="logo-link">
           <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
         </a>
-        <a href="Student/StudentProfile/StudentProfile-loggedin.html" class="profile-link">
+        <a href="Student/StudentProfile/StudentProfile.html" class="profile-link">
           <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-img">
         </a>
       </div>
@@ -303,6 +303,22 @@
     </div>
   </div>
 
-  <script src="MenuList.js"></script>
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="MenuList.js" type="module"></script>
 </body>
 </html>
