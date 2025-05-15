@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu List - Peak Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="MenuList-loggedout.css">
+</head>
+<body>
+  <header class="header">
+    <div class="logo-container">
+      <a href="landingpage.html">
+        <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+      </a>
+    </div>
+
+    <div class="nav-container">
+      <nav class="main-nav">
+        <a href="#" class="nav-link">About us</a>
+        <a href="#" class="nav-link">Contact Us</a>
+      </nav>
+      <div class="auth-buttons">
+        <button class="login-button">
+          Log In
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+        <a href="customerlogin/areyou/areyou.html" class="signup-button">Sign Up</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Main Content -->
+    <div class="main">
+      <div style="display: flex; align-items: center;">
+        <h1>Menu List</h1>
+        <div class="utensil"><i class="fas fa-utensils"></i></div>
+      </div>
+
+      <!-- Dishes -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="dishes-toggle"><i class="fas fa-concierge-bell"></i> Dishes</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="dishes-list">
+          <div class="menu-item" data-id="d1" data-name="Adobo" data-price="150" data-category="dishes">
+            <img src="https://images.unsplash.com/photo-1600891963935-9e9544daf776?w=400" alt="Adobo">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Adobo</p>
+          </div>
+          <div class="menu-item" data-id="d2" data-name="Sinigang" data-price="180" data-category="dishes">
+            <img src="https://images.unsplash.com/photo-1576675784432-994941412b3d?w=400" alt="Sinigang">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Sinigang</p>
+          </div>
+          <div class="menu-item" data-id="d3" data-name="Kare-Kare" data-price="200" data-category="dishes">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Kare-kare_oxtail_stew_1.jpg/800px-Kare-kare_oxtail_stew_1.jpg" alt="Kare-Kare">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Kare-Kare</p>
+          </div>
+          <div class="menu-item" data-id="d4" data-name="Lechon Kawali" data-price="220" data-category="dishes">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Lechon_kawali.jpg/800px-Lechon_kawali.jpg" alt="Lechon Kawali">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Lechon Kawali</p>
+          </div>
+          <div class="menu-item" data-id="d5" data-name="Pancit Canton" data-price="150" data-category="dishes">
+            <img src="https://images.unsplash.com/photo-1585032226651-759b368d7246?w=400" alt="Pancit Canton">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Pancit Canton</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Beverages -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="beverages-toggle"><i class="fas fa-coffee"></i> Beverages</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="beverages-list">
+          <div class="menu-item" data-id="b1" data-name="Iced Tea" data-price="50" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400" alt="Iced Tea">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Iced Tea</p>
+          </div>
+          <div class="menu-item" data-id="b2" data-name="Calamansi Juice" data-price="60" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400" alt="Calamansi Juice">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Calamansi Juice</p>
+          </div>
+          <div class="menu-item" data-id="b3" data-name="Sago't Gulaman" data-price="70" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=400" alt="Sago't Gulaman">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Sago't Gulaman</p>
+          </div>
+          <div class="menu-item" data-id="b4" data-name="Buko Juice" data-price="80" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1546443046-ed1ce6ffd1ab?w=400" alt="Buko Juice">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Buko Juice</p>
+          </div>
+          <div class="menu-item" data-id="b5" data-name="Coffee" data-price="90" data-category="beverages">
+            <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400" alt="Coffee">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Coffee</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desserts -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="desserts-toggle"><i class="fas fa-ice-cream"></i> Desserts</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="desserts-list">
+          <div class="menu-item" data-id="ds1" data-name="Leche Flan" data-price="100" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400" alt="Leche Flan">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Leche Flan</p>
+          </div>
+          <div class="menu-item" data-id="ds2" data-name="Halo-Halo" data-price="120" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=400" alt="Halo-Halo">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Halo-Halo</p>
+          </div>
+          <div class="menu-item" data-id="ds3" data-name="Biko" data-price="80" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1528975604071-b4dc52a2d18c?w=400" alt="Biko">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Biko</p>
+          </div>
+          <div class="menu-item" data-id="ds4" data-name="Bibingka" data-price="90" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1515037893149-de7f840978e2?w=400" alt="Bibingka">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Bibingka</p>
+          </div>
+          <div class="menu-item" data-id="ds5" data-name="Puto" data-price="60" data-category="desserts">
+            <img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=400" alt="Puto">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Puto</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salads -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="salads-toggle"><i class="fas fa-bowl-food"></i> Salads</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="salads-list">
+          <div class="menu-item" data-id="s1" data-name="Fruit Salad" data-price="120" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1564093497595-593b96d80180?w=400" alt="Fruit Salad">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Fruit Salad</p>
+          </div>
+          <div class="menu-item" data-id="s2" data-name="Ensaladang Talong" data-price="100" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400" alt="Ensaladang Talong">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Ensaladang Talong</p>
+          </div>
+          <div class="menu-item" data-id="s3" data-name="Green Mango Salad" data-price="110" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400" alt="Green Mango Salad">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Green Mango Salad</p>
+          </div>
+          <div class="menu-item" data-id="s4" data-name="Cucumber Salad" data-price="90" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1623428187969-5da2dcea5ebf?w=400" alt="Cucumber Salad">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Cucumber Salad</p>
+          </div>
+          <div class="menu-item" data-id="s5" data-name="Macaroni Salad" data-price="130" data-category="salads">
+            <img src="https://images.unsplash.com/photo-1648231838863-d46eecd386fb?w=400" alt="Macaroni Salad">
+            <div class="login-prompt">
+              <i class="fas fa-user-lock"></i>
+              <span>Login to Order</span>
+            </div>
+            <p>Macaroni Salad</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="MenuList-loggedout.js"></script>
+</body>
+</html>
