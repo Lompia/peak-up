@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 // Import Firebase modules
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { 
@@ -12,6 +13,30 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 // Firebase configuration
+=======
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { 
+  getAuth, 
+  signInWithEmailAndPassword,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  addDoc,
+  query,
+  where,
+  orderBy,
+  limit
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+>>>>>>> Stashed changes
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
   authDomain: "login-3350f.firebaseapp.com",
@@ -21,13 +46,22 @@ const firebaseConfig = {
   appId: "1:39316395839:web:d685f27adbe81961d1658a"
 };
 
+<<<<<<< Updated upstream
 // Initialize Firebase
+=======
+>>>>>>> Stashed changes
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+<<<<<<< Updated upstream
+=======
+// Current user
+let currentUser = null;
+
+>>>>>>> Stashed changes
 // Cart state
-let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
+let cartItems = [];
 let isCartOpen = false;
 
 // Add user type check
@@ -98,6 +132,7 @@ const itemDescriptions = {
   's5': 'Creamy macaroni salad with vegetables, chicken, and pineapple.'
 };
 
+<<<<<<< Updated upstream
 // Function to update user profile in sidemenu
 async function updateUserProfile(user) {
   try {
@@ -129,6 +164,131 @@ async function updateUserProfile(user) {
     }
   } catch (error) {
     console.error("Error fetching user data:", error);
+=======
+// Check authentication state
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = user;
+    console.log('User is logged in:', user.email);
+    // Load user's cart data after authentication
+    loadUserCartFromFirestore();
+  } else {
+    currentUser = null;
+    console.log('User is not logged in');
+    // Clear cart if user is not logged in
+    cartItems = [];
+    updateCartDisplay();
+  }
+});
+
+// Fetch menu items from Firestore
+async function fetchMenuItemsFromFirestore() {
+  try {
+    const menuSnapshot = await getDocs(collection(db, 'menu'));
+    const menuItems = [];
+    
+    menuSnapshot.forEach((doc) => {
+      const data = doc.data();
+      menuItems.push({
+        id: doc.id,
+        name: data.name,
+        price: data.price,
+        description: data.description,
+        category: data.category || 'dishes', // Default category
+        image: data.imageUrl
+      });
+    });
+    
+    return menuItems;
+  } catch (error) {
+    console.error('Error fetching menu items:', error);
+    return [];
+  }
+}
+
+// Load user's cart from Firestore
+async function loadUserCartFromFirestore() {
+  if (!currentUser) return;
+  
+  try {
+    const cartQuery = query(
+      collection(db, 'cart'),
+      where('userId', '==', currentUser.uid)
+    );
+    
+    const cartSnapshot = await getDocs(cartQuery);
+    cartItems = [];
+    
+    cartSnapshot.forEach((doc) => {
+      const data = doc.data();
+      cartItems.push({
+        id: doc.id,
+        itemId: data.itemId,
+        name: data.name,
+        price: data.price,
+        quantity: data.quantity,
+        image: data.image
+      });
+    });
+    
+    updateCartDisplay();
+  } catch (error) {
+    console.error('Error loading cart from Firestore:', error);
+  }
+}
+
+// Add item to Firestore cart
+async function addToFirestoreCart(itemData, quantity) {
+  if (!currentUser) {
+    alert('Please log in to add items to your cart');
+    return false;
+  }
+  
+  try {
+    const cartItem = {
+      userId: currentUser.uid,
+      itemId: itemData.id,
+      name: itemData.name,
+      price: itemData.price,
+      quantity: quantity,
+      image: itemData.image,
+      timestamp: new Date()
+    };
+    
+    await addDoc(collection(db, 'cart'), cartItem);
+    return true;
+  } catch (error) {
+    console.error('Error adding to cart:', error);
+    return false;
+  }
+}
+
+// Remove item from Firestore cart
+async function removeFromFirestoreCart(cartItemId) {
+  if (!currentUser) return false;
+  
+  try {
+    await deleteDoc(doc(db, 'cart', cartItemId));
+    return true;
+  } catch (error) {
+    console.error('Error removing from cart:', error);
+    return false;
+  }
+}
+
+// Update item quantity in Firestore cart
+async function updateFirestoreCartItemQuantity(cartItemId, newQuantity) {
+  if (!currentUser) return false;
+  
+  try {
+    await updateDoc(doc(db, 'cart', cartItemId), {
+      quantity: newQuantity
+    });
+    return true;
+  } catch (error) {
+    console.error('Error updating cart item quantity:', error);
+    return false;
+>>>>>>> Stashed changes
   }
 }
 
@@ -234,31 +394,45 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
   
-  // Initialize menu items
+  // Initialize menu items and load from Firestore
   initializeMenuItems();
+  loadMenuItemsFromFirestore();
   
   // Initialize drag scrolling
   initializeDragScroll();
   
   // Initialize cart
   updateCartDisplay();
-
-  // Add test menu item
-  setTimeout(() => {
-    addMenuItem('dishes', {
-      id: 'test-dish-1',
-      name: 'Special Sisig',
-      price: 180,
-      category: 'dishes',
-      image: 'https://images.unsplash.com/photo-1601314002592-b8734bca6604?w=400'
-    });
-  }, 1000);
 });
 
 // Initialize menu items
 function initializeMenuItems() {
   const menuItems = document.querySelectorAll('.menu-item');
   menuItems.forEach(attachMenuItemListeners);
+}
+
+// Load menu items from Firestore
+async function loadMenuItemsFromFirestore() {
+  try {
+    const firestoreMenuItems = await fetchMenuItemsFromFirestore();
+    if (firestoreMenuItems.length > 0) {
+      // Clear existing test items if we have real data
+      ['dishes', 'beverages', 'desserts', 'salads'].forEach(category => {
+        const categoryList = document.getElementById(`${category}-list`);
+        if (categoryList) {
+          // Keep only the category title, remove existing items
+          categoryList.innerHTML = '';
+        }
+      });
+      
+      // Add fetched items to the UI
+      firestoreMenuItems.forEach(item => {
+        addMenuItem(item.category, item);
+      });
+    }
+  } catch (error) {
+    console.error('Error loading menu items:', error);
+  }
 }
 
 // Attach event listeners to a menu item
@@ -270,6 +444,32 @@ function attachMenuItemListeners(item) {
       return;
     }
 
+    // Get all data from the item element
+    const itemData = {
+      id: item.dataset.id,
+      name: item.dataset.name,
+      price: parseFloat(item.dataset.price),
+      category: item.dataset.category,
+      description: item.dataset.description || itemDescriptions[item.dataset.id],
+      image: item.querySelector('img').src
+    };
+    
+    // Display the modal with item details
+    showItemDetailsModal(itemData);
+  });
+  
+  // Also add click listener to the cart-hover element
+  const cartHover = item.querySelector('.cart-hover');
+  if (cartHover) {
+    cartHover.addEventListener('click', (e) => {
+      e.stopPropagation(); // Prevent the parent click from firing
+      
+      if (!currentUser) {
+        alert('Please log in to add items to your cart');
+        return;
+      }
+      
+      // Get item data
       const itemData = {
         id: item.dataset.id,
         name: item.dataset.name,
@@ -277,9 +477,25 @@ function attachMenuItemListeners(item) {
         category: item.dataset.category,
         image: item.querySelector('img').src
       };
-    
-    showItemDetailsModal(itemData);
-  });
+      
+      // Add directly to cart with quantity 1
+      addToFirestoreCart(itemData, 1).then(success => {
+        if (success) {
+          // Show success overlay
+          const overlay = item.querySelector('.cart-overlay');
+          if (overlay) {
+            overlay.classList.add('show');
+            setTimeout(() => {
+              overlay.classList.remove('show');
+            }, 1500);
+          }
+          
+          // Reload cart from Firestore
+          loadUserCartFromFirestore();
+        }
+      });
+    });
+  }
 }
 
 // Function to add new menu item
@@ -294,8 +510,9 @@ function addMenuItem(categoryId, itemData) {
   menuItem.dataset.price = itemData.price;
   menuItem.dataset.category = itemData.category;
   
-  // Add description to itemDescriptions if provided
+  // Store description in itemData directly for modal display
   if (itemData.description) {
+    menuItem.dataset.description = itemData.description;
     itemDescriptions[itemData.id] = itemData.description;
   }
   
@@ -374,18 +591,37 @@ function showItemDetailsModal(itemData) {
   // Set modal content
   modalItemImage.src = itemData.image;
   modalItemName.textContent = itemData.name;
-  modalItemPrice.textContent = itemData.price.toFixed(2);
-  modalItemDescription.textContent = itemDescriptions[itemData.id] || 'A delicious addition to our menu.';
-  itemQuantityInput.value = '1';
+  modalItemPrice.textContent = `₱${itemData.price.toFixed(2)}`;
   
-  // Show modal
-  itemDetailsModal.classList.add('active');
+  // Use description from dataset, Firestore, or local descriptions
+  modalItemDescription.textContent = itemData.description || itemDescriptions[itemData.id] || 'No description available.';
+  
+  // Reset quantity to 1
+  itemQuantityInput.value = 1;
+  
+  // Force display block before adding open class (prevents animation issues)
+  itemDetailsModal.style.display = 'flex';
+  
+  // Small delay to ensure display property is applied before animation
+  setTimeout(() => {
+    // Show the modal and add modal-open class to body
+    itemDetailsModal.classList.add('open');
+    document.body.classList.add('modal-open');
+  }, 10);
 }
 
 // Hide item details modal
 function hideItemDetailsModal() {
-  itemDetailsModal.classList.remove('active');
+  itemDetailsModal.classList.remove('open');
+  document.body.classList.remove('modal-open');
   currentItem = null;
+  
+  // Set a small timeout before changing display to allow animation to complete
+  setTimeout(() => {
+    if (!itemDetailsModal.classList.contains('open')) {
+      itemDetailsModal.style.display = 'none';
+    }
+  }, 300);
 }
 
 // Quantity controls
@@ -421,35 +657,51 @@ itemQuantityInput.addEventListener('drop', (e) => {
   return false;
 });
 
-// Modal controls
+// Event listeners for item details modal
 closeItemDetails.addEventListener('click', hideItemDetailsModal);
 cancelAddToCart.addEventListener('click', hideItemDetailsModal);
 
-confirmAddToCart.addEventListener('click', () => {
-  if (currentItem) {
-    const quantity = parseInt(itemQuantityInput.value);
-    const existingItemIndex = cartItems.findIndex(item => item.id === currentItem.id);
-    
-    if (existingItemIndex !== -1) {
-      // If item already exists, increase quantity
-      cartItems[existingItemIndex].quantity += quantity;
-    } else {
-      // Otherwise add new item with specified quantity
-      cartItems.push({
-        ...currentItem,
-        quantity: quantity
-      });
+confirmAddToCart.addEventListener('click', async () => {
+  const quantity = parseInt(itemQuantityInput.value);
+  
+  if (currentItem && quantity > 0) {
+    if (!currentUser) {
+      alert('Please log in to add items to your cart');
+      hideItemDetailsModal();
+      return;
     }
     
-    // Update cart display and save
-    updateCartDisplay();
+    // Check if item is already in cart
+    const existingItemIndex = cartItems.findIndex(item => item.itemId === currentItem.id);
     
-    // Hide modal
+    if (existingItemIndex !== -1) {
+      // Update quantity if item already exists in Firestore
+      const newQuantity = cartItems[existingItemIndex].quantity + quantity;
+      const success = await updateFirestoreCartItemQuantity(cartItems[existingItemIndex].id, newQuantity);
+      
+      if (success) {
+        cartItems[existingItemIndex].quantity = newQuantity;
+      }
+    } else {
+      // Add new item to Firestore cart
+      const success = await addToFirestoreCart(currentItem, quantity);
+      
+      if (success) {
+        // Reload cart from Firestore to get the generated document ID
+        await loadUserCartFromFirestore();
+      }
+    }
+    
+    updateCartDisplay();
     hideItemDetailsModal();
     
-    // Show cart modal
-    if (!isCartOpen) {
-      toggleCart();
+    // Show success message
+    const successOverlay = document.querySelector(`[data-id="${currentItem.id}"] .cart-overlay`);
+    if (successOverlay) {
+      successOverlay.classList.add('show');
+      setTimeout(() => {
+        successOverlay.classList.remove('show');
+      }, 1500);
     }
   }
 });
@@ -461,9 +713,26 @@ itemDetailsModal.addEventListener('click', (e) => {
   }
 });
 
-// Save cart to localStorage
+// Make sure all category headers are clickable
+document.addEventListener('DOMContentLoaded', () => {
+  // Make category headers clickable
+  const categoryHeaders = document.querySelectorAll('.category-header');
+  categoryHeaders.forEach(header => {
+    header.addEventListener('click', () => {
+      const h2 = header.querySelector('h2');
+      if (h2) {
+        const categoryId = h2.id.split('-')[0];
+        toggleCategory(categoryId);
+      }
+    });
+  });
+});
+
+// Save cart to localStorage - No longer needed as we're using Firestore
+// Keeping the function signature for compatibility
 function saveCartToStorage() {
-  localStorage.setItem('cartItems', JSON.stringify(cartItems));
+  // Cart is now stored in Firestore instead of localStorage
+  return;
 }
 
 // Update cart display
@@ -560,33 +829,79 @@ function addToCart(itemData) {
 }
 
 // Remove item from cart
-function removeFromCart(itemId) {
-  const existingItemIndex = cartItems.findIndex(item => item.id === itemId);
+async function removeFromCart(cartItemId) {
+  if (!currentUser) return;
   
-  if (existingItemIndex !== -1) {
-    if (cartItems[existingItemIndex].quantity > 1) {
-      // If quantity > 1, decrease quantity
-      cartItems[existingItemIndex].quantity -= 1;
-    } else {
-      // Otherwise remove item completely
-      cartItems.splice(existingItemIndex, 1);
+  // Find the cart item by its document ID
+  const cartItem = cartItems.find(item => item.id === cartItemId);
+  if (!cartItem) return;
+  
+  // Remove from Firestore
+  const success = await removeFromFirestoreCart(cartItemId);
+  
+  if (success) {
+    // Update local cart items array
+    cartItems = cartItems.filter(item => item.id !== cartItemId);
+    updateCartDisplay();
+    
+    // Remove success overlay if visible
+    const itemOverlay = document.querySelector(`[data-id="${cartItem.itemId}"] .cart-overlay`);
+    if (itemOverlay && itemOverlay.classList.contains('show')) {
+      itemOverlay.classList.remove('show');
     }
     
-    // Update cart display and save
-    updateCartDisplay();
+    // Update UI to reflect item is no longer in cart
+    updateCartUI();
   }
 }
 
 // Handle checkout
-function handleCheckout() {
-  if (cartItems.length > 0) {
-    alert('Proceeding to checkout...');
-    // Here you would typically redirect to a checkout page or process the order
-    // For this demo, we'll just clear the cart
-    cartItems = [];
-    updateCartDisplay();
-    toggleCart();
+async function handleCheckout() {
+  if (!currentUser) {
+    alert('Please log in to checkout');
+    return;
   }
+  
+  if (cartItems.length === 0) {
+    alert('Your cart is empty!');
+    return;
+  }
+  
+  // Show confirmation dialog
+  if (confirm(`Proceed to checkout with ${cartItems.length} items?`)) {
+    try {
+      // Create an order document in Firestore
+      const orderData = {
+        userId: currentUser.uid,
+        items: cartItems,
+        totalAmount: calculateTotal(),
+        status: 'pending',
+        createdAt: new Date()
+      };
+      
+      // Add the order to Firestore
+      await addDoc(collection(db, 'orders'), orderData);
+      
+      // Delete all cart items for this user
+      const deletePromises = cartItems.map(item => removeFromFirestoreCart(item.id));
+      await Promise.all(deletePromises);
+      
+      // Clear local cart
+      cartItems = [];
+      updateCartDisplay();
+      toggleCart();
+      
+      alert('Thank you for your order!');
+    } catch (error) {
+      console.error('Error processing checkout:', error);
+      alert('There was an error processing your order. Please try again.');
+    }
+  }
+}
+
+// Calculate total price for checkout
+function calculateTotal() {
+  return cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
 }
 
 function updateCartUI() {
