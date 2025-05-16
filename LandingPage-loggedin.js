@@ -8,7 +8,11 @@ import {
 import { 
   getFirestore,
   doc,
-  getDoc
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 // Firebase configuration
@@ -27,31 +31,67 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Check authentication state and fetch student data
+  // Check authentication state and fetch user data
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       try {
-        // Get student data from Firestore
+        // Check all user collections to determine user type
+        let userData = null;
+        let userType = null;
+        
+        // Check if user is a student
         const studentRef = doc(db, "students", user.uid);
         const studentSnap = await getDoc(studentRef);
-
+        
         if (studentSnap.exists()) {
-          const studentData = studentSnap.data();
-          
-          // Update profile button with student name
-          const profileButtonText = document.querySelector(".profile-button span");
-          if (profileButtonText && studentData.personal) {
-            const fullName = `${studentData.personal.givenName} ${studentData.personal.familyName}`;
-            profileButtonText.textContent = fullName;
-          }
-
-          // Store student data in sessionStorage for other pages
-          sessionStorage.setItem('studentData', JSON.stringify(studentData));
+          userData = studentSnap.data();
+          userType = "student";
+          // Store student data in sessionStorage
+          sessionStorage.setItem('studentData', JSON.stringify(userData));
+          sessionStorage.setItem('userType', userType);
         } else {
-          console.log("No student data found!");
+          // Check if user is faculty
+          const facultyRef = doc(db, "faculty", user.uid);
+          const facultySnap = await getDoc(facultyRef);
+          
+          if (facultySnap.exists()) {
+            userData = facultySnap.data();
+            userType = "faculty";
+            // Store faculty data in sessionStorage
+            sessionStorage.setItem('facultyData', JSON.stringify(userData));
+            sessionStorage.setItem('userType', userType);
+          } else {
+            // Check if user is vendor
+            const vendorRef = doc(db, "vendors", user.uid);
+            const vendorSnap = await getDoc(vendorRef);
+            
+            if (vendorSnap.exists()) {
+              userData = vendorSnap.data();
+              userType = "vendor";
+              // Store vendor data in sessionStorage
+              sessionStorage.setItem('vendorData', JSON.stringify(userData));
+              sessionStorage.setItem('userType', userType);
+            } else {
+              console.log("No user data found in any collection!");
+              // Redirect to login if no data found
+              window.location.href = "CustomerLogin/UserLogin/UserLogin.html";
+              return;
+            }
+          }
         }
+        
+        // Update profile button with user name
+        const profileButtonText = document.querySelector(".profile-button span");
+        if (profileButtonText && userData.personal) {
+          const fullName = `${userData.personal.givenName} ${userData.personal.familyName}`;
+          profileButtonText.textContent = fullName;
+        }
+        
+        // Update dropdown options based on user type
+        updateProfileDropdownOptions(userType);
+        
       } catch (error) {
-        console.error("Error fetching student data:", error);
+        console.error("Error fetching user data:", error);
       }
     } else {
       // If not authenticated, redirect to login page
@@ -184,47 +224,76 @@ document.addEventListener("DOMContentLoaded", () => {
     dropdownContent.style.borderRadius = "8px";
     dropdownContent.style.top = "calc(100% + 5px)";
     dropdownContent.style.right = "0";
-
-    // Create dropdown options
-    const options = [
-      { text: "View Profile", href: "Student/StudentProfile/StudentProfile.html" },
-      { text: "My Orders", href: "OrderHistory.html" },
-      { text: "Account Settings", href: "Student/StudentEdit/StudentEdit.html" }
-    ];
-
-    options.forEach(option => {
-      const link = document.createElement("a");
-      link.href = option.href;
-      link.textContent = option.text;
-      link.style.padding = "12px 16px";
-      link.style.display = "block";
-      link.style.textDecoration = "none";
-      link.style.color = "#333";
-      link.style.transition = "background-color 0.2s";
+    
+    // Function to update dropdown options based on user type
+    window.updateProfileDropdownOptions = function(userType) {
+      // Clear existing options
+      dropdownContent.innerHTML = '';
       
-      link.addEventListener("mouseover", () => {
-        link.style.backgroundColor = "#f5f5f5";
+      // Create dropdown options based on user type
+      let options;
+      
+      switch(userType) {
+        case "faculty":
+          options = [
+            { text: "View Profile", href: "Faculty/FacultyProfile/FacultyProfile.html" },
+            { text: "My Orders", href: "OrderHistory.html" },
+            { text: "Account Settings", href: "Faculty/FacultyEdit/FacultyEdit.html" }
+          ];
+          break;
+        case "vendor":
+          options = [
+            { text: "View Profile", href: "Vendor/VendorProfile/VendorProfile.html" },
+            { text: "Manage Store", href: "Vendor/ManageStore/ManageStore.html" },
+            { text: "Account Settings", href: "Vendor/VendorEdit/VendorEdit.html" }
+          ];
+          break;
+        case "student":
+        default:
+          options = [
+            { text: "View Profile", href: "Student/StudentProfile/StudentProfile.html" },
+            { text: "My Orders", href: "OrderHistory.html" },
+            { text: "Account Settings", href: "Student/StudentEdit/StudentEdit.html" }
+          ];
+      }
+      
+      options.forEach(option => {
+        const link = document.createElement("a");
+        link.href = option.href;
+        link.textContent = option.text;
+        link.style.padding = "12px 16px";
+        link.style.display = "block";
+        link.style.textDecoration = "none";
+        link.style.color = "#333";
+        link.style.transition = "background-color 0.2s";
+        
+        link.addEventListener("mouseover", () => {
+          link.style.backgroundColor = "#f5f5f5";
+        });
+        
+        link.addEventListener("mouseout", () => {
+          link.style.backgroundColor = "transparent";
+        });
+        
+        dropdownContent.appendChild(link);
       });
-      
-      link.addEventListener("mouseout", () => {
-        link.style.backgroundColor = "transparent";
-      });
-      
-      dropdownContent.appendChild(link);
-    });
+    };
 
-    // Wrap the profile button in the dropdown container
-    profileButton.parentNode.insertBefore(dropdownContainer, profileButton);
-    dropdownContainer.appendChild(profileButton);
+    // Add dropdown to the DOM
     dropdownContainer.appendChild(dropdownContent);
-
+    profileButton.parentNode.replaceChild(dropdownContainer, profileButton);
+    dropdownContainer.appendChild(profileButton);
+    
+    // Initialize dropdown options with default (will be updated when user type is determined)
+    updateProfileDropdownOptions("student");
+    
     // Toggle dropdown on profile button click
     profileButton.addEventListener("click", (e) => {
       e.stopPropagation();
       const isDisplayed = dropdownContent.style.display === "block";
       dropdownContent.style.display = isDisplayed ? "none" : "block";
     });
-
+    
     // Close dropdown when clicking outside
     document.addEventListener("click", () => {
       dropdownContent.style.display = "none";
@@ -309,4 +378,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Start the rotation
   setInterval(rotateDishes, 3000);
-})
+});
