@@ -6,14 +6,17 @@
   <title>Menu List with Cart</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="MenuList.css">
+  <link rel="stylesheet" href="cart-style.css">
   
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
   
-  <!-- Load MenuList.js after Firebase -->
-  <script src="MenuList.js"></script>
+  <!-- Load JavaScript files -->
+  <script src="MenuList.js" defer></script>
+  <script src="cart-fix.js" defer></script>
+  <script src="hamburger-fix.js" defer></script>
 </head>
 <body>
   <div class="side-menu">
@@ -427,4 +430,23 @@
       }
     }
     
+  </script>
+  
+  <!-- Cart Panel -->
+  <div id="cart-panel">
+    <div class="cart-header">
+      <h2>Your Cart</h2>
+      <button id="close-cart"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="cart-items"></div>
+    <div id="empty-cart-message">Your cart is empty</div>
+    <div class="cart-footer">
+      <div class="cart-total-container">
+        <span>Total:</span>
+        <span id="cart-total">₱0</span>
+      </div>
+      <button id="checkout-button" disabled>Checkout</button>
+    </div>
+  </div>
+</body>
 </html>

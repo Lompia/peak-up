@@ -772,8 +772,7 @@ body {
 }
 
 /* Prevent body scroll when menu is open on mobile */
-body.drawer-open,
-body.modal-open {
+body.drawer-open {
   overflow: hidden;
 }
 
@@ -841,8 +840,8 @@ body.modal-open {
   align-items: center;
 }
 
-.modal.open, .modal.active {
-  display: flex !important;
+.modal.active {
+  display: flex;
 }
 
 .modal .modal-content {
@@ -965,9 +964,7 @@ body.modal-open {
   font-size: 18px;
   border: 1px solid #ced4da;
   border-radius: 4px;
-  -webkit-appearance: textfield;
   -moz-appearance: textfield;
-  appearance: textfield;
   background-color: #fff;
   pointer-events: none;
   user-select: none;

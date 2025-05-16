@@ -1,13 +1,8 @@
-// Global variables for Firebase and cart state
-let auth, db;
-let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
-let isCartOpen = false;
-let currentItemId = null;
+// MenuList.js - Main script for menu functionality with Firebase Firestore integration
 
-// Function to update localStorage
-function updateLocalStorage() {
-  localStorage.setItem('cartItems', JSON.stringify(cartItems));
-}
+// Global variables for Firebase and app state
+let auth, db;
+let currentItemId = null;
 
 // Function to show item details modal
 function showDirectItemModal(item) {
@@ -120,11 +115,12 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeMenu();
     initializeCartFunctionality();
     initializeDragScroll();
-    
-    console.log('App initialization complete');
-  } else {
-    console.error('Firebase SDK not loaded. Make sure to include the Firebase scripts.');
-  }
+  });
+  
+  console.log('App initialization complete');
+} else {
+  console.error('Firebase SDK not loaded. Make sure to include the Firebase scripts.');
+}
 });
 
 // Update cart in localStorage whenever it changes
@@ -1141,9 +1137,4 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeMenu();
     initializeCartFunctionality();
     initializeDragScroll();
-    
-    console.log('App initialization complete');
-  } else {
-    console.error('Firebase SDK not loaded. Make sure to include the Firebase scripts.');
-  }
-});
+  });
