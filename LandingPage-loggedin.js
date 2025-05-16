@@ -1,5 +1,4 @@
 // Import Firebase modules
-<<<<<<< Updated upstream
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { 
   getAuth, 
@@ -20,21 +19,6 @@ const firebaseConfig = {
   storageBucket: "login-3350f.firebasestorage.app",
   messagingSenderId: "39316395839",
   appId: "1:39316395839:web:d685f27adbe81961d1658a"
-=======
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
-
-// Firebase configuration - you should replace these with your actual Firebase config
-const firebaseConfig = {
-  apiKey: "AIzaSyC87H5TG-TdP0G-TH56F-jOtgNE2Uj4efs",
-  authDomain: "peakup-6e8c1.firebaseapp.com",
-  projectId: "peakup-6e8c1",
-  storageBucket: "peakup-6e8c1.appspot.com",
-  messagingSenderId: "585804007157",
-  appId: "1:585804007157:web:8f2cd3f1c9da01cdf7c3bb",
-  measurementId: "G-WEE6ZEZM2T"
->>>>>>> Stashed changes
 };
 
 // Initialize Firebase
@@ -43,7 +27,6 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 document.addEventListener("DOMContentLoaded", () => {
-<<<<<<< Updated upstream
   // Check authentication state and fetch student data
   onAuthStateChanged(auth, async (user) => {
     if (user) {
@@ -85,122 +68,20 @@ document.addEventListener("DOMContentLoaded", () => {
       // Create mobile menu button
       const mobileMenuButton = document.createElement("button")
       mobileMenuButton.className = "mobile-menu-button"
-=======
-  const userAvatar = document.getElementById("user-avatar");
-  const userName = document.getElementById("user-name");
-  const signoutButton = document.getElementById("signout-button");
-  const orderNowButton = document.querySelector(".primary-button");
-
-  // Check if user is authenticated
-  onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      // User is signed in
-      console.log("User is signed in:", user.uid);
-      
-      // Update Order Now button to go to logged in menu page
-      if (orderNowButton) {
-        orderNowButton.addEventListener("click", (e) => {
-          e.preventDefault();
-          window.location.href = "MenuList.html";
-        });
-      }
-
-      // Try to get additional user info from Firestore
-      try {
-        const userDoc = await getDoc(doc(db, "users", user.uid));
-        
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          
-          // Set user display name (use Firestore data or fallback to auth data)
-          if (userData.displayName) {
-            userName.textContent = userData.displayName;
-          } else if (user.displayName) {
-            userName.textContent = user.displayName;
-          } else {
-            userName.textContent = user.email.split('@')[0];
-          }
-          
-          // Set profile image (use Firestore data or fallback to auth data)
-          if (userData.photoURL) {
-            userAvatar.src = userData.photoURL;
-          } else if (user.photoURL) {
-            userAvatar.src = user.photoURL;
-          }
-        } else {
-          // User document doesn't exist, use auth data
-          if (user.displayName) {
-            userName.textContent = user.displayName;
-          } else {
-            userName.textContent = user.email.split('@')[0];
-          }
-          
-          if (user.photoURL) {
-            userAvatar.src = user.photoURL;
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching user data:", error);
-        // Fallback to auth data
-        if (user.displayName) {
-          userName.textContent = user.displayName;
-        } else {
-          userName.textContent = user.email.split('@')[0];
-        }
-        
-        if (user.photoURL) {
-          userAvatar.src = user.photoURL;
-        }
-      }
-    } else {
-      // User is signed out, redirect to non-logged in landing page
-      window.location.href = "LandingPage.html";
-    }
-  });
-
-  // Handle sign out
-  signoutButton.addEventListener("click", () => {
-    signOut(auth).then(() => {
-      // Sign-out successful, redirect to landing page
-      window.location.href = "LandingPage.html";
-    }).catch((error) => {
-      // An error happened
-      console.error("Error signing out:", error);
-    });
-  });
-
-  // Mobile menu toggle
-  const createMobileMenu = () => {
-    if (window.innerWidth <= 767 && !document.querySelector(".mobile-menu-button")) {
-      const navContainer = document.querySelector(".nav-container");
-      const mainNav = document.querySelector(".main-nav");
-
-      // Create mobile menu button
-      const mobileMenuButton = document.createElement("button");
-      mobileMenuButton.className = "mobile-menu-button";
->>>>>>> Stashed changes
       mobileMenuButton.innerHTML = `
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
-<<<<<<< Updated upstream
         `
 
       // Insert before the auth buttons
       navContainer.insertBefore(mobileMenuButton, document.querySelector(".auth-buttons"))
-=======
-        `;
-
-      // Insert before the user controls
-      navContainer.insertBefore(mobileMenuButton, document.querySelector(".user-controls"));
->>>>>>> Stashed changes
 
       // Add click event
       mobileMenuButton.addEventListener("click", () => {
         if (mainNav.style.display === "flex") {
-<<<<<<< Updated upstream
           mainNav.style.display = "none"
         } else {
           mainNav.style.display = "flex"
@@ -220,32 +101,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Call on load and resize
   createMobileMenu()
   window.addEventListener("resize", createMobileMenu)
-=======
-          mainNav.style.display = "none";
-        } else {
-          mainNav.style.display = "flex";
-          mainNav.style.flexDirection = "column";
-          mainNav.style.position = "absolute";
-          mainNav.style.top = "64px";
-          mainNav.style.left = "0";
-          mainNav.style.right = "0";
-          mainNav.style.backgroundColor = "white";
-          mainNav.style.padding = "16px";
-          mainNav.style.boxShadow = "0 4px 6px rgba(0, 0, 0, 0.1)";
-        }
-      });
-    }
-  };
-
-  // Call on load and resize
-  createMobileMenu();
-  window.addEventListener("resize", createMobileMenu);
->>>>>>> Stashed changes
 
   // Smooth scrolling for anchor links
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener("click", function (e) {
-<<<<<<< Updated upstream
       e.preventDefault()
 
       const targetId = this.getAttribute("href")
@@ -451,20 +310,3 @@ document.addEventListener("DOMContentLoaded", () => {
   // Start the rotation
   setInterval(rotateDishes, 3000);
 })
-=======
-      e.preventDefault();
-
-      const targetId = this.getAttribute("href");
-      if (targetId === "#") return;
-
-      const targetElement = document.querySelector(targetId);
-      if (targetElement) {
-        window.scrollTo({
-          top: targetElement.offsetTop - 80,
-          behavior: "smooth",
-        });
-      }
-    });
-  });
-});
->>>>>>> Stashed changes
