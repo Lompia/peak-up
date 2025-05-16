@@ -380,14 +380,21 @@ body {
 
 .menu-item:hover .cart-hover {
   opacity: 1;
+  cursor: pointer;
 }
 
 .menu-item:hover .cart-hover i {
   transform: translateY(0);
 }
 
-.menu-item.added .cart-overlay {
-  opacity: 1;
+.menu-item.added-to-cart {
+  animation: pulse 0.5s;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
 }
 
 .cart-icon {
@@ -488,7 +495,6 @@ body {
   cursor: pointer;
 }
 
-/* Cart Modal Styles */
 .cart-modal {
   position: fixed;
   top: 0;
@@ -546,10 +552,13 @@ body {
 
 .cart-item {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   padding: 10px 0;
-  border-bottom: 1px solid #eee;
-  animation: fadeIn 0.3s ease;
+  border-bottom: 1px solid #ddd;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .cart-item img {

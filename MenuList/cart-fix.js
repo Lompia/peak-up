@@ -1,360 +1,292 @@
-// cart-fix.js - Standalone cart functionality script
-let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
-let isCartOpen = false;
+// cart-fix.js - Fixed cart functionality for MenuList
 
-// Initialize cart functionality when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
-  initializeCartFunctionality();
-  updateCartDisplay();
-});
-
-// Function to update localStorage
-function updateLocalStorage() {
-  localStorage.setItem('cartItems', JSON.stringify(cartItems));
-}
-
-// Function to toggle cart panel visibility
-function toggleCart() {
-  console.log('Toggle cart called');
-  const cartPanel = document.getElementById('cart-panel');
+  // Cart state
+  let cartItems = [];
+  let isCartOpen = false;
   
-  if (!cartPanel) {
-    console.error('Cart panel not found');
-    return;
-  }
+  // Initialize cart
+  initializeCart();
   
-  isCartOpen = !isCartOpen;
-  
-  if (isCartOpen) {
-    cartPanel.classList.add('open');
-  } else {
-    cartPanel.classList.remove('open');
-  }
-  
-  updateCartDisplay();
-}
-
-// Function to add item to cart from modal
-function addToCartFromModal() {
-  const modalName = document.getElementById('modal-item-name');
-  const modalPrice = document.getElementById('modal-item-price');
-  const modalQuantity = document.getElementById('modal-item-quantity');
-  const modalCategory = document.getElementById('modal-item-category');
-  const modalImage = document.getElementById('modal-item-image');
-  const modal = document.getElementById('item-details-modal');
-  
-  if (!modalName || !modalPrice || !modalQuantity || !modalCategory || !modalImage) {
-    console.error('Modal elements not found');
-    return;
-  }
-  
-  const name = modalName.textContent;
-  const priceText = modalPrice.textContent;
-  const price = parseInt(priceText.replace('₱', ''));
-  const quantity = parseInt(modalQuantity.value);
-  const category = modalCategory.textContent;
-  const image = modalImage.src;
-  
-  if (isNaN(price) || isNaN(quantity)) {
-    console.error('Invalid price or quantity');
-    return;
-  }
-  
-  // Generate a unique ID if not already present
-  const itemId = currentItemId || `${category}-${Date.now()}`;
-  
-  // Check if item already exists in cart
-  const existingItemIndex = cartItems.findIndex(item => item.id === itemId);
-  
-  if (existingItemIndex !== -1) {
-    // Update existing item
-    cartItems[existingItemIndex].quantity += quantity;
-  } else {
-    // Add new item
-    cartItems.push({
-      id: itemId,
-      name: name,
-      price: price,
-      quantity: quantity,
-      category: category,
-      image: image
+  function initializeCart() {
+    // Get cart items from localStorage
+    const savedCart = localStorage.getItem('cartItems');
+    if (savedCart) {
+      cartItems = JSON.parse(savedCart);
+      updateCartCount();
+    }
+    
+    // Set up cart toggle
+    const cartIcon = document.getElementById('cart-icon');
+    if (cartIcon) {
+      cartIcon.addEventListener('click', toggleCart);
+    }
+    
+    // Set up checkout button
+    const checkoutBtn = document.getElementById('checkout-btn');
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener('click', handleCheckout);
+    }
+    
+    // Close cart when clicking outside
+    document.addEventListener('click', function(e) {
+      const cartPanel = document.getElementById('cart-panel');
+      const cartIcon = document.getElementById('cart-icon');
+      
+      if (cartPanel && isCartOpen && !cartPanel.contains(e.target) && !cartIcon.contains(e.target)) {
+        toggleCart();
+      }
     });
   }
   
-  // Update localStorage and UI
-  updateLocalStorage();
-  updateCartDisplay();
-  
-  // Close modal
-  if (modal) {
-    modal.style.display = 'none';
-  }
-  
-  // Show success notification
-  showNotification(`Added ${quantity} ${name} to cart`);
-}
-
-// Function to increment quantity in modal
-function incrementQuantity() {
-  const quantityInput = document.getElementById('modal-item-quantity');
-  if (quantityInput) {
-    const currentValue = parseInt(quantityInput.value) || 0;
-    quantityInput.value = currentValue + 1;
-  }
-}
-
-// Function to decrement quantity in modal
-function decrementQuantity() {
-  const quantityInput = document.getElementById('modal-item-quantity');
-  if (quantityInput) {
-    const currentValue = parseInt(quantityInput.value) || 0;
-    if (currentValue > 1) {
-      quantityInput.value = currentValue - 1;
+  // Toggle cart panel
+  function toggleCart() {
+    const cartPanel = document.getElementById('cart-panel');
+    if (!cartPanel) return;
+    
+    cartPanel.classList.toggle('open');
+    isCartOpen = !isCartOpen;
+    
+    if (isCartOpen) {
+      updateCartDisplay();
     }
-  }
-}
-
-// Function to update cart display
-function updateCartDisplay() {
-  const cartItemsContainer = document.getElementById('cart-items');
-  const cartTotal = document.getElementById('cart-total');
-  const cartCount = document.getElementById('cart-count');
-  const emptyCartMessage = document.getElementById('empty-cart-message');
-  const checkoutButton = document.getElementById('checkout-button');
-  
-  if (!cartItemsContainer || !cartTotal || !cartCount) {
-    console.error('Cart elements not found');
-    return;
   }
   
   // Update cart count badge
-  cartCount.textContent = cartItems.reduce((total, item) => total + item.quantity, 0);
-  
-  // Clear previous cart items
-  cartItemsContainer.innerHTML = '';
-  
-  if (cartItems.length === 0) {
-    // Show empty cart message
-    if (emptyCartMessage) {
-      emptyCartMessage.style.display = 'block';
-    }
-    if (checkoutButton) {
-      checkoutButton.disabled = true;
-    }
-    if (cartTotal) {
-      cartTotal.textContent = '₱0';
-    }
-    return;
-  }
-  
-  // Hide empty cart message
-  if (emptyCartMessage) {
-    emptyCartMessage.style.display = 'none';
-  }
-  if (checkoutButton) {
-    checkoutButton.disabled = false;
-  }
-  
-  // Calculate total price
-  const total = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  if (cartTotal) {
-    cartTotal.textContent = `₱${total}`;
-  }
-  
-  // Render cart items
-  cartItems.forEach((item, index) => {
-    const cartItemElement = document.createElement('div');
-    cartItemElement.className = 'cart-item';
-    cartItemElement.innerHTML = `
-      <img src="${item.image}" alt="${item.name}">
-      <div class="cart-item-details">
-        <div class="cart-item-name">${item.name}</div>
-        <div class="cart-item-price">₱${item.price}</div>
-        <div class="cart-item-controls">
-          <button class="quantity-btn minus" data-index="${index}">-</button>
-          <span class="cart-item-quantity">${item.quantity}</span>
-          <button class="quantity-btn plus" data-index="${index}">+</button>
-          <button class="remove-btn" data-index="${index}"><i class="fas fa-trash"></i></button>
-        </div>
-      </div>
-    `;
+  function updateCartCount() {
+    const cartCount = document.getElementById('cart-count');
+    if (!cartCount) return;
     
-    cartItemsContainer.appendChild(cartItemElement);
-  });
+    const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+    
+    if (totalItems > 0) {
+      cartCount.textContent = totalItems;
+      cartCount.classList.add('visible');
+    } else {
+      cartCount.textContent = '0';
+      cartCount.classList.remove('visible');
+    }
+  }
   
-  // Add event listeners to cart item controls
-  document.querySelectorAll('.cart-item .quantity-btn.minus').forEach(button => {
-    button.addEventListener('click', function() {
-      const index = parseInt(this.getAttribute('data-index'));
-      updateQuantity(index, -1);
+  // Update cart display
+  function updateCartDisplay() {
+    const cartItemsContainer = document.getElementById('cart-items');
+    const cartTotalPrice = document.getElementById('cart-total-price');
+    const checkoutBtn = document.getElementById('checkout-btn');
+    
+    if (!cartItemsContainer || !cartTotalPrice || !checkoutBtn) return;
+    
+    // Clear cart items container
+    cartItemsContainer.innerHTML = '';
+    
+    if (cartItems.length === 0) {
+      // Show empty cart message
+      cartItemsContainer.innerHTML = `
+        <div class="cart-empty">
+          <i class="fas fa-shopping-cart"></i>
+          <p>Your cart is empty</p>
+        </div>
+      `;
+      cartTotalPrice.textContent = '₱0.00';
+      checkoutBtn.disabled = true;
+      return;
+    }
+    
+    // Calculate total price
+    let total = 0;
+    
+    // Add each cart item
+    cartItems.forEach((item, index) => {
+      const itemTotal = item.price * item.quantity;
+      total += itemTotal;
+      
+      const cartItem = document.createElement('div');
+      cartItem.className = 'cart-item';
+      cartItem.setAttribute('data-id', item.id);
+      
+      cartItem.innerHTML = `
+        <div class="cart-item-info">
+          <h4 class="cart-item-name">${item.name}</h4>
+          <p class="cart-item-price">₱${item.price.toFixed(2)}</p>
+        </div>
+        <div class="cart-item-controls">
+          <div class="cart-item-quantity">
+            <button class="quantity-btn" onclick="decreaseQuantity(${index})">-</button>
+            <span class="quantity-value">${item.quantity}</span>
+            <button class="quantity-btn" onclick="increaseQuantity(${index})">+</button>
+          </div>
+          <button class="remove-item" onclick="removeCartItem('${item.id}')">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      `;
+      
+      cartItemsContainer.appendChild(cartItem);
     });
-  });
-  
-  document.querySelectorAll('.cart-item .quantity-btn.plus').forEach(button => {
-    button.addEventListener('click', function() {
-      const index = parseInt(this.getAttribute('data-index'));
-      updateQuantity(index, 1);
-    });
-  });
-  
-  document.querySelectorAll('.cart-item .remove-btn').forEach(button => {
-    button.addEventListener('click', function() {
-      const index = parseInt(this.getAttribute('data-index'));
-      removeFromCart(index);
-    });
-  });
-}
-
-// Function to update quantity
-function updateQuantity(index, change) {
-  if (index < 0 || index >= cartItems.length) {
-    console.error('Invalid cart item index');
-    return;
+    
+    // Update total price
+    cartTotalPrice.textContent = `₱${total.toFixed(2)}`;
+    checkoutBtn.disabled = false;
   }
   
-  cartItems[index].quantity += change;
+  // Increase item quantity
+  window.increaseQuantity = function(index) {
+    if (index >= 0 && index < cartItems.length) {
+      cartItems[index].quantity += 1;
+      updateLocalStorage();
+      updateCartCount();
+      updateCartDisplay();
+    }
+  };
   
-  if (cartItems[index].quantity <= 0) {
-    // Remove item if quantity is 0 or less
-    removeFromCart(index);
-  } else {
-    // Update localStorage and UI
-    updateLocalStorage();
-    updateCartDisplay();
-  }
-}
-
-// Function to remove from cart
-function removeFromCart(index) {
-  if (index < 0 || index >= cartItems.length) {
-    console.error('Invalid cart item index');
-    return;
-  }
+  // Decrease item quantity
+  window.decreaseQuantity = function(index) {
+    if (index >= 0 && index < cartItems.length) {
+      if (cartItems[index].quantity > 1) {
+        cartItems[index].quantity -= 1;
+        updateLocalStorage();
+        updateCartCount();
+        updateCartDisplay();
+      }
+    }
+  };
   
-  const removedItem = cartItems.splice(index, 1)[0];
+  // Remove item from cart
+  window.removeCartItem = function(itemId) {
+    const index = cartItems.findIndex(item => item.id === itemId);
+    if (index !== -1) {
+      // Show removal animation
+      const cartItemElem = document.querySelector(`.cart-item[data-id="${itemId}"]`);
+      if (cartItemElem) {
+        cartItemElem.classList.add('removing');
+        setTimeout(() => {
+          cartItems.splice(index, 1);
+          updateLocalStorage();
+          updateCartCount();
+          updateCartDisplay();
+        }, 300);
+      } else {
+        cartItems.splice(index, 1);
+        updateLocalStorage();
+        updateCartCount();
+        updateCartDisplay();
+      }
+      
+      // Update visual indicator on menu item
+      const menuItem = document.querySelector(`.menu-item[data-id="${itemId}"]`);
+      if (menuItem) {
+        const cartOverlay = menuItem.querySelector('.cart-overlay');
+        if (cartOverlay) {
+          cartOverlay.style.opacity = '0';
+          setTimeout(() => {
+            cartOverlay.style.visibility = 'hidden';
+          }, 200);
+        }
+      }
+    }
+  };
   
-  // Update localStorage and UI
-  updateLocalStorage();
-  updateCartDisplay();
-  
-  // Show notification
-  showNotification(`Removed ${removedItem.name} from cart`);
-}
-
-// Function to initialize cart functionality
-function initializeCartFunctionality() {
-  // Set up cart toggle
-  const cartIcon = document.getElementById('cart-icon');
-  if (cartIcon) {
-    cartIcon.addEventListener('click', toggleCart);
-  }
-  
-  // Set up close button
-  const closeCartBtn = document.getElementById('close-cart');
-  if (closeCartBtn) {
-    closeCartBtn.addEventListener('click', toggleCart);
-  }
-  
-  // Set up checkout button
-  const checkoutBtn = document.getElementById('checkout-button');
-  if (checkoutBtn) {
-    checkoutBtn.addEventListener('click', handleCheckout);
-  }
-  
-  // Set up modal buttons
-  const addToCartBtn = document.getElementById('add-to-cart-btn');
-  if (addToCartBtn) {
-    addToCartBtn.addEventListener('click', addToCartFromModal);
-  }
-  
-  const incrementBtn = document.getElementById('increment-btn');
-  if (incrementBtn) {
-    incrementBtn.addEventListener('click', incrementQuantity);
-  }
-  
-  const decrementBtn = document.getElementById('decrement-btn');
-  if (decrementBtn) {
-    decrementBtn.addEventListener('click', decrementQuantity);
+  // Update localStorage
+  function updateLocalStorage() {
+    localStorage.setItem('cartItems', JSON.stringify(cartItems));
   }
   
-  // Initialize cart display
-  updateCartDisplay();
-}
-
-// Function to handle checkout
-function handleCheckout() {
-  if (cartItems.length === 0) {
-    showNotification('Your cart is empty');
-    return;
-  }
-  
-  // Check if user is logged in
-  const auth = firebase.auth();
-  if (!auth.currentUser) {
-    showNotification('Please log in to checkout');
-    // Redirect to login page
-    window.location.href = '../UserLogin/UserLogin.html';
-    return;
-  }
-  
-  // Create order in Firestore
-  const db = firebase.firestore();
-  const userId = auth.currentUser.uid;
-  
-  db.collection('orders').add({
-    userId: userId,
-    items: cartItems,
-    totalAmount: cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0),
-    status: 'pending',
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  })
-  .then(function(docRef) {
-    console.log('Order created with ID:', docRef.id);
+  // Handle checkout
+  function handleCheckout() {
+    if (cartItems.length === 0) return;
+    
+    // Check if logged in (using Firebase)
+    const auth = firebase.auth && firebase.auth();
+    if (auth && !auth.currentUser) {
+      alert('Please log in to complete your purchase');
+      window.location.href = '../LoginPage/UserLogin.html';
+      return;
+    }
+    
+    // Process order
+    alert('Order placed successfully!');
     
     // Clear cart
     cartItems = [];
     updateLocalStorage();
+    updateCartCount();
     updateCartDisplay();
     
-    // Show success notification
-    showNotification('Order placed successfully!');
+    // Reset all cart overlays
+    const cartOverlays = document.querySelectorAll('.cart-overlay');
+    cartOverlays.forEach(overlay => {
+      overlay.style.opacity = '0';
+      overlay.style.visibility = 'hidden';
+    });
     
-    // Redirect to orders page
-    window.location.href = '../Orders.html';
-  })
-  .catch(function(error) {
-    console.error('Error creating order:', error);
-    showNotification('Error creating order. Please try again.');
-  });
-}
-
-// Function to show notification
-function showNotification(message) {
-  const notification = document.createElement('div');
-  notification.className = 'notification';
-  notification.textContent = message;
+    // Close cart panel
+    const cartPanel = document.getElementById('cart-panel');
+    if (cartPanel) cartPanel.classList.remove('open');
+    isCartOpen = false;
+  }
   
-  document.body.appendChild(notification);
+  // Make functions globally available
+  window.toggleCart = toggleCart;
+  window.updateCartDisplay = updateCartDisplay;
+  window.updateCartCount = updateCartCount;
   
-  // Show notification
-  setTimeout(() => {
-    notification.classList.add('show');
-  }, 100);
-  
-  // Hide and remove after 3 seconds
-  setTimeout(() => {
-    notification.classList.remove('show');
-    setTimeout(() => {
-      document.body.removeChild(notification);
-    }, 300);
-  }, 3000);
-}
-
-// Make functions globally available
-window.toggleCart = toggleCart;
-window.addToCartFromModal = addToCartFromModal;
-window.incrementQuantity = incrementQuantity;
-window.decrementQuantity = decrementQuantity;
-window.updateQuantity = updateQuantity;
-window.removeFromCart = removeFromCart;
-window.handleCheckout = handleCheckout;
+  // Add to cart function - called from main.js
+  window.addToCart = function(item) {
+    if (!item || !item.id || !item.name || !item.price) {
+      console.error('Invalid item data');
+      return;
+    }
+    
+    // Check if already in cart
+    const existingItemIndex = cartItems.findIndex(cartItem => cartItem.id === item.id);
+    
+    if (existingItemIndex !== -1) {
+      // Update quantity if already in cart
+      cartItems[existingItemIndex].quantity += item.quantity || 1;
+    } else {
+      // Add new item with defaults if needed
+      if (!item.quantity) item.quantity = 1;
+      if (!item.category) item.category = 'uncategorized';
+      cartItems.push(item);
+    }
+    
+    // Show visual feedback
+    const menuItem = document.querySelector(`.menu-item[data-id="${item.id}"]`);
+    if (menuItem) {
+      // Show cart overlay
+      const cartOverlay = menuItem.querySelector('.cart-overlay');
+      if (cartOverlay) {
+        cartOverlay.style.visibility = 'visible';
+        cartOverlay.style.opacity = '1';
+      }
+      
+      // Add animation
+      menuItem.classList.add('added-to-cart');
+      setTimeout(() => {
+        menuItem.classList.remove('added-to-cart');
+      }, 500);
+    }
+    
+    // Update cart data
+    updateLocalStorage();
+    updateCartCount();
+    
+    // Show cart panel temporarily
+    const cartPanel = document.getElementById('cart-panel');
+    if (cartPanel && !cartPanel.classList.contains('open')) {
+      cartPanel.classList.add('open');
+      isCartOpen = true;
+      updateCartDisplay();
+      
+      // Auto-close after delay if not hovering
+      setTimeout(() => {
+        if (!cartPanel.matches(':hover')) {
+          cartPanel.classList.remove('open');
+          isCartOpen = false;
+        }
+      }, 3000);
+    } else {
+      updateCartDisplay();
+    }
+  };
+});

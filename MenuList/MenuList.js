@@ -65,6 +65,7 @@ function showDirectItemModal(item) {
 
 // Make the function globally available
 window.showDirectItemModal = showDirectItemModal;
+window.initializeCartFunctionality = initializeCartFunctionality;
 
 // Firebase configuration
 const firebaseConfig = {
@@ -115,21 +116,32 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeMenu();
     initializeCartFunctionality();
     initializeDragScroll();
-  });
-  
-  console.log('App initialization complete');
-} else {
-  console.error('Firebase SDK not loaded. Make sure to include the Firebase scripts.');
-}
+    
+    console.log('App initialization complete');
+  } else {
+    console.error('Firebase SDK not loaded. Make sure to include the Firebase scripts.');
+  }
 });
 
-// Update cart in localStorage whenever it changes
+// Update cart in localStorage and Firebase whenever it changes
 function updateLocalStorage() {
+  // Save to localStorage as backup
   localStorage.setItem('cartItems', JSON.stringify(cartItems));
+  
+  // Save to Firestore if user is logged in
+  if (auth && auth.currentUser && db) {
+    db.collection('cart').doc(auth.currentUser.uid).set({ 
+      items: cartItems,
+      updatedAt: new Date()
+    }).catch(error => {
+      console.error('Error updating cart in Firestore:', error);
+    });
+  }
 }
 
-// Add user type check
+// User type check
 let isVendor = false; // Set to false for customer view, true for vendor view
+let cartItems = [];
 
 // Function to fetch menu items from Firestore
 async function fetchMenuItems() {
@@ -207,8 +219,8 @@ function displayMenuItems(items) {
   });
 }
 
-// Function to show item details modal
-function showDirectItemModal(item) {
+// Function to show item details modal (removed duplicate)
+// function showDirectItemModal(item) {
   // Get item data from the element
   const itemId = item.getAttribute('data-id');
   const itemName = item.getAttribute('data-name');
@@ -319,24 +331,31 @@ function showDirectItemModal(item) {
 
 // Function to add item to cart from modal
 function addToCartFromModal(id, name, price, category, image) {
-  const quantity = parseInt(document.getElementById('quantity').value) || 1;
-  const item = { id, name, price, category, imageUrl: image, quantity };
+  const quantityInput = document.getElementById('modal-item-quantity');
+  const quantity = parseInt(quantityInput ? quantityInput.value : 1) || 1;
+  const item = { id, name, price: parseFloat(price), category, imageUrl: image, quantity };
   addToCart(item);
-  document.getElementById('direct-item-modal').remove();
+  const modal = document.getElementById('item-details-modal');
+  if (modal) modal.style.display = 'none';
 }
 
 // Function to increment quantity in modal
 function incrementQuantity() {
-  const input = document.getElementById('quantity');
-  input.value = parseInt(input.value) + 1;
+  const input = document.getElementById('modal-item-quantity');
+  if (!input) return;
+  
+  const currentValue = parseInt(input.value) || 1;
+  input.value = currentValue + 1;
 }
 
 // Function to decrement quantity in modal
 function decrementQuantity() {
-  const input = document.getElementById('quantity');
-  const newValue = parseInt(input.value) - 1;
-  if (newValue >= 1) {
-    input.value = newValue;
+  const input = document.getElementById('modal-item-quantity');
+  if (!input) return;
+  
+  const currentValue = parseInt(input.value) || 1;
+  if (currentValue > 1) {
+    input.value = currentValue - 1;
   }
 }
 
@@ -574,15 +593,17 @@ function toggleCategory(category) {
         }
       }, ANIMATION_DURATION);
     }
+  }
+}
 
 // Function to update cart display
 function updateCartDisplay() {
   const cartItemsContainer = document.getElementById('cart-items');
   const cartTotalPrice = document.getElementById('cart-total-price');
   const cartCount = document.getElementById('cart-count');
-
+  
   if (!cartItemsContainer || !cartTotalPrice) return;
-
+  
   cartItemsContainer.innerHTML = '';
   let total = 0;
 
@@ -613,49 +634,69 @@ function updateCartDisplay() {
 }
 
 // Function to handle checkout
-async function handleCheckout() {
+function handleCheckout() {
+  if (cartItems.length === 0) return;
+  
+  // Check if user is logged in
+  if (!auth.currentUser) {
+    alert('Please log in to checkout');
+    window.location.href = '../LoginPage/UserLogin.html';
+    return;
+  }
+  
   try {
-    // Check if user is logged in
-    const user = firebase.auth().currentUser;
-    if (!user) {
-      window.location.href = 'login.html';
-      return;
-    }
-
-    // Create order in Firestore
+    // Create order data
     const orderData = {
-      userId: user.uid,
-      items: cartItems,
-      total: cartItems.reduce((total, item) => total + (item.price * item.quantity), 0),
+      items: [...cartItems],
+      totalAmount: cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0),
       status: 'pending',
-      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      createdAt: new Date(),
+      userId: auth.currentUser.uid
     };
-
-    // Add order to Firestore
-    const orderRef = await db.collection('orders').add(orderData);
-
-    // Clear cart after successful order
-    await Promise.all(cartItems.map(item => 
-      db.collection('carts').doc(user.uid).update({
-        items: firebase.firestore.FieldValue.arrayRemove(item)
-      })
-    ));
-
-    // Update UI
-    cartItems = [];
-    updateCartDisplay();
-
-    alert('Order placed successfully! Order ID: ' + orderRef.id);
+    
+    // Save order to Firestore
+    db.collection('orders').add(orderData).then(() => {
+      // Show success message
+      alert('Order placed successfully!');
+      
+      // Clear cart in Firestore
+      if (db) {
+        db.collection('cart').doc(auth.currentUser.uid).set({
+          items: [],
+          updatedAt: new Date()
+        });
+      }
+      
+      // Clear cart locally
+      cartItems = [];
+      updateLocalStorage();
+      updateCartCount();
+      updateCartDisplay();
+      
+      // Reset all cart overlays
+      const cartOverlays = document.querySelectorAll('.cart-overlay');
+      cartOverlays.forEach(overlay => {
+        overlay.style.opacity = '0';
+        overlay.style.visibility = 'hidden';
+      });
+      
+      // Close cart panel
+      const cartPanel = document.getElementById('cart-panel');
+      if (cartPanel) cartPanel.classList.remove('open');
+    }).catch(error => {
+      console.error('Error creating order:', error);
+      alert('An error occurred during checkout. Please try again.');
+    });
   } catch (error) {
-    console.error('Error placing order:', error);
-    alert('Failed to place order. Please try again.');
+    console.error('Checkout error:', error);
+    alert('An error occurred during checkout. Please try again.');
   }
 }
 
 // Function to update quantity
 function updateQuantity(index, change) {
   const item = cartItems[index];
-  const user = firebase.auth().currentUser;
+  const user = auth.currentUser;
   if (!user || !item) return;
 
   const newQuantity = item.quantity + change;
@@ -666,7 +707,7 @@ function updateQuantity(index, change) {
   }
 
   // Update quantity in Firestore
-  db.collection('carts').doc(user.uid).update({
+  db.collection('cart').doc(user.uid).update({
     items: firebase.firestore.FieldValue.arrayUnion({
       id: item.id,
       name: item.name,
@@ -676,6 +717,8 @@ function updateQuantity(index, change) {
     })
   }).then(() => {
     cartItems[index].quantity = newQuantity;
+    updateLocalStorage();
+    updateCartCount();
     updateCartDisplay();
   }).catch(error => {
     console.error('Error updating quantity:', error);
@@ -683,56 +726,110 @@ function updateQuantity(index, change) {
 }
 
 // Function to add item to cart
-async function addToCart(item) {
-  try {
-    const user = firebase.auth().currentUser;
-    if (!user) {
-      alert('Please log in to add items to cart');
-      return;
+function addToCart(item) {
+  // Make sure all required data is present
+  if (!item.id || !item.name || !item.price) {
+    console.error('Invalid item data for cart:', item);
+    return;
+  }
+  
+  // Check if already in cart
+  const existingItemIndex = cartItems.findIndex(cartItem => cartItem.id === item.id);
+  if (existingItemIndex !== -1) {
+    // Update quantity
+    cartItems[existingItemIndex].quantity += item.quantity || 1;
+  } else {
+    // Add new item
+    if (!item.quantity) item.quantity = 1;
+    if (!item.category) item.category = 'uncategorized';
+    cartItems.push(item);
+  }
+  
+  // Show visual feedback
+  const menuItem = document.querySelector(`.menu-item[data-id="${item.id}"]`);
+  if (menuItem) {
+    const cartOverlay = menuItem.querySelector('.cart-overlay');
+    if (cartOverlay) {
+      cartOverlay.style.visibility = 'visible';
+      cartOverlay.style.opacity = '1';
     }
     
-    const db = firebase.firestore();
-    const cartRef = db.collection('carts').doc(user.uid);
-    const cartDoc = await cartRef.get();
-    
-    let updatedCart;
-    if (cartDoc.exists) {
-      const existingCart = cartDoc.data().items || [];
-      const existingItem = existingCart.find(i => i.id === item.id);
-      
-      if (existingItem) {
-        existingItem.quantity += item.quantity;
-        updatedCart = existingCart;
-      } else {
-        updatedCart = [...existingCart, item];
-      }
-    } else {
-      updatedCart = [item];
-    }
-    
-    // Update Firestore
-    await cartRef.set({
-      items: updatedCart,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    // Animation
+    menuItem.classList.add('added-to-cart');
+    setTimeout(() => {
+      menuItem.classList.remove('added-to-cart');
+    }, 500);
+  }
+  
+  // Update cart state
+  updateLocalStorage();
+  updateCartCount();
+  
+  // Add to Firestore if user is logged in
+  if (auth && auth.currentUser && db) {
+    db.collection('cart').doc(auth.currentUser.uid).set({
+      items: cartItems,
+      updatedAt: new Date()
+    }).catch(error => {
+      console.error('Error adding item to Firestore cart:', error);
     });
-    
-    // Update local cart
-    cartItems = updatedCart;
-    localStorage.setItem('cartItems', JSON.stringify(cartItems));
-    
-    // Update display
+  }
+  
+  // Show cart panel temporarily
+  const cartPanel = document.getElementById('cart-panel');
+  if (cartPanel && !cartPanel.classList.contains('open')) {
+    cartPanel.classList.add('open');
+    setTimeout(() => {
+      if (!cartPanel.matches(':hover')) {
+        cartPanel.classList.remove('open');
+      }
+    }, 3000);
+  }
+  
+  // Also update display if cart is open
+  updateCartDisplay();
+}
+
+// Function to remove item from cart
+function removeFromCart(itemId) {
+  const itemIndex = cartItems.findIndex(item => item.id === itemId);
+  if (itemIndex === -1) return;
+  
+  const removedItem = document.querySelector(`.menu-item[data-id="${itemId}"]`);
+  if (removedItem) {
+    const cartOverlay = removedItem.querySelector('.cart-overlay');
+    if (cartOverlay) {
+      cartOverlay.style.opacity = '0';
+      setTimeout(() => {
+        cartOverlay.style.visibility = 'hidden';
+      }, 200);
+    }
+  }
+  
+  // Animation for removing item
+  const cartItemElem = document.querySelector(`.cart-item[data-id="${itemId}"]`);
+  if (cartItemElem) {
+    cartItemElem.classList.add('removing');
+    setTimeout(() => {
+      cartItems.splice(itemIndex, 1);
+      updateLocalStorage();
+      updateCartCount();
+      updateCartDisplay();
+    }, 300);
+  } else {
+    cartItems.splice(itemIndex, 1);
+    updateLocalStorage();
+    updateCartCount();
     updateCartDisplay();
-    
-    // Show success message
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.textContent = `${item.name} added to cart!`;
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
-    
-  } catch (error) {
-    console.error('Error adding to cart:', error);
-    alert('Failed to add item to cart. Please try again.');
+  }
+  
+  // Remove from Firestore if user is logged in
+  if (auth && auth.currentUser && db) {
+    db.collection('cart').doc(auth.currentUser.uid).update({
+      [`items`]: firebase.firestore.FieldValue.arrayRemove(cartItems[itemIndex])
+    }).catch(error => {
+      console.error('Error removing item from Firestore cart:', error);
+    });
   }
 }
 
@@ -864,76 +961,6 @@ function initializeDragScroll() {
       
       // Update scroll buttons after drag
       updateScrollButtons();
-    });
-  });
-// Function to initialize drag scroll
-function initializeDragScroll() {
-  const menuLists = document.querySelectorAll('.menu-items');
-  
-  menuLists.forEach(menuList => {
-    let isDown = false;
-    let startX;
-    let scrollLeft;
-    
-    menuList.addEventListener('mousedown', (e) => {
-      isDown = true;
-      menuList.classList.add('active');
-      startX = e.pageX - menuList.offsetLeft;
-      scrollLeft = menuList.scrollLeft;
-    });
-    
-    menuList.addEventListener('mouseleave', () => {
-      isDown = false;
-      menuList.classList.remove('active');
-    });
-    
-    menuList.addEventListener('mouseup', () => {
-      isDown = false;
-      menuList.classList.remove('active');
-    });
-    
-    menuList.addEventListener('mousemove', (e) => {
-      if (!isDown) return;
-      e.preventDefault();
-      const x = e.pageX - menuList.offsetLeft;
-      const walk = (x - startX) * 2;
-      menuList.scrollLeft = scrollLeft - walk;
-    });
-  });
-}
-
-// Function to initialize drag scroll
-function initializeDragScroll() {
-  const menuLists = document.querySelectorAll('.menu-items');
-  
-  menuLists.forEach(menuList => {
-    let isDown = false;
-    let startX;
-    let scrollLeft;
-    
-    menuList.addEventListener('mousedown', (e) => {
-      isDown = true;
-      menuList.classList.add('active');
-      startX = e.pageX - menuList.offsetLeft;
-      scrollLeft = menuList.scrollLeft;
-    });
-    
-    menuList.addEventListener('mouseleave', () => {
-      isDown = false;
-      menuList.classList.remove('active');
-    });
-    
-    menuList.addEventListener('mouseup', () => {
-      isDown = false;
-      menuList.classList.remove('active');
-    });
-    
-    menuList.addEventListener('mousemove', (e) => {
-      if (!isDown) return;
-      e.preventDefault();
-      const x = e.pageX - menuList.offsetLeft;
-      const walk = (x - startX) * 2;
-      menuList.scrollLeft = scrollLeft - walk;
     });
   });
 }
@@ -1137,4 +1164,5 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeMenu();
     initializeCartFunctionality();
     initializeDragScroll();
-  });
+  }
+});
