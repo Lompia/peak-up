@@ -327,7 +327,6 @@ function displayMenuItems(items) {
   
   modalContainer.appendChild(modalContent);
   document.body.appendChild(modalContainer);
-}
 
 // Function to add item to cart from modal
 function addToCartFromModal(id, name, price, category, image) {
