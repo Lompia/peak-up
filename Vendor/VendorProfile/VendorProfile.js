@@ -45,6 +45,11 @@ async function loadVendorData(userId) {
 
 // Populate the profile fields with data from Firestore
 function populateProfileFields(vendorData) {
+  // Hide the loading message
+  const loadingMessage = document.getElementById('loading-profile-message');
+  if (loadingMessage) {
+    loadingMessage.style.display = 'none';
+  }
   // Populate personal information
   document.querySelector('.profile-name').textContent = `${vendorData.personal.givenName} ${vendorData.personal.familyName}`;
   
@@ -76,6 +81,9 @@ function populateProfileFields(vendorData) {
     const decodedPassword = atob(vendorData.account.passwordHash || '');
     passwordField.dataset.password = decodedPassword;
   }
+  
+  // Setup edit link functionality
+  setupEditLink(vendorData);
 }
 
 // Toggle password visibility
@@ -95,6 +103,50 @@ function togglePasswordVisibility() {
     icon.classList.add("fa-eye-slash");
   }
 }
+
+// Setup edit link functionality
+function setupEditLink(vendorData) {
+  const editLink = document.getElementById('edit-profile-link');
+  const editLoading = document.getElementById('edit-loading');
+  
+  if (editLink && editLoading) {
+    editLink.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      // Show loading indicator
+      editLoading.style.display = 'flex';
+      
+      // Store the href to navigate to
+      const href = this.getAttribute('href');
+      
+      // Store vendor data in sessionStorage for the edit page
+      const user = auth.currentUser;
+      if (user) {
+        // Store data in sessionStorage
+        sessionStorage.setItem('vendorData', JSON.stringify(vendorData));
+        
+        // Navigate to edit page after a short delay
+        setTimeout(() => {
+          window.location.href = href;
+        }, 500);
+      } else {
+        // Hide loading if there's an error
+        editLoading.style.display = 'none';
+        console.error('No user is signed in');
+      }
+    });
+  }
+}
+
+// Add keyframe animation for spinner
+const styleSheet = document.createElement('style');
+styleSheet.textContent = `
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+`;
+document.head.appendChild(styleSheet);
 
 // Handle sign out functionality
 document.querySelector('.sign-out-button').addEventListener('click', async (e) => {

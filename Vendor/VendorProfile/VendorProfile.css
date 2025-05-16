@@ -18,7 +18,7 @@ body {
 /* Header */
 .header {
   width: 100%;
-  background-color: #7e9b57;
+  background-color: #376C03;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -38,7 +38,6 @@ body {
   gap: 15px;
 }
 
-.edit-button,
 .sign-out-button,
 .home-button {
   background-color: #396c03;
@@ -50,10 +49,9 @@ body {
   cursor: pointer;
   transition: background-color 0.2s ease;
   text-decoration: none;
-  color: black;
+  color: white;
 }
 
-.edit-button:hover,
 .sign-out-button:hover,
 .home-button:hover {
   background-color: #2a5002;
@@ -72,6 +70,7 @@ body {
   display: flex;
   align-items: center;
   gap: 20px;
+  position: relative;
 }
 
 .profile-picture {
@@ -194,6 +193,54 @@ body {
   cursor: pointer;
   color: #333;
   transition: transform 0.2s, color 0.2s;
+}
+
+/* Edit Icon */
+.edit-icon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: #396c03;
+  font-size: 20px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  background-color: rgba(255, 255, 255, 0.7);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  z-index: 10;
+}
+
+.edit-icon:hover {
+  color: #2a5002;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.edit-loading-indicator {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: rgba(255, 255, 255, 0.9);
+  padding: 8px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  z-index: 11;
+}
+
+.spinner-small {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(57, 108, 3, 0.3);
+  border-top-color: #396c03;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
 }
 
 .dashboard-item i {

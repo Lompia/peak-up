@@ -143,7 +143,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // If valid, proceed to next tab/page
     errorMessage.textContent = ""; // Clear error message
-    window.location.href = "../../LandingPage.html"; // Redirect to your next tab
+    window.location.href = "../../LandingPage-loggedin.html"; // Redirect to logged-in landing page
   });
 });
 

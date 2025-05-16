@@ -608,7 +608,7 @@ document.addEventListener('DOMContentLoaded', function() {
         },
         account: {
           email: emailInput.value.trim(),
-          password: password.value,
+          passwordHash: btoa(password),
           createdAt: new Date().toISOString(),
           userType: 'student',
           status: 'pending',

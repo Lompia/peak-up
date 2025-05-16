@@ -303,8 +303,6 @@ async function storeVendorData(user, password) {
       createdAt: new Date().toISOString(),
       status: 'pending',
       userType: 'vendor',
-      // Store password with a simple encoding - not plain text
-      // Note: In production, you would use a proper hashing function
       passwordHash: btoa(password) // Base64 encoding (minimal protection)
     }
   };

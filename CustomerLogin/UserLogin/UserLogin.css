@@ -53,7 +53,7 @@ body {
 .overlay {
   position: absolute;
   inset: 0;
-  background-color: #7e9b57;
+  background-color: #376C03;
   opacity: 0.6;
   z-index: 1;
 }
