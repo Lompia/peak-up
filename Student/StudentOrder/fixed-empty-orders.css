@@ -1,0 +1,121 @@
+/* Fixed Empty Orders CSS */
+body {
+    background-color: #f8f8f0;
+    font-family: Inter, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+  
+  /* Main container */
+  .empty-orders-wrapper {
+    max-width: 1200px;
+    margin: 84px auto 40px;
+    padding: 0 20px;
+  }
+  
+  /* Title styling */
+  .empty-orders-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #333;
+    margin: 0 0 20px 0;
+    padding: 0;
+  }
+  
+  /* Empty state content */
+  .empty-orders-content {
+    background-color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 30px;
+    margin-bottom: 30px;
+  }
+  
+  /* Empty state message */
+  .empty-orders-message {
+    font-size: 18px;
+    color: #333;
+    margin: 0 0 16px 0;
+    font-weight: 600;
+  }
+  
+  .empty-orders-description {
+    font-size: 16px;
+    color: #666;
+    margin: 0 0 24px 0;
+    line-height: 1.5;
+  }
+  
+  /* Browse menu button */
+  .browse-menu-btn {
+    display: inline-block;
+    background-color: #396c03;
+    color: white;
+    text-decoration: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 16px;
+    transition: background-color 0.2s ease;
+  }
+  
+  .browse-menu-btn:hover {
+    background-color: #2a5002;
+  }
+  
+  /* Back button */
+  .back-to-profile {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #666;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 500;
+    margin-top: 10px;
+  }
+  
+  .back-to-profile:hover {
+    color: #396c03;
+  }
+  
+  .back-arrow {
+    width: 16px;
+    height: 16px;
+  }
+  
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .empty-orders-wrapper {
+      margin-top: 100px;
+      padding: 0 15px;
+    }
+  
+    .empty-orders-content {
+      padding: 20px;
+    }
+  
+    .empty-orders-title {
+      font-size: 24px;
+    }
+  
+    .empty-orders-message {
+      font-size: 16px;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .empty-orders-wrapper {
+      margin-top: 120px;
+    }
+  
+    .empty-orders-content {
+      padding: 15px;
+    }
+  
+    .browse-menu-btn {
+      padding: 10px 20px;
+      font-size: 14px;
+    }
+  }
+  

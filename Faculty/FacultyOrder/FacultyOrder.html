@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Faculty Order - Peak UP</title>
   <link rel="stylesheet" href="FacultyOrder.css">
+  <link rel="stylesheet" href="fixed-empty-orders.css">
+  <link rel="stylesheet" href="../loading-screen.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="../loading-screen.js"></script>
 </head>
 <body>
   <div class="faculty-profile">
@@ -21,140 +24,23 @@
       </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="main-content">
-      <!-- My Orders Section -->
-      <div class="info-section">
-        <h2 class="section-title">My Orders</h2>
-      </div>
-
-      <!-- To Pick Up Section -->
-      <div class="section">
-        <h2 class="section-title">To Pick Up</h2>
-
-        <!-- Order Card -->
-        <div class="info-section">
-          <div class="order-header">
-            <h3 class="order-title">List of Orders</h3>
-            <span class="order-number">#0023</span>
-            <span class="order-date">30 Mar 11:30 AM</span>
-          </div>
-
-          <hr class="divider">
-
-          <div class="order-items">
-            <div class="order-item">
-              <span class="item-name">Chicken Adobo</span>
-              <span class="item-price">₱65.00</span>
-            </div>
-            <div class="order-item">
-              <span class="item-name">Cup of Rice</span>
-              <span class="item-price">₱15.00</span>
-            </div>
-            <div class="order-item">
-              <span class="item-name">Iced Tea</span>
-              <span class="item-price">₱25.00</span>
-            </div>
-          </div>
-
-          <hr class="divider">
-
-          <div class="order-total">
-            <span class="total-label">Total:</span>
-            <span class="total-price">₱105.00</span>
-          </div>
-
-          <div class="order-actions">
-            <button class="btn btn-outline">Order is Ready Pick Up</button>
-            <button class="btn btn-filled">Order Picked Up</button>
-          </div>
-        </div>
-
-        <!-- Second Order Card -->
-        <div class="info-section">
-          <div class="order-header">
-            <h3 class="order-title">List of Orders</h3>
-            <span class="order-number">#0019</span>
-            <span class="order-date">29 Mar 1:15 PM</span>
-          </div>
-
-          <hr class="divider">
-
-          <div class="order-items">
-            <div class="order-item">
-              <span class="item-name">Pancit Canton</span>
-              <span class="item-price">₱50.00</span>
-            </div>
-            <div class="order-item">
-              <span class="item-name">Bottled Water</span>
-              <span class="item-price">₱20.00</span>
-            </div>
-          </div>
-
-          <hr class="divider">
-
-          <div class="order-total">
-            <span class="total-label">Total:</span>
-            <span class="total-price">₱70.00</span>
-          </div>
-
-          <div class="order-actions">
-            <button class="btn btn-outline">Order is Ready Pick Up</button>
-            <button class="btn btn-filled">Order Picked Up</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Past Orders Section -->
-      <div class="section">
-        <h2 class="section-title">Past Orders</h2>
-
-        <!-- Past Order Card -->
-        <div class="info-section">
-          <div class="order-header">
-            <h3 class="order-title">List of Orders</h3>
-            <span class="order-number">#0012</span>
-            <span class="order-date">25 Mar 12:45 PM</span>
-          </div>
-
-          <hr class="divider">
-
-          <div class="order-items">
-            <div class="order-item">
-              <span class="item-name">Sinigang na Baboy</span>
-              <span class="item-price">₱75.00</span>
-            </div>
-            <div class="order-item">
-              <span class="item-name">Cup of Rice</span>
-              <span class="item-price">₱15.00</span>
-            </div>
-            <div class="order-item">
-              <span class="item-name">Coke</span>
-              <span class="item-price">₱25.00</span>
-            </div>
-          </div>
-
-          <hr class="divider">
-
-          <div class="order-total">
-            <span class="total-label">Total:</span>
-            <span class="total-price">₱115.00</span>
-          </div>
-
-          <div class="order-actions">
-            <button class="btn btn-outline">Order Again</button>
-          </div>
-        </div>
+    <!-- Fixed Empty Orders Structure -->
+    <div class="empty-orders-wrapper">
+      <h1 class="empty-orders-title">My Orders</h1>
+      
+      <div class="empty-orders-content">
+        <h2 class="empty-orders-message">No orders yet</h2>
+        <p class="empty-orders-description">Looks like you haven't placed any orders yet. Browse our menu to find something delicious!</p>
+        <a href="../../MenuList.html" class="browse-menu-btn">Browse Menu</a>
       </div>
       
-      <!-- Back Navigation Button -->
-      <a href="../FacultyProfile/FacultyProfile.html" class="back-nav">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <a href="../FacultyProfile/FacultyProfile.html" class="back-to-profile">
+        <svg class="back-arrow" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span>Back</span>
+        Back to Profile
       </a>
-    </main>
+    </div>
   </div>
 
   <!-- Sign Out Confirmation Modal -->
