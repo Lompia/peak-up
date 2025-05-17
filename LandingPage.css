@@ -28,7 +28,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: white;
+  background-color: #ffffff;
   border-bottom: 1px solid #e8e8d0;
   padding: 0 20px;
   z-index: 100;
@@ -40,11 +40,13 @@ body {
 }
 
 .logo {
+  padding-top: 5px;
+  padding-bottom: 5px;
   height: 40px;
   width: 40px;
   border-radius: 50%;
   margin-right: 8px;
-  background-color: #199874;
+  background-color: #376C03;
 }
 
 .logo-text {
@@ -66,14 +68,14 @@ body {
 
 .nav-link {
   text-decoration: none;
-  color: #666;
+  color: #333;
   font-size: 14px;
   font-weight: 500;
-  transition: color 0.3s;
+  transition: color 0.3s ease;
 }
 
 .nav-link:hover {
-  color: #199874;
+  color: #376C03;
 }
 
 .auth-buttons {
@@ -138,7 +140,7 @@ body {
 
 .login-dropdown-content a:hover {
   background-color: #f1f1f1;
-  color: #199874;
+  color: #376C03;
 }
 
 .login-dropdown-container:hover .login-dropdown-content {
@@ -158,7 +160,7 @@ body {
 }
 
 .signup-button {
-  background-color: #199874;
+  background-color: #376C03;
   color: white;
   border: none;
   border-radius: 4px;
@@ -192,7 +194,7 @@ body {
 
 .main-heading {
   font-weight: 700;
-  color: #199874;
+  color: #376C03;
   line-height: 1.2;
   margin-bottom: 16px;
 }
@@ -202,7 +204,7 @@ body {
 }
 
 .highlight {
-  color: #30dbb2;
+  color: #689E33;
   font-size: 58px;
 }
 
@@ -214,7 +216,7 @@ body {
 .sub-heading {
   font-size: 28px;
   font-weight: 700;
-  color: #199874;
+  color: #376C03;
   margin-bottom: 16px;
 }
 
@@ -233,25 +235,26 @@ body {
 }
 
 .primary-button {
-  background-color: #199874;
+  background-color: #396C03;
   color: white;
   border: none;
-  border-radius: 4px;
-  padding: 12px 24px;
-  font-size: 16px;
-  font-weight: 500;
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: background-color 0.3s ease;
+  text-decoration: none;
 }
 
 .primary-button:hover {
-  background-color: #a8ebd3;
+  background-color: #2a5002;
 }
 
 .secondary-button {
   background-color: transparent;
-  color: #199874;
-  border: 1px solid #199874;
+  color: #376C03;
+  border: 1px solid #376C03;
   border-radius: 4px;
   padding: 12px 24px;
   font-size: 16px;
@@ -261,7 +264,8 @@ body {
 }
 
 .secondary-button:hover {
-  background-color: #f0f4e8;
+  background-color: #376C03;
+  color: white;
 }
 
 /* Food Display */
@@ -282,7 +286,7 @@ body {
 .food-circle {
   width: 200px;
   height: 200px;
-  background-color: #199874;
+  background-color: #376C03;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
@@ -295,6 +299,7 @@ body {
   height: 90%;
   object-fit: cover;
   border-radius: 50%;
+  transition: opacity 0.3s ease-in-out;
 }
 
 .food-row {
@@ -349,7 +354,7 @@ body {
 .feature-title {
   font-size: 18px;
   font-weight: 700;
-  color: #199874;
+  color: #376C03;
   margin-bottom: 8px;
 }
 
@@ -488,7 +493,7 @@ body {
 .efficiency-banner {
   margin-top: 60px;
   width: 100%;
-  background-color: #199874;
+  background-color: #689E33;
   color: white;
   padding: 40px 20px;
   text-align: center;
@@ -559,7 +564,7 @@ body {
 .process-number {
   width: 60px;
   height: 60px;
-  background-color: #199874;
+  background-color: #376C03;
   color: white;
   border-radius: 50%;
   display: flex;
@@ -578,27 +583,42 @@ body {
 }
 
 .process-step {
-  flex: 1;
-  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  padding: 20px;
+  margin: 0 20px;
 }
 
-.step-icon {
-  width: 80px;
-  height: 80px;
-  background-color: rgba(87, 155, 128, 0.2);
-  border-radius: 50%;
+.process-step .step-icon {
+  width: 60px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 16px;
+  margin-bottom: 16px;
+  background-color: rgba(87, 155, 128, 0.1);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.process-step .step-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.steps, .stepss {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .process-step h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #199874;
+  color: #376C03;
   margin-bottom: 8px;
 }
 
@@ -654,13 +674,13 @@ body {
   align-items: center;
   justify-content: center;
   margin: 0 auto 16px;
-  color: #199874;
+  color: #376C03;
 }
 
 .benefit-card h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #199874;
+  color: #376C03;
   margin-bottom: 8px;
 }
 
@@ -715,7 +735,7 @@ body {
 
 /* Footer */
 .footer {
-  background-color: #199874;
+  background-color: #376C03;
   align-items: center;
   color: white;
   padding: 60px 0 0;
@@ -778,7 +798,7 @@ body {
 }
 
 .footer-column a:hover {
-  color: #aad36c;
+  color: #2c5302;
 }
 
 .footer-partners {
@@ -795,7 +815,7 @@ body {
 }
 
 .footer-bottom {
-  background-color: #128b75;
+  background-color: #689E33;
   padding: 20px 20px;
   display: flex;
   justify-content: space-between;
@@ -817,7 +837,7 @@ body {
 }
 
 .footer-bottom-links a:hover {
-  color: #aad36c;
+  color: #376C03;
 }
 
 /* Mobile menu button */
@@ -910,4 +930,105 @@ body {
     width: 100px;
     height: 100px;
   }
+}
+
+@media (max-width: 500px) {
+  .modal-content {
+    width: 95vw;
+    padding: 1.5rem 1rem;
+  }
+  .modal-buttons {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .modal-button {
+    width: 100%;
+    max-width: 200px;
+  }
+  .close-button {
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background-color: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    max-width: 400px;
+    width: 90%;
+    position: relative;
+    text-align: center;
+}
+
+.close-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: 24px;
+    cursor: pointer;
+    color: #666;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top-right-radius: 10px;
+    transition: all 0.2s ease;
+    background-color: transparent;
+}
+
+.close-button:hover {
+    color: #333;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.modal h2 {
+    color: #396C03;
+    margin-bottom: 1rem;
+}
+
+.modal p {
+    margin-bottom: 1.5rem;
+    color: #555;
+}
+
+.modal-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.modal-button {
+    flex: 1;
+    max-width: 150px;
+    padding: 0.8rem 2rem;
+    background-color: #396C03;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    font-weight: 600;
+    transition: background-color 0.3s;
+    text-align: center;
+}
+
+.modal-button:hover {
+    background-color: #2c5302;
 }

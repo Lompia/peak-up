@@ -198,9 +198,17 @@ input, select {
 .error-message {
   color: red;
   font-size: 0.85rem;
-  margin-top: 1px;
-  margin-bottom: 1px;
   display: none; /* Hidden initially */
+  margin-top: 4px;
+  padding-left: 15px;
+  position: relative;
+}
+
+.error-message::before {
+  content: '•'; /* Red dot bullet */
+  position: absolute;
+  left: 5px;
+  color: red;
 }
 
 .error-message.show {
@@ -366,8 +374,9 @@ input[readonly] {
 .strength-indicator {
   font-size: 0.85rem;
   margin-top: 0.25rem;
-  height: 1rem;
-  margin-left: -14rem;
+  min-height: 1rem;
+  width: 100%;
+  display: none;
 }
 
 /* Error container styling */

@@ -26,32 +26,8 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Create enhanced reauthentication modal
-const authModal = document.createElement('div');
-authModal.id = 'auth-modal';
-authModal.style.display = 'none';
-authModal.innerHTML = `
-  <div class="modal-content">
-    <h3>Reauthentication Required</h3>
-    <p>Please enter your current password to change your password:</p>
-    <div class="password-container">
-      <input type="password" id="current-password" placeholder="Current Password" required>
-      <button type="button" class="password-toggle" onclick="togglePasswordVisibility('current-password', this)">
-        <i class="fas fa-eye-slash"></i>
-      </button>
-    </div>
-    <div id="auth-error" class="error-message"></div>
-    <div class="modal-buttons">
-      <button id="cancel-auth" class="cancel-button">Cancel</button>
-      <button id="confirm-auth" class="next-button">
-        <span id="confirm-text">Confirm</span>
-      </button>
-    </div>
-  </div>
-`;
-document.body.appendChild(authModal);
+const authModal = document.getElementById('auth-modal');
 
-// Global functions
 window.togglePasswordVisibility = function(inputId, toggleButton) {
   const input = document.getElementById(inputId);
   const icon = toggleButton.querySelector('i');
@@ -74,14 +50,11 @@ window.filterPrograms = function() {
   
   if (!programSelect || !yearSelect) return;
   
-  // Store current selections
   const currentProgram = programSelect.value;
   const currentYear = yearSelect.value;
   
-  // Enable/disable program select based on college selection
   programSelect.disabled = !selectedCollege;
   
-  // Filter programs based on selected college
   Array.from(programSelect.options).forEach(option => {
     const belongsTo = option.dataset.college;
     if (!belongsTo) return;
@@ -91,14 +64,12 @@ window.filterPrograms = function() {
     option.disabled = !shouldShow;
   });
   
-  // Restore previous program selection if still valid
   if (currentProgram && programSelect.querySelector(`option[value="${currentProgram}"]:not([disabled])`)) {
     programSelect.value = currentProgram;
   } else {
     programSelect.selectedIndex = 0;
   }
   
-  // Filter year levels based on college type
   Array.from(yearSelect.options).forEach(option => {
     const yearCollege = option.dataset.college;
     if (!yearCollege) return;
@@ -109,7 +80,6 @@ window.filterPrograms = function() {
     option.disabled = !shouldShow;
   });
   
-  // Restore previous year selection if still valid
   if (currentYear && yearSelect.querySelector(`option[value="${currentYear}"]:not([disabled])`)) {
     yearSelect.value = currentYear;
   } else {
@@ -117,7 +87,6 @@ window.filterPrograms = function() {
   }
 };
 
-// Helper functions
 function showError(input, message) {
   if (!input) return;
   
@@ -204,7 +173,6 @@ document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('studentEditForm');
   if (!form) return;
 
-  // Form elements
   const familyNameInput = document.getElementById('familyName');
   const givenNameInput = document.getElementById('givenName');
   const middleInitialInput = document.getElementById('middleInitial');
@@ -222,10 +190,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const passwordRules = document.getElementById('password-rules');
   const saveButton = document.getElementById('submitButton');
 
-  // Initialize form
   window.filterPrograms();
 
-  // Password strength indicator
   if (passwordInput) {
     passwordInput.addEventListener('focus', function() {
       if (passwordRules) passwordRules.style.display = 'block';
@@ -257,8 +223,7 @@ document.addEventListener('DOMContentLoaded', function() {
         strengthDisplay.textContent = `Password Strength: ${strengthText}`;
         strengthDisplay.style.color = strengthColor;
       }
-      
-      // Update rule indicators
+
       if (passwordRules) {
         document.getElementById('rule-length').style.color = length ? 'green' : 'red';
         document.getElementById('rule-uppercase').style.color = upper ? 'green' : 'red';
@@ -269,7 +234,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Confirm password validation
   if (confirmPasswordInput && passwordInput) {
     confirmPasswordInput.addEventListener('input', function() {
       if (this.value && passwordInput.value) {
@@ -293,20 +257,34 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Load user data
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
       window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
       return;
     }
-
+    
     try {
-      const userDoc = await getDoc(doc(db, "students", user.uid));
+      // Check if data is available in sessionStorage first
+      const sessionData = sessionStorage.getItem('studentEditData');
+      let userData;
       
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
+      if (sessionData) {
+        // Use the data from sessionStorage
+        userData = JSON.parse(sessionData);
+        console.log('Loading data from sessionStorage');
         
-        // Personal Information
+        // Clear sessionStorage after using it
+        sessionStorage.removeItem('studentEditData');
+      } else {
+        // Fallback to fetching from Firestore if not available in sessionStorage
+        console.log('Fetching data from Firestore');
+        const userDoc = await getDoc(doc(db, "students", user.uid));
+        if (userDoc.exists()) {
+          userData = userDoc.data();
+        }
+      }
+      
+      if (userData) {
         familyNameInput.value = userData.personal?.familyName || '';
         givenNameInput.value = userData.personal?.givenName || '';
         middleInitialInput.value = userData.personal?.middleInitial || '';
@@ -314,19 +292,15 @@ document.addEventListener('DOMContentLoaded', function() {
         birthDateInput.value = userData.personal?.birthDate || '';
         sexSelect.value = userData.personal?.sex || 'Male';
         
-        // School Information (including student ID)
         schoolIdInput.value = userData.school?.id || '';
         collegeSelect.value = userData.school?.college || '';
         programSelect.value = userData.school?.program || '';
         yearLevelSelect.value = userData.school?.yearLevel || '';
-        
-        // User Information
+
         emailInput.value = userData.account?.email || user.email || '';
         
-        // Store current password for verification if needed
         passwordInput.dataset.currentPassword = userData.account?.password || '';
         
-        // Enable program selection based on college
         window.filterPrograms();
       }
     } catch (error) {
@@ -335,11 +309,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
-  // Form submission
   form.addEventListener('submit', async function(e) {
     e.preventDefault();
 
-    // Change button to loading state
     if (saveButton) {
       saveButton.disabled = true;
       saveButton.innerHTML = `
@@ -349,17 +321,14 @@ document.addEventListener('DOMContentLoaded', function() {
       saveButton.style.opacity = '0.8';
     }
 
-    // Validate all fields
     let isValid = true;
-    
-    // First check password match if password was changed
+
     if (passwordInput.value && confirmPasswordInput.value && passwordInput.value !== confirmPasswordInput.value) {
       showError(confirmPasswordInput, 'Passwords do not match. Please try again.');
       showError(passwordInput, 'Passwords do not match. Please try again.');
       isValid = false;
     }
 
-    // Validate password strength if password was changed
     if (passwordInput.value) {
       const { isValid: isPasswordValid, feedback } = checkPasswordStrength(passwordInput.value);
       if (!isPasswordValid) {
@@ -369,14 +338,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     if (!isValid) {
-      // Reset button state
       if (saveButton) {
         saveButton.disabled = false;
         saveButton.innerHTML = 'Save Changes';
         saveButton.style.opacity = '1';
       }
       
-      // Scroll to first error
       const firstError = form.querySelector('.error');
       if (firstError) {
         firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -388,7 +355,6 @@ document.addEventListener('DOMContentLoaded', function() {
       const user = auth.currentUser;
       if (!user) throw new Error("User not authenticated");
 
-      // Prepare updated data
       const updatedData = {
         personal: {
           familyName: familyNameInput.value.trim(),
@@ -399,28 +365,25 @@ document.addEventListener('DOMContentLoaded', function() {
           sex: sexSelect.value
         },
         school: {
-          id: schoolIdInput.value.trim(), // Ensure student ID is included
+          id: schoolIdInput.value.trim(),
           college: collegeSelect.value,
           program: programSelect.value,
           yearLevel: yearLevelSelect.value
         }
       };
 
-      // Check if password is being changed
       const isChangingPassword = passwordInput.value && 
-                                passwordInput.value !== passwordInput.dataset.currentPassword;
+          passwordInput.value !== passwordInput.dataset.currentPassword;
 
       if (isChangingPassword) {
-        // Show reauthentication modal
+
         authModal.style.display = 'flex';
-        
-        // Set up modal handlers
+
         const currentPasswordInput = document.getElementById('current-password');
         const authError = document.getElementById('auth-error');
         const confirmButton = document.getElementById('confirm-auth');
         const confirmText = document.getElementById('confirm-text');
         
-        // Clear previous errors
         authError.textContent = '';
         currentPasswordInput.classList.remove('error');
         
@@ -435,24 +398,21 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             try {
-              // Set button to loading state
+
               confirmButton.disabled = true;
               confirmText.innerHTML = `
                 <span class="loading-spinner"></span>
                 Confirming...
               `;
-              
-              // Reauthenticate user
+
               const credential = EmailAuthProvider.credential(
                 user.email, 
                 currentPassword
               );
               await reauthenticateWithCredential(user, credential);
-              
-              // Update password in Auth
+
               await updatePassword(user, passwordInput.value);
-              
-              // Update Firestore with new password
+
               updatedData.account = {
                 password: passwordInput.value,
                 passwordMetadata: {
@@ -460,17 +420,14 @@ document.addEventListener('DOMContentLoaded', function() {
                   strength: checkPasswordStrength(passwordInput.value).score
                 }
               };
-              
-              // Update all data in Firestore
+
               await updateDoc(doc(db, "students", user.uid), updatedData);
-              
-              // Show success state
+
               confirmText.innerHTML = `
                 <i class="fas fa-check"></i>
                 Success!
               `;
-              
-              // Wait briefly to show success
+
               await new Promise(resolve => setTimeout(resolve, 1500));
               
               authModal.style.display = 'none';
@@ -482,8 +439,7 @@ document.addEventListener('DOMContentLoaded', function() {
               document.getElementById('auth-error').textContent = 
                 "Incorrect password. Please try again.";
               currentPasswordInput.value = '';
-              
-              // Reset button state
+
               confirmButton.disabled = false;
               confirmText.textContent = 'Confirm';
               resolve();
@@ -501,14 +457,13 @@ document.addEventListener('DOMContentLoaded', function() {
           };
         });
       } else {
-        // No password change - just update other fields
+
         await updateDoc(doc(db, "students", user.uid), updatedData);
         window.location.href = "../StudentProfile/StudentProfile.html?success=true";
       }
     } catch (error) {
       console.error("Update error:", error);
-      
-      // Reset button state
+
       if (saveButton) {
         saveButton.disabled = false;
         saveButton.innerHTML = 'Save Changes';

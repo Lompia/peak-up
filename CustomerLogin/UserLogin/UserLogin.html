@@ -12,7 +12,7 @@
   <title>Customer Login</title>
 </head>
 <body>
-  <a href="../../LandingPage.html" class="exit-button">&times;</a>
+  <a href="javascript:void(0)" class="exit-button" id="exitButton">&times;</a>
 
   <div class="login-container">
     <!-- Left side with image and logo -->
@@ -35,11 +35,12 @@
       <div class="form-container">
         <h1 class="login-title">Customer Login</h1>              
         
-        <form class="login-form" id="loginForm">
+        <form class="login-form" id="loginForm" data-redirect="../../LandingPage-loggedin.html">
           <div class="form-group">
             <label for="email" class="form-label">Email</label>
             <input type="email" id="email" class="form-input" placeholder="Enter your email">
             <div class="input-underline"></div>
+            <div id="email-error" class="error-message"></div>
           </div>
           
           <div class="form-group">

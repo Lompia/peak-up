@@ -11,20 +11,33 @@
   <div class="faculty-profile">
     <header class="header">
       <div class="header-left">
-        <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+        <a href="../../LandingPage-loggedin.html">
+          <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+        </a>
       </div>
       <div class="header-right">
-        <a href="../../LandingPage.html" class="home-button">Home</a>
+        <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
         <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="sign-out-button">Sign Out</a>
       </div>
     </header>
 
+    <div id="loading-indicator" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading profile data...</p>
+    </div>
+
+    <div id="error-container" class="error-message"></div>
+    
     <section class="profile-container">
       <div class="info-section">
         <div class="profile-info">
-          <a href="../StudentEdit/StudentEdit.html" class="edit-icon">
+          <a href="../StudentEdit/StudentEdit.html" class="edit-icon" id="edit-profile-link">
             <i class="fas fa-edit"></i>
           </a>
+          <div id="edit-loading" class="edit-loading-indicator" style="display: none;">
+            <div class="spinner-small"></div>
+            <span>Loading data...</span>
+          </div>
           <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" />
           <div class="profile-details">
             <h1 id="profile-name" class="profile-name">Loading...</h1>
@@ -107,6 +120,22 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="StudentProfile.js"></script>
