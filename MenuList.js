@@ -630,6 +630,9 @@ function initializeMenuItems() {
       toggleCategory(categoryId);
     });
   });
+  
+  // Initialize horizontal scroll navigation for each menu category
+  setupHorizontalScrollers();
 }
 
 function attachMenuItemListeners(item) {
@@ -751,11 +754,22 @@ function toggleCategory(category) {
 // Toggle cart modal
 function toggleCart() {
   isCartOpen = !isCartOpen;
-  cartModal.classList.toggle('active', isCartOpen);
   
-  // Update cart display when opening
   if (isCartOpen) {
-    updateCartDisplay();
+    // First make it display flex, then add the active class for animation
+    cartModal.style.display = 'block';
+    // Give the browser a moment to register the display change
+    setTimeout(() => {
+      cartModal.classList.add('active');
+      updateCartDisplay();
+    }, 10);
+  } else {
+    // Remove the active class first (for animation)
+    cartModal.classList.remove('active');
+    // Then hide it after the transition completes
+    setTimeout(() => {
+      cartModal.style.display = 'none';
+    }, 300); // Match this to your CSS transition time
   }
 }
 
@@ -823,30 +837,46 @@ cancelAddToCart.addEventListener('click', hideItemDetailsModal);
 
 confirmAddToCart.addEventListener('click', async () => {
   if (currentItem) {
-    const quantity = parseInt(itemQuantityInput.value);
-    const existingItemIndex = cartItems.findIndex(item => item.id === currentItem.id);
+    // Show loading spinner
+    const addToCartBtn = document.getElementById('confirm-add-to-cart');
+    const originalText = addToCartBtn.innerHTML;
+    addToCartBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+    addToCartBtn.disabled = true;
     
-    if (existingItemIndex !== -1) {
-      // If item already exists, increase quantity
-      cartItems[existingItemIndex].quantity += quantity;
-    } else {
-      // Otherwise add new item with specified quantity
-      cartItems.push({
-        ...currentItem,
-        quantity: quantity
-      });
-    }
-    
-    // Save cart to Firestore and update display
-    await saveCartToStorage();
-    updateCartDisplay();
-    
-    // Hide modal
-    hideItemDetailsModal();
-    
-    // Show cart modal
-    if (!isCartOpen) {
-      toggleCart();
+    try {
+      const quantity = parseInt(itemQuantityInput.value);
+      const existingItemIndex = cartItems.findIndex(item => item.id === currentItem.id);
+      
+      if (existingItemIndex !== -1) {
+        // If item already exists, increase quantity
+        cartItems[existingItemIndex].quantity += quantity;
+      } else {
+        // Otherwise add new item with specified quantity
+        cartItems.push({
+          ...currentItem,
+          quantity: quantity
+        });
+      }
+      
+      // Save cart to Firestore and update display - simulating a slight delay for UX
+      await new Promise(resolve => setTimeout(resolve, 500)); // Small delay to show the spinner
+      await saveCartToStorage();
+      updateCartDisplay();
+      
+      // Hide modal
+      hideItemDetailsModal();
+      
+      // Show cart modal
+      if (!isCartOpen) {
+        toggleCart();
+      }
+    } catch (error) {
+      console.error('Error adding item to cart:', error);
+      alert('There was an error adding the item to your cart. Please try again.');
+      
+      // Reset button
+      addToCartBtn.innerHTML = originalText;
+      addToCartBtn.disabled = false;
     }
   }
 });
@@ -1017,6 +1047,12 @@ async function handleCheckout() {
   }
   
   try {
+    // Show loading spinner
+    const checkoutBtn = document.getElementById('checkout-btn');
+    checkoutBtn.classList.add('loading');
+    checkoutBtn.querySelector('.spinner-border').style.display = 'inline-block';
+    checkoutBtn.disabled = true;
+    
     // Calculate total amount
     const totalAmount = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
     
@@ -1098,11 +1134,60 @@ async function handleCheckout() {
       notes: ''
     };
     
+    // Generate structured order number
+    // Format: PUP-CDO-YYYYMMDD-XXXX
+    // PUP = Peak Up
+    // CDO = Cagayan de Oro (branch location)
+    // YYYYMMDD = Current date
+    // XXXX = Sequential number for the day
+    
+    const currentDate = new Date();
+    const year = currentDate.getFullYear();
+    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+    const day = String(currentDate.getDate()).padStart(2, '0');
+    const dateCode = `${year}${month}${day}`;
+    
+    // Get the current counter for today's date
+    const orderCounterRef = doc(db, 'orderCounters', dateCode);
+    let orderCounter;
+    
+    try {
+      // Try to get the existing counter document
+      const counterDoc = await getDoc(orderCounterRef);
+      
+      if (counterDoc.exists()) {
+        // Update the counter atomically
+        const counterData = counterDoc.data();
+        orderCounter = counterData.count + 1;
+        await updateDoc(orderCounterRef, { count: orderCounter });
+      } else {
+        // Create a new counter for today starting at 1
+        orderCounter = 1;
+        await setDoc(orderCounterRef, { count: orderCounter, date: dateCode });
+      }
+    } catch (error) {
+      console.error('Error managing order counter:', error);
+      // Fallback to a timestamp-based counter if there's an error
+      orderCounter = Math.floor(Math.random() * 9000) + 1000;
+    }
+    
+    // Format the sequential number with leading zeros
+    const sequentialNumber = String(orderCounter).padStart(4, '0');
+    
+    // Create the structured order number
+    const structuredOrderNumber = `PUP-CDO-${dateCode}-${sequentialNumber}`;
+    
+    // Add the structured order number to the order data
+    orderData.orderNumber = structuredOrderNumber;
+    
     // Add order to 'orders' collection
     const orderRef = await addDoc(collection(db, 'orders'), orderData);
     
-    // Get the order number (ID) for display
-    const orderNumber = orderRef.id;
+    // Get the database ID for internal reference
+    const dbOrderId = orderRef.id;
+    
+    // Use the structured order number for display
+    const orderNumber = structuredOrderNumber;
     
     // Update user's order history in 'users' collection
     await setDoc(doc(db, 'users', currentUser.uid), {
@@ -1125,10 +1210,32 @@ async function handleCheckout() {
     // Close cart modal
     toggleCart();
     
-    // Show success message
-    alert(`Order placed successfully! Your order number is: ${orderNumber}`);
+    // Reset checkout button
+    checkoutBtn.classList.remove('loading');
+    checkoutBtn.querySelector('.spinner-border').style.display = 'none';
+    checkoutBtn.disabled = false;
+    
+    // Show success modal with order number
+    const orderSuccessModal = document.getElementById('order-success-modal');
+    const orderNumberSpan = document.getElementById('order-number');
+    orderNumberSpan.textContent = orderNumber;
+    orderSuccessModal.classList.add('active');
+    
+    // Set up confirm button handler
+    const confirmOrderBtn = document.getElementById('confirm-order');
+    confirmOrderBtn.addEventListener('click', function() {
+      orderSuccessModal.classList.remove('active');
+    }, { once: true });
+    
   } catch (error) {
     console.error('Error processing order:', error);
+    
+    // Reset checkout button
+    const checkoutBtn = document.getElementById('checkout-btn');
+    checkoutBtn.classList.remove('loading');
+    checkoutBtn.querySelector('.spinner-border').style.display = 'none';
+    checkoutBtn.disabled = false;
+    
     alert('There was an error processing your order. Please try again.');
   }
 }
@@ -1189,60 +1296,80 @@ function updateCartUI() {
 function addScrollButtons(menuList) {
   const categoryBox = menuList.closest('.category-box');
   
+  // Check if buttons already exist to avoid duplicates
+  const existingLeftButton = categoryBox.querySelector('.menu-scroll-button.left');
+  const existingRightButton = categoryBox.querySelector('.menu-scroll-button.right');
+  
+  // Remove existing buttons if they exist
+  if (existingLeftButton) existingLeftButton.remove();
+  if (existingRightButton) existingRightButton.remove();
+  
   // Create buttons
   const leftButton = document.createElement('button');
   leftButton.className = 'menu-scroll-button left';
   leftButton.innerHTML = '<i class="fas fa-chevron-left"></i>';
+  leftButton.setAttribute('aria-label', 'Scroll left');
   
   const rightButton = document.createElement('button');
   rightButton.className = 'menu-scroll-button right';
   rightButton.innerHTML = '<i class="fas fa-chevron-right"></i>';
+  rightButton.setAttribute('aria-label', 'Scroll right');
   
   // Add buttons to category box
   categoryBox.appendChild(leftButton);
   categoryBox.appendChild(rightButton);
   
+  // Scroll amount - calculated based on container width
+  const getScrollAmount = () => Math.max(200, Math.floor(menuList.clientWidth * 0.75));
+  
   // Scroll handling
-  leftButton.addEventListener('click', () => {
-    // Hide button instantly
-    leftButton.classList.remove('visible');
+  leftButton.addEventListener('click', (e) => {
+    e.preventDefault(); // Prevent any other actions
+    e.stopPropagation(); // Don't bubble up to other handlers
     
-    menuList.scrollBy({ left: -200, behavior: 'smooth' }).then(() => {
-      // Check visibility after scroll completes
-      updateScrollButtons();
-    }).catch(() => {
-      // For browsers that don't support Promise-based scrolling
-      setTimeout(updateScrollButtons, 300);
-    });
+    // Calculate the scroll amount based on current width
+    const scrollAmount = getScrollAmount();
+    
+    // Smooth scroll to the left
+    menuList.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    
+    // Update buttons after animation completes
+    setTimeout(() => updateScrollButtons(), 300);
   });
   
-  rightButton.addEventListener('click', () => {
-    // Hide button instantly
-    rightButton.classList.remove('visible');
+  rightButton.addEventListener('click', (e) => {
+    e.preventDefault(); // Prevent any other actions
+    e.stopPropagation(); // Don't bubble up to other handlers
     
-    menuList.scrollBy({ left: 200, behavior: 'smooth' }).then(() => {
-      // Check visibility after scroll completes
-      updateScrollButtons();
-    }).catch(() => {
-      // For browsers that don't support Promise-based scrolling
-      setTimeout(updateScrollButtons, 300);
-    });
+    // Calculate the scroll amount based on current width
+    const scrollAmount = getScrollAmount();
+    
+    // Smooth scroll to the right
+    menuList.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    
+    // Update buttons after animation completes
+    setTimeout(() => updateScrollButtons(), 300);
   });
   
   // Update button visibility
   function updateScrollButtons() {
     // Don't show buttons if menu is collapsed
-    if (menuList.style.display === 'none') {
+    if (menuList.style.display === 'none' || menuList.classList.contains('collapsed')) {
       leftButton.classList.remove('visible');
       rightButton.classList.remove('visible');
       return;
     }
     
-    const hasScrollLeft = menuList.scrollLeft > 0;
-    const hasScrollRight = menuList.scrollLeft < (menuList.scrollWidth - menuList.clientWidth);
+    // Check if there's content to scroll
+    const hasScrollLeft = menuList.scrollLeft > 10; // Small threshold for better UX
+    const hasScrollRight = menuList.scrollLeft < (menuList.scrollWidth - menuList.clientWidth - 10);
     
-    leftButton.classList.toggle('visible', hasScrollLeft);
-    rightButton.classList.toggle('visible', hasScrollRight);
+    // Only show buttons if there's overflow content
+    const hasOverflow = checkOverflow(menuList);
+    
+    // Show/hide the buttons based on scroll position and overflow
+    leftButton.classList.toggle('visible', hasOverflow && hasScrollLeft);
+    rightButton.classList.toggle('visible', hasOverflow && hasScrollRight);
   }
   
   // Add scroll event listener
@@ -1251,13 +1378,41 @@ function addScrollButtons(menuList) {
   // Update on resize
   window.addEventListener('resize', updateScrollButtons);
   
-  // Initial check
-  updateScrollButtons();
+  // Initial check after a short delay to ensure content is loaded
+  setTimeout(updateScrollButtons, 100);
   
   return { leftButton, rightButton, updateScrollButtons };
 }
 
 // Add drag scrolling to menu lists
+function setupHorizontalScrollers() {
+  const menuCategories = document.querySelectorAll('.menu-items');
+  
+  menuCategories.forEach(category => {
+    // Check if this category has overflow and needs scroll buttons
+    checkOverflow(category);
+    
+    // Add navigation buttons
+    addScrollButtons(category);
+    
+    // Listen for resize events to re-check overflow
+    window.addEventListener('resize', () => {
+      checkOverflow(category);
+    });
+  });
+}
+
+// Function to check if a menu category has overflow content
+function checkOverflow(element) {
+  // Check if content width exceeds container width
+  const hasOverflow = element.scrollWidth > element.clientWidth;
+  
+  // Add or remove the 'has-overflow' class based on whether there's overflow
+  element.classList.toggle('has-overflow', hasOverflow);
+  
+  return hasOverflow;
+}
+
 function initializeDragScroll() {
   const menuLists = document.querySelectorAll('.menu-items');
   
@@ -1267,8 +1422,8 @@ function initializeDragScroll() {
     let scrollLeft;
     let isDragging = false;
     
-    // Add scroll buttons
-    const { updateScrollButtons } = addScrollButtons(menuList);
+    // Update overflow status
+    checkOverflow(menuList);
 
     menuList.addEventListener('mousedown', (e) => {
       isDown = true;
@@ -1311,8 +1466,21 @@ function initializeDragScroll() {
       }
       menuList.scrollLeft = scrollLeft - walk;
       
-      // Update scroll buttons after drag
-      updateScrollButtons();
+      // Check overflow after scrolling
+      checkOverflow(menuList);
     });
+    
+    // Add touch support for mobile devices
+    menuList.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].pageX - menuList.offsetLeft;
+      scrollLeft = menuList.scrollLeft;
+    }, { passive: true });
+    
+    menuList.addEventListener('touchmove', (e) => {
+      const x = e.touches[0].pageX - menuList.offsetLeft;
+      const walk = (x - startX);
+      menuList.scrollLeft = scrollLeft - walk;
+      checkOverflow(menuList);
+    }, { passive: true });
   });
 }

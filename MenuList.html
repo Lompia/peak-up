@@ -291,7 +291,10 @@
           <span>Total:</span>
           <span id="cart-total-price" class="total-price">₱0.00</span>
         </div>
-        <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
+        <button id="checkout-btn" class="checkout-btn">
+          <span>Proceed to Checkout</span>
+          <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div>
+        </button>
       </div>
     </div>
   </div>
@@ -308,6 +311,24 @@
       <div class="modal-footer">
         <button id="cancel-signout" class="cancel-button">Cancel</button>
         <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Success Modal -->
+  <div id="order-success-modal" class="modal">
+    <div class="modal-content success-content">
+      <div class="modal-header">
+        <h3>Order Successful</h3>
+      </div>
+      <div class="modal-body">
+        <div class="success-icon">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <p id="order-success-message">Order placed successfully! Your order number is: <span id="order-number"></span>. Thank you for ordering! Please wait for the notification for pick up.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirm-order" class="confirm-button">Confirm</button>
       </div>
     </div>
   </div>
