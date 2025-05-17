@@ -1,104 +1,225 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener('DOMContentLoaded', () => {
   // Mobile menu toggle
   const createMobileMenu = () => {
-    if (window.innerWidth <= 767 && !document.querySelector(".mobile-menu-button")) {
-      const navContainer = document.querySelector(".nav-container")
-      const mainNav = document.querySelector(".main-nav")
+    if (window.innerWidth <= 767 && !document.querySelector('.mobile-menu-button')) {
+      const navContainer = document.querySelector('.nav-container');
+      const mainNav = document.querySelector('.main-nav');
+      const authButtons = document.querySelector('.auth-buttons');
 
       // Create mobile menu button
-      const mobileMenuButton = document.createElement("button")
-      mobileMenuButton.className = "mobile-menu-button"
+      const mobileMenuButton = document.createElement('button');
+      mobileMenuButton.className = 'mobile-menu-button';
+      mobileMenuButton.setAttribute('aria-label', 'Toggle menu');
       mobileMenuButton.innerHTML = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-        `
+        <span class="menu-icon"></span>
+        <span class="menu-icon"></span>
+        <span class="menu-icon"></span>
+      `;
 
-      // Insert before the auth buttons
-      navContainer.insertBefore(mobileMenuButton, document.querySelector(".auth-buttons"))
+      // Create mobile menu container
+      const mobileMenu = document.createElement('div');
+      mobileMenu.className = 'mobile-menu';
+      
+      // Clone navigation and auth buttons for mobile
+      const mobileNav = mainNav.cloneNode(true);
+      const mobileAuth = authButtons.cloneNode(true);
+      
+      // Add to mobile menu
+      mobileMenu.appendChild(mobileNav);
+      mobileMenu.appendChild(mobileAuth);
+      
+      // Insert mobile elements
+      navContainer.appendChild(mobileMenuButton);
+      document.body.appendChild(mobileMenu);
 
-      // Add click event
-      mobileMenuButton.addEventListener("click", () => {
-        if (mainNav.style.display === "flex") {
-          mainNav.style.display = "none"
-        } else {
-          mainNav.style.display = "flex"
-          mainNav.style.flexDirection = "column"
-          mainNav.style.position = "absolute"
-          mainNav.style.top = "64px"
-          mainNav.style.left = "0"
-          mainNav.style.right = "0"
-          mainNav.style.backgroundColor = "white"
-          mainNav.style.padding = "16px"
-          mainNav.style.boxShadow = "0 4px 6px rgba(0, 0, 0, 0.1)"
+      // Toggle mobile menu
+      mobileMenuButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        mobileMenuButton.classList.toggle('active');
+        mobileMenu.classList.toggle('active');
+        document.body.classList.toggle('menu-open');
+      });
+
+      // Close menu when clicking outside
+      document.addEventListener('click', (e) => {
+        if (!mobileMenu.contains(e.target) && !mobileMenuButton.contains(e.target)) {
+          mobileMenuButton.classList.remove('active');
+          mobileMenu.classList.remove('active');
+          document.body.classList.remove('menu-open');
         }
-      })
+      });
     }
-  }
+  };
+
 
   // Call on load and resize
-  createMobileMenu()
-  window.addEventListener("resize", createMobileMenu)
+  createMobileMenu();
+  window.addEventListener('resize', createMobileMenu);
 
-  // Smooth scrolling for anchor links
-  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-    anchor.addEventListener("click", function (e) {
-      e.preventDefault()
-
-      const targetId = this.getAttribute("href")
-      if (targetId === "#") return
-
-      const targetElement = document.querySelector(targetId)
+  // Smooth scrolling for anchor links with offset for fixed header
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      const targetId = this.getAttribute('href');
+      if (targetId === '#') return;
+      
+      const targetElement = document.querySelector(targetId);
       if (targetElement) {
-        targetElement.scrollIntoView({
-          behavior: "smooth",
-        })
+        const headerHeight = document.querySelector('.header').offsetHeight;
+        const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - headerHeight - 20;
+        
+        window.scrollTo({
+          top: targetPosition,
+          behavior: 'smooth'
+        });
+
+        // Close mobile menu if open
+        const mobileMenu = document.querySelector('.mobile-menu');
+        const mobileButton = document.querySelector('.mobile-menu-button');
+        if (mobileMenu && mobileMenu.classList.contains('active')) {
+          mobileMenu.classList.remove('active');
+          mobileButton.classList.remove('active');
+          document.body.classList.remove('menu-open');
+        }
       }
-    })
-  })
+    });
+  });
 
   // Add click event to signup button
-  const signupButton = document.querySelector(".signup-button")
+  const signupButton = document.querySelector('.signup-button');
   if (signupButton) {
-    signupButton.addEventListener("click", () => {
-      window.location.href = "CustomerLogin/AreYou/AreYou.html"
-    })
+    signupButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.location.href = 'CustomerLogin/AreYou/AreYou.html';
+    });
+  }
+
+  // Add animation on scroll for features and steps
+  const animateOnScroll = () => {
+    const elements = document.querySelectorAll('.feature-card, .step');
+    
+    elements.forEach(element => {
+      const elementPosition = element.getBoundingClientRect().top;
+      const screenPosition = window.innerHeight / 1.3;
+      
+      if (elementPosition < screenPosition) {
+        element.style.opacity = '1';
+        element.style.transform = 'translateY(0)';
+      }
+    });
+  };
+
+  // Set initial state for animation
+  document.querySelectorAll('.feature-card, .step').forEach(element => {
+    element.style.opacity = '0';
+    element.style.transform = 'translateY(20px)';
+    element.style.transition = 'opacity 0.6s ease-out, transform 0.6s ease-out';
+  });
+
+  // Run animation on load and scroll
+  window.addEventListener('load', () => {
+    animateOnScroll();
+    
+    // Add loaded class to body for animations
+    setTimeout(() => {
+      document.body.classList.add('loaded');
+    }, 100);
+  });
+  
+  window.addEventListener('scroll', animateOnScroll);
+
+  // Add hover effect to food items
+  const foodItems = document.querySelectorAll('.food-item');
+  foodItems.forEach(item => {
+    item.addEventListener('mouseenter', () => {
+      item.style.transform = 'translateY(-10px)';
+      item.style.boxShadow = '0 10px 25px rgba(0, 0, 0, 0.15)';
+    });
+    
+    item.addEventListener('mouseleave', () => {
+      item.style.transform = 'translateY(0)';
+      item.style.boxShadow = '0 5px 15px rgba(0, 0, 0, 0.1)';
+    });
+  });
+
+  // Add animation to main food image
+  const mainFoodImage = document.querySelector('.main-food-img');
+  if (mainFoodImage) {
+    setInterval(() => {
+      mainFoodImage.style.animation = 'none';
+      void mainFoodImage.offsetWidth; // Trigger reflow
+      mainFoodImage.style.animation = 'float 4s ease-in-out infinite';
+    }, 4000);
+  }
+
+  // Add scroll-based header effect
+  const header = document.querySelector('.header');
+  let lastScroll = 0;
+  
+  window.addEventListener('scroll', () => {
+    const currentScroll = window.pageYOffset;
+    
+    if (currentScroll <= 0) {
+      header.classList.remove('scroll-up');
+      return;
+    }
+    
+    if (currentScroll > lastScroll && !header.classList.contains('scroll-down')) {
+      // Scroll down
+      header.classList.remove('scroll-up');
+      header.classList.add('scroll-down');
+    } else if (currentScroll < lastScroll && header.classList.contains('scroll-down')) {
+      // Scroll up
+      header.classList.remove('scroll-down');
+      header.classList.add('scroll-up');
+    }
+    
+    lastScroll = currentScroll;
+  });
+
+  // Initialize AOS (Animate On Scroll)
+  if (typeof AOS !== 'undefined') {
+    AOS.init({
+      duration: 800,
+      easing: 'ease-in-out',
+      once: true,
+      mirror: false
+    });
   }
 
   // Transform login button into dropdown
-  const loginButton = document.querySelector(".login-button")
+  const loginButton = document.querySelector('.login-button');
   if (loginButton) {
     // Clone the login button to preserve its exact styling and dimensions
-    const clonedButton = loginButton.cloneNode(true)
+    const clonedButton = loginButton.cloneNode(true);
 
     // Create dropdown container
-    const dropdownContainer = document.createElement("div")
-    dropdownContainer.className = "login-dropdown-container"
-    dropdownContainer.style.display = "inline-block"
+    const dropdownContainer = document.createElement('div');
+    dropdownContainer.className = 'login-dropdown-container';
+    dropdownContainer.style.display = 'inline-block';
 
     // Create dropdown content
-    const dropdownContent = document.createElement("div")
-    dropdownContent.className = "login-dropdown-content"
-    dropdownContent.style.boxSizing = "border-box"
+    const dropdownContent = document.createElement('div');
+    dropdownContent.className = 'login-dropdown-content';
+    dropdownContent.style.boxSizing = 'border-box';
 
     // Create dropdown options with original text but smaller font
-    const customerOption = document.createElement("a")
-    customerOption.href = "javascript:void(0)"
-    customerOption.textContent = "Customer" // Keep original text
-    customerOption.style.textAlign = "center" // Center the text
-    customerOption.style.fontSize = "12px" // Smaller font size
-    customerOption.addEventListener("click", () => {
-      window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
-    })
+    const customerOption = document.createElement('a');
+    customerOption.href = 'javascript:void(0)';
+    customerOption.textContent = 'Customer';
+    customerOption.style.textAlign = 'center';
+    customerOption.style.fontSize = '12px';
+    customerOption.addEventListener('click', () => {
+      window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
+    });
 
-    const vendorOption = document.createElement("a")
-    vendorOption.href = "javascript:void(0)"
-    vendorOption.textContent = "Vendor" // Keep as is
-    vendorOption.style.textAlign = "center" // Center the text
-    vendorOption.style.fontSize = "12px" // Smaller font size
-    vendorOption.addEventListener("click", () => {
+    const vendorOption = document.createElement('a');
+    vendorOption.href = 'javascript:void(0)';
+    vendorOption.textContent = 'Vendor';
+    vendorOption.style.textAlign = 'center';
+    vendorOption.style.fontSize = '12px';
+    vendorOption.addEventListener('click', () => {
       window.location.href = "vendor/vendorlogin/vendorlogin.html"
     })
 
