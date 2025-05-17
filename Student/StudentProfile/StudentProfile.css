@@ -19,7 +19,7 @@ body {
 /* Header */
 .header {
   width: 100%;
-  background-color: #376C03;
+  background-color: #376c03;
   height: 64px;
   display: flex;
   justify-content: space-between;
@@ -47,7 +47,7 @@ body {
   height: 48px;
   object-fit: contain;
   border-radius: 50%;
-  background-color: #376C03;
+  background-color: #376c03;
 }
 
 .header-right {
@@ -242,7 +242,7 @@ body {
     margin: 0 15px;
     width: calc(100% - 30px);
   }
-  
+
   .profile-container {
     padding: 0;
   }
@@ -265,7 +265,7 @@ body {
   .info-value {
     font-size: 16px;
   }
-  
+
   .personal-info-container {
     padding: 0 15px 20px;
   }
@@ -486,7 +486,7 @@ body {
   display: inline-block;
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255,255,255,0.3);
+  border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
   border-top-color: #fff;
   animation: spin 1s ease-in-out infinite;
@@ -494,7 +494,9 @@ body {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 .loading-state {
   display: none;
@@ -585,7 +587,7 @@ body {
 .confirm-button {
   padding: 8px 16px;
   border: none;
-  background-color: #376C03;
+  background-color: #376c03;
   color: white;
   border-radius: 4px;
   cursor: pointer;
@@ -617,8 +619,29 @@ body {
   z-index: 10;
 }
 
+/* Add styles for the My Orders button */
+.my-orders-button {
+  position: absolute;
+  top: 10px;
+  right: 56px; /* Position to the left of the edit button */
+  color: #396c03;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+  background-color: rgba(255, 255, 255, 0.7);
+  padding: 8px 12px 8px 36px; /* Increased left padding to make room for the icon */
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  z-index: 10;
+}
+
 .my-orders-button i {
-  margin-right: 5px;
+  position: absolute;
+  left: 10px; /* Position icon to the left */
+  margin-right: 0; /* Remove right margin */
 }
 
 .my-orders-button:hover {
@@ -626,15 +649,15 @@ body {
   background-color: rgba(255, 255, 255, 0.9);
 }
 
-/* Adjust the edit icon position to ensure proper spacing */
-.edit-icon {
+/* Reposition the refresh button */
+.refresh-button {
   position: absolute;
   top: 10px;
-  right: 10px;
+  right: 190px; /* Increased from 148px to 190px to push it further left */
   color: #396c03;
-  font-size: 20px;
+  font-size: 16px;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease;
   background-color: rgba(255, 255, 255, 0.7);
   width: 36px;
   height: 36px;
@@ -646,15 +669,41 @@ body {
   z-index: 10;
 }
 
-/* Responsive adjustments for the My Orders button */
+.refresh-button:hover {
+  color: #2a5002;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.refresh-button i {
+  transition: transform 0.5s ease;
+}
+
+.refresh-button:active i {
+  transform: rotate(360deg);
+}
+
+/* Responsive adjustments */
 @media (max-width: 576px) {
   .my-orders-button {
     top: 5px;
     right: 47px;
     font-size: 12px;
-    padding: 6px 10px;
+    padding: 6px 10px 6px 30px;
   }
-  
+
+  .my-orders-button i {
+    left: 8px;
+    font-size: 12px;
+  }
+
+  .refresh-button {
+    top: 5px;
+    right: 160px; /* Increased from 130px to 160px for small screens */
+    font-size: 14px;
+    width: 32px;
+    height: 32px;
+  }
+
   .edit-icon {
     top: 5px;
     right: 5px;
@@ -664,11 +713,18 @@ body {
   }
 }
 
+@media (max-width: 768px) {
+  .refresh-button {
+    right: 170px; /* Adjusted for tablet screens */
+  }
+}
+
 @media (max-width: 375px) {
-  .my-orders-button {
+  .refresh-button {
     top: 5px;
-    right: 42px;
-    font-size: 11px;
-    padding: 5px 8px;
+    right: 150px; /* Increased from 120px to 150px for very small screens */
+    font-size: 12px;
+    width: 28px;
+    height: 28px;
   }
 }
