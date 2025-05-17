@@ -279,28 +279,29 @@ body {
   -ms-user-select: none;
   max-height: 250px;
   opacity: 1;
-  transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.4s ease-in,
-              padding 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.menu-items.collapsed {
-  max-height: 0;
+/* Visual indicator to show scrollable content */
+.menu-items::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 15px;
+  width: 30px;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.7));
+  pointer-events: none;
   opacity: 0;
-  padding: 0;
-  overflow: hidden;
+  transition: opacity 0.3s ease;
 }
 
-.menu-items:active {
-  cursor: grabbing;
+.menu-items.has-overflow::after {
+  opacity: 1;
 }
 
 .menu-items::-webkit-scrollbar {
   height: 8px;
-}
-
-.menu-items::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background-color: #f1f1f1;
   border-radius: 4px;
 }
 
@@ -509,21 +510,143 @@ body {
   color: #2a5002;
 }
 
-/* Cart Modal Styles */
-.cart-modal {
+/* Spinner for Checkout Button */
+.spinner-border {
+  display: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0.2em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spinner-border 0.75s linear infinite;
+  vertical-align: -0.125em;
+  margin-left: 10px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.checkout-btn.loading .spinner-border {
+  display: inline-block;
+}
+
+@keyframes spinner-border {
+  to { transform: rotate(360deg); }
+}
+
+/* Success Modal Styles */
+.modal {
+  display: none;
   position: fixed;
   top: 0;
-  right: -400px;
-  width: 400px;
-  height: 100vh;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 2000;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
   background-color: white;
-  box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
-  z-index: 1001;
-  transition: right 0.3s ease;
+  border-radius: 8px;
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.2);
+  width: 90%;
+  max-width: 450px;
+  overflow: hidden;
+  animation: modalFadeIn 0.3s ease;
+}
+
+#order-success-modal .modal-content {
+  max-width: 500px;
+}
+
+.success-content {
+  text-align: center;
+}
+
+.success-icon {
+  font-size: 48px;
+  color: #7e9b57;
+  margin-bottom: 20px;
+}
+
+#order-success-message {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #555;
+  margin-bottom: 20px;
+  padding: 0 20px;
+}
+
+#order-number {
+  font-weight: bold;
+  color: #333;
+  display: inline-block;
+}
+
+.confirm-button {
+  background-color: #7e9b57;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.confirm-button:hover {
+  background-color: #6a843d;
+}
+
+.modal-header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #eee;
+  position: relative;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.modal-footer {
+  padding: 15px 20px;
+  border-top: 1px solid #eee;
+  display: flex;
+  justify-content: center;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Cart Modal Styles */
+.cart-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 400px;
+  max-width: 100%;
+  background-color: white;
+  box-shadow: -2px 0 5px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  transform: translateX(100%);
+  overflow-y: auto;
+  transition: transform 0.3s ease;
 }
 
 .cart-modal.active {
-  right: 0;
+  transform: translateX(0);
 }
 
 .cart-modal-content {
@@ -658,6 +781,11 @@ body {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
 }
 
 .checkout-btn:hover:not(:disabled) {
@@ -796,7 +924,7 @@ body.drawer-open {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background-color: rgba(108, 117, 125, 0.6);
+  background-color: #7e9b57;
   border: none;
   color: white;
   font-size: 18px;
@@ -806,8 +934,8 @@ body.drawer-open {
   justify-content: center;
   opacity: 0;
   transition: all 0.3s ease;
-  z-index: 2;
-  backdrop-filter: blur(2px);
+  z-index: 5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .menu-scroll-button:hover {
@@ -964,7 +1092,9 @@ body.drawer-open {
   font-size: 18px;
   border: 1px solid #ced4da;
   border-radius: 4px;
+  -webkit-appearance: textfield;
   -moz-appearance: textfield;
+  appearance: textfield;
   background-color: #fff;
   pointer-events: none;
   user-select: none;
@@ -973,6 +1103,8 @@ body.drawer-open {
 .quantity-controls input[type="number"]::-webkit-inner-spin-button,
 .quantity-controls input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
   margin: 0;
 }
 
