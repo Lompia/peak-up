@@ -935,7 +935,7 @@ body {
 @media (max-width: 500px) {
   .modal-content {
     width: 95vw;
-    padding: 1rem 0.5rem;
+    padding: 1.5rem 1rem;
   }
   .modal-buttons {
     flex-direction: column;
@@ -945,6 +945,10 @@ body {
   .modal-button {
     width: 100%;
     max-width: 200px;
+  }
+  .close-button {
+    top: 0.5rem;
+    right: 0.5rem;
   }
 }
 
@@ -975,15 +979,24 @@ body {
 
 .close-button {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 0;
+    right: 0;
     font-size: 24px;
     cursor: pointer;
     color: #666;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top-right-radius: 10px;
+    transition: all 0.2s ease;
+    background-color: transparent;
 }
 
 .close-button:hover {
     color: #333;
+    background-color: rgba(0, 0, 0, 0.05);
 }
 
 .modal h2 {
