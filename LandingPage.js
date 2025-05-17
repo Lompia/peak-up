@@ -144,8 +144,11 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="modal-content">
           <span class="close-button">&times;</span>
           <h2>Sign Up Now</h2>
-          <p>Create an account to start ordering from our campus cafeteria!</p>
-          <a href="customerlogin/areyou/areyou.html" class="modal-button">Sign Up</a>
+          <p>Login or Create an account to start ordering from our campus cafeteria!</p>
+          <div class="modal-buttons">
+              <a href="CustomerLogin/UserLogin/UserLogin.html" class="modal-button">Login</a>
+              <a href="customerlogin/areyou/areyou.html" class="modal-button">Sign Up</a>
+          </div>
       </div>
   `;
   document.body.appendChild(modal);
