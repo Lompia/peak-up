@@ -35,6 +35,30 @@
   object-fit: cover;
 }
 
+/* Loading Spinner */
+.profile-spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: spin 1s ease-in-out infinite;
+  margin-left: 8px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.profile-button.loading .profile-spinner {
+  display: inline-block;
+}
+
+.profile-button.loading span {
+  margin-right: 4px;
+}
+
 /* Profile Dropdown Styles */
 .profile-dropdown-container {
   position: relative;

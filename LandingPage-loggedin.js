@@ -8,7 +8,11 @@ import {
 import { 
   getFirestore,
   doc,
-  getDoc
+  getDoc,
+  collection,
+  query,
+  where,
+  getDocs
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 // Firebase configuration
@@ -26,32 +30,176 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+// Function to get user data based on account type
+async function getUserData(user, collectionName) {
+  try {
+    const userRef = doc(db, collectionName, user.uid);
+    const userSnap = await getDoc(userRef);
+    
+    if (userSnap.exists()) {
+      return { 
+        data: userSnap.data(),
+        type: collectionName
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error(`Error fetching ${collectionName} data:`, error);
+    return null;
+  }
+}
+
+// Function to get vendor data by email (since vendors are stored differently)
+async function getVendorDataByEmail(email) {
+  try {
+    const vendorsRef = collection(db, 'vendors');
+    const q = query(vendorsRef, where('account.email', '==', email));
+    const querySnapshot = await getDocs(q);
+    
+    if (!querySnapshot.empty) {
+      const vendorData = { 
+        id: querySnapshot.docs[0].id, 
+        ...querySnapshot.docs[0].data(),
+        // Add any additional vendor-specific data processing here
+        displayName: querySnapshot.docs[0].data().store?.name || 'Vendor',
+        photoURL: querySnapshot.docs[0].data().store?.logo || 'finalassets/user-profile.png'
+      };
+      
+      return {
+        data: vendorData,
+        type: 'vendors',
+        displayName: vendorData.store?.name || 'Vendor',
+        photoURL: vendorData.store?.logo || 'finalassets/user-profile.png'
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching vendor data:', error);
+    return null;
+  }
+}
+
+// Function to handle profile button click based on user type
+function setupProfileButton(userType) {
+  const profileButton = document.querySelector('.profile-button');
+  if (!profileButton) return;
+  
+  // Remove any existing click handlers to prevent duplicates
+  const newButton = profileButton.cloneNode(true);
+  profileButton.parentNode.replaceChild(newButton, profileButton);
+  
+  newButton.onclick = (e) => {
+    e.preventDefault();
+    if (userType === 'vendors') {
+      window.location.href = 'Vendor/VendorProfile/VendorProfile.html';
+    } else if (userType === 'students') {
+      window.location.href = 'Student/StudentProfile/StudentProfile.html';
+    } else if (userType === 'faculty') {
+      window.location.href = 'Faculty/FacultyProfile/FacultyProfile.html';
+    }
+  };
+  
+  return newButton;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  // Check authentication state and fetch student data
+  // Check authentication state and fetch user data
   onAuthStateChanged(auth, async (user) => {
     if (user) {
+      const profileButton = document.querySelector(".profile-button");
+      const profileButtonText = document.querySelector(".profile-button span");
+      
       try {
-        // Get student data from Firestore
-        const studentRef = doc(db, "students", user.uid);
-        const studentSnap = await getDoc(studentRef);
-
-        if (studentSnap.exists()) {
-          const studentData = studentSnap.data();
-          
-          // Update profile button with student name
-          const profileButtonText = document.querySelector(".profile-button span");
-          if (profileButtonText && studentData.personal) {
-            const fullName = `${studentData.personal.givenName} ${studentData.personal.familyName}`;
-            profileButtonText.textContent = fullName;
+        // Show loading spinner
+        if (profileButton) {
+          profileButton.classList.add('loading');
+        }
+        
+        // Try to get user data from different collections
+        let userData = null;
+        let userType = '';
+        
+        // Check in students collection
+        userData = await getUserData(user, 'students');
+        
+        // If not found in students, check faculty
+        if (!userData) {
+          userData = await getUserData(user, 'faculty');
+        }
+        
+        // If still not found, check vendors by email
+        if (!userData) {
+          userData = await getVendorDataByEmail(user.email);
+        }
+        
+        if (userData) {
+          // Update profile button with user's name
+          if (profileButtonText) {
+            let displayName = 'Profile';
+            
+            if (userData.type === 'vendors') {
+              // For vendors, use store name if available
+              displayName = userData.data.store?.name || 'Vendor';
+            } else if (userData.data.personal) {
+              // For students/faculty, use personal name
+              displayName = `${userData.data.personal.givenName || ''} ${userData.data.personal.familyName || ''}`.trim();
+            }
+            
+            profileButtonText.textContent = displayName || 'Profile';
           }
-
-          // Store student data in sessionStorage for other pages
-          sessionStorage.setItem('studentData', JSON.stringify(studentData));
+          
+          // Store user data in sessionStorage for other pages
+          const userDataToStore = {
+            ...userData.data,
+            userType: userData.type,
+            uid: user.uid,
+            displayName: userData.type === 'vendors' ? 
+              (userData.data.store?.name || 'Vendor') :
+              `${userData.data.personal?.givenName || ''} ${userData.data.personal?.familyName || ''}`.trim()
+          };
+          
+          sessionStorage.setItem('userData', JSON.stringify(userDataToStore));
+          
+          // Set up profile button click handler based on user type
+          const profileButton = document.querySelector('.profile-button');
+          if (profileButton) {
+            profileButton.onclick = (e) => {
+              e.preventDefault();
+              if (userData.type === 'vendors') {
+                window.location.href = 'Vendor/VendorProfile/VendorProfile.html';
+              } else if (userData.type === 'students') {
+                window.location.href = 'Student/StudentProfile/StudentProfile.html';
+              } else if (userData.type === 'faculty') {
+                window.location.href = 'Faculty/FacultyProfile/FacultyProfile.html';
+              }
+            };
+          }
+          
+          // Update profile picture if available
+          const profileIcon = document.querySelector('.profile-icon');
+          if (profileIcon) {
+            if (userData.type === 'vendors' && userData.data.store?.logo) {
+              profileIcon.src = userData.data.store.logo;
+            } else if (userData.data.photoURL) {
+              profileIcon.src = userData.data.photoURL;
+            }
+          }
         } else {
-          console.log("No student data found!");
+          console.log("No user data found in any collection!");
+          if (profileButtonText) {
+            profileButtonText.textContent = 'Profile';
+          }
         }
       } catch (error) {
-        console.error("Error fetching student data:", error);
+        console.error("Error fetching user data:", error);
+        if (profileButtonText) {
+          profileButtonText.textContent = 'Profile';
+        }
+      } finally {
+        // Hide loading spinner regardless of success or failure
+        if (profileButton) {
+          profileButton.classList.remove('loading');
+        }
       }
     } else {
       // If not authenticated, redirect to login page
