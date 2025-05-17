@@ -11,7 +11,7 @@ const db = getFirestore(app);
 const storage = getStorage(app);
 
 // DOM Elements
-const menuToggle = document.getElementById('menu-toggle');
+const menuToggle = document.querySelector('.menu-toggle'); // or '#menuToggle' if using id
 const sidebar = document.querySelector('.sidebar');
 const mainContent = document.querySelector('.main-content');
 const userName = document.getElementById('user-name');
