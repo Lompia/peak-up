@@ -1,0 +1,221 @@
+/* Enhanced Empty Orders Page Styles */
+body {
+    background-color: #f8f8f0;
+    font-family: Inter, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+  
+  .orders-container {
+    max-width: 1200px;
+    margin: 84px auto 40px;
+    padding: 0 20px;
+  }
+  
+  .orders-card {
+    background-color: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    padding: 24px 30px;
+    margin-bottom: 24px;
+  }
+  
+  .orders-title {
+    font-size: 28px;
+    font-weight: 700;
+    color: #333;
+    margin: 0;
+    padding: 0;
+    position: relative;
+  }
+  
+  .orders-title::after {
+    content: "";
+    display: block;
+    width: 60px;
+    height: 3px;
+    background-color: #396c03;
+    margin-top: 12px;
+    border-radius: 2px;
+  }
+  
+  .empty-state-container {
+    background-color: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    padding: 40px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+  }
+  
+  .empty-state-illustration {
+    width: 120px;
+    height: 120px;
+    background-color: #f0f7e9;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .empty-state-illustration::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 40%;
+    background-color: rgba(57, 108, 3, 0.1);
+    border-radius: 50% 50% 0 0;
+  }
+  
+  .empty-state-icon {
+    font-size: 48px;
+    color: #396c03;
+    position: relative;
+    z-index: 2;
+  }
+  
+  .empty-state-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: #333;
+    margin: 0 0 12px 0;
+  }
+  
+  .empty-state-message {
+    font-size: 16px;
+    color: #666;
+    margin: 0 0 32px 0;
+    max-width: 400px;
+    line-height: 1.6;
+  }
+  
+  .browse-menu-button {
+    background-color: #396c03;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 14px 32px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .browse-menu-button:hover {
+    background-color: #2a5002;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(57, 108, 3, 0.2);
+  }
+  
+  .browse-menu-button:active {
+    transform: translateY(0);
+  }
+  
+  .back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #666;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 500;
+    margin-top: 24px;
+    padding: 8px 0;
+    transition: all 0.2s ease;
+  }
+  
+  .back-button:hover {
+    color: #396c03;
+  }
+  
+  .back-button svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s ease;
+  }
+  
+  .back-button:hover svg {
+    transform: translateX(-4px);
+  }
+  
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .orders-container {
+      margin-top: 100px;
+      padding: 0 16px;
+    }
+  
+    .empty-state-container {
+      padding: 30px 20px;
+      min-height: 260px;
+    }
+  
+    .empty-state-illustration {
+      width: 100px;
+      height: 100px;
+    }
+  
+    .empty-state-icon {
+      font-size: 40px;
+    }
+  
+    .empty-state-title {
+      font-size: 20px;
+    }
+  
+    .browse-menu-button {
+      padding: 12px 24px;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .orders-card {
+      padding: 20px;
+    }
+  
+    .orders-title {
+      font-size: 24px;
+    }
+  
+    .empty-state-container {
+      padding: 24px 16px;
+    }
+  
+    .empty-state-illustration {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 20px;
+    }
+  
+    .empty-state-icon {
+      font-size: 32px;
+    }
+  
+    .empty-state-title {
+      font-size: 18px;
+    }
+  
+    .empty-state-message {
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+  
+    .browse-menu-button {
+      padding: 10px 20px;
+      font-size: 14px;
+    }
+  }
+  

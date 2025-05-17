@@ -15,13 +15,29 @@ const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
 const db = getFirestore(app)
 
+const profileName = document.getElementById("profile-name")
+const familyName = document.getElementById("family-name")
+const givenName = document.getElementById("given-name")
+const middleInitial = document.getElementById("middle-initial")
+const age = document.getElementById("age")
+const birthDate = document.getElementById("birth-date")
+const sex = document.getElementById("sex")
+const studentId = document.getElementById("student-id")
+const yearLevel = document.getElementById("year-level")
+const course = document.getElementById("course")
+const department = document.getElementById("department")
+const email = document.getElementById("email")
+const passwordField = document.getElementById("password-field")
+const togglePasswordButton = document.getElementById("toggle-password")
+const toggleIcon = document.getElementById("toggle-icon")
+const profilePicture = document.getElementById("profile-picture")
+const signOutButton = document.getElementById("sign-out-button")
 const loadingIndicator = document.getElementById("loading-indicator")
 const errorContainer = document.getElementById("error-container")
 const contentState = document.querySelector(".content-state")
-const signOutButton = document.getElementById("sign-out-button")
 
 // Cache configuration
-const CACHE_KEY = "profileData" // Changed from studentProfileData to be more generic
+const CACHE_KEY = "studentProfileData"
 const CACHE_EXPIRATION = 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
 
 // User type constants
@@ -31,10 +47,7 @@ const USER_TYPES = {
   VENDOR: "vendor",
 }
 
-function showLoadingState(isLoading) {
-  if (loadingIndicator) loadingIndicator.style.display = isLoading ? "block" : "none"
-  if (contentState) contentState.style.display = isLoading ? "none" : "block"
-}
+const isPasswordVisible = false
 
 function formatDate(dateString) {
   if (!dateString) return "Not specified"
@@ -66,40 +79,48 @@ function calculateAge(birthDate) {
   }
 }
 
-// Save data to localStorage with timestamp
-function saveToCache(userId, data, userType) {
-  const cacheData = {
-    timestamp: Date.now(),
-    userData: data,
-    userType: userType, // Store user type with the cache
-  }
-  localStorage.setItem(`${CACHE_KEY}_${userId}`, JSON.stringify(cacheData))
+function capitalizeFirstLetter(str) {
+  return str ? str.charAt(0).toUpperCase() + str.slice(1) : ""
 }
 
-// Get data from localStorage if it exists and is not expired
-function getFromCache(userId) {
-  const cachedData = localStorage.getItem(`${CACHE_KEY}_${userId}`)
-  if (!cachedData) return null
+// Update the setupPasswordToggle function
+function setupPasswordToggle() {
+  const passwordField = document.getElementById("password-field")
+  const toggleBtn = document.getElementById("toggle-password")
+  const toggleIcon = document.getElementById("toggle-icon")
 
-  try {
-    const parsedData = JSON.parse(cachedData)
-    const now = Date.now()
-
-    // Check if cache is expired
-    if (now - parsedData.timestamp > CACHE_EXPIRATION) {
-      localStorage.removeItem(`${CACHE_KEY}_${userId}`)
-      return null
-    }
-
-    return parsedData
-  } catch (error) {
-    console.error("Error parsing cached data:", error)
-    localStorage.removeItem(`${CACHE_KEY}_${userId}`)
-    return null
+  if (!passwordField || !toggleBtn || !toggleIcon) {
+    console.warn("Password toggle elements not found")
+    return
   }
+
+  toggleBtn.addEventListener("click", () => {
+    const isVisible = passwordField.textContent !== "********"
+    passwordField.textContent = isVisible ? "********" : passwordField.dataset.actualPassword || "Not specified"
+    toggleIcon.classList.toggle("fa-eye-slash", !isVisible)
+    toggleIcon.classList.toggle("fa-eye", isVisible)
+  })
 }
 
-// Add a refresh button to manually update profile data
+// Add the My Orders button functionality
+function addMyOrdersButton() {
+  const profileContainer = document.querySelector(".profile-info")
+  if (!profileContainer) return
+
+  // Check if My Orders button already exists
+  if (document.getElementById("my-orders-link")) return
+
+  const myOrdersButton = document.createElement("a")
+  myOrdersButton.id = "my-orders-link"
+  myOrdersButton.className = "my-orders-button"
+  myOrdersButton.href = "../StudentOrder/StudentOrder.html"
+  myOrdersButton.innerHTML = '<i class="fas fa-shopping-cart"></i><span class="button-text">My Orders</span>'
+  myOrdersButton.title = "View my orders"
+
+  profileContainer.appendChild(myOrdersButton)
+}
+
+// Add refresh button
 function addRefreshButton() {
   const profileContainer = document.querySelector(".profile-info")
   if (!profileContainer) return
@@ -133,6 +154,39 @@ function addRefreshButton() {
   }
 }
 
+// Save data to localStorage with timestamp
+function saveToCache(userId, data) {
+  const cacheData = {
+    timestamp: Date.now(),
+    userData: data,
+  }
+  localStorage.setItem(`${CACHE_KEY}_${userId}`, JSON.stringify(cacheData))
+  console.log("Student profile data saved to persistent cache")
+}
+
+// Get data from localStorage if it exists and is not expired
+function getFromCache(userId) {
+  const cachedData = localStorage.getItem(`${CACHE_KEY}_${userId}`)
+  if (!cachedData) return null
+
+  try {
+    const parsedData = JSON.parse(cachedData)
+    const now = Date.now()
+
+    // Check if cache is expired
+    if (now - parsedData.timestamp > CACHE_EXPIRATION) {
+      localStorage.removeItem(`${CACHE_KEY}_${userId}`)
+      return null
+    }
+
+    return parsedData.userData
+  } catch (error) {
+    console.error("Error parsing cached data:", error)
+    localStorage.removeItem(`${CACHE_KEY}_${userId}`)
+    return null
+  }
+}
+
 // Determine user type by checking collections
 async function determineUserType(uid) {
   try {
@@ -145,22 +199,22 @@ async function determineUserType(uid) {
       return storedUserType
     }
 
-    // Check faculty collection first (changed order to prioritize faculty)
-    const facultyRef = doc(db, "faculty", uid)
-    const facultySnap = await getDoc(facultyRef)
-    console.log("Faculty check result:", facultySnap.exists())
-    if (facultySnap.exists()) {
-      sessionStorage.setItem("userType", USER_TYPES.FACULTY)
-      return USER_TYPES.FACULTY
-    }
-
-    // Check student collection
+    // Check student collection first
     const studentRef = doc(db, "students", uid)
     const studentSnap = await getDoc(studentRef)
     console.log("Student check result:", studentSnap.exists())
     if (studentSnap.exists()) {
       sessionStorage.setItem("userType", USER_TYPES.STUDENT)
       return USER_TYPES.STUDENT
+    }
+
+    // Check faculty collection
+    const facultyRef = doc(db, "faculty", uid)
+    const facultySnap = await getDoc(facultyRef)
+    console.log("Faculty check result:", facultySnap.exists())
+    if (facultySnap.exists()) {
+      sessionStorage.setItem("userType", USER_TYPES.FACULTY)
+      return USER_TYPES.FACULTY
     }
 
     // Check vendor collection
@@ -212,26 +266,6 @@ async function redirectToCorrectProfile(user) {
   }
 }
 
-// Fetch user data based on user type
-async function fetchUserData(uid, userType) {
-  try {
-    console.log(`Fetching ${userType} data for UID:`, uid)
-
-    // Handle collection name correctly (faculty doesn't need 's' at the end)
-    const collectionName = userType === USER_TYPES.FACULTY ? "faculty" : `${userType}s`
-    const userRef = doc(db, collectionName, uid)
-    const userSnap = await getDoc(userRef)
-
-    if (userSnap.exists()) {
-      return userSnap.data()
-    }
-    return null
-  } catch (error) {
-    console.error(`Error fetching ${userType} data:`, error)
-    return null
-  }
-}
-
 async function loadUserData(user, forceRefresh = false) {
   try {
     console.log("Loading user data for:", user.uid)
@@ -243,19 +277,15 @@ async function loadUserData(user, forceRefresh = false) {
       return // Don't continue loading data if we're redirecting
     }
 
-    // Determine user type
-    const userType = await determineUserType(user.uid)
-    if (!userType) {
-      showErrorMessage("Could not determine user type. Please contact support.")
-      return
-    }
+    // Handle either normal loading or content-only loading
+    const isContentLoading = document.getElementById("loading-text").style.display === "block"
 
-    // Check cache first if not forcing refresh
-    if (!forceRefresh) {
+    if (!isContentLoading && !forceRefresh) {
+      // Check cache first if not forcing refresh
       const cachedData = getFromCache(user.uid)
       if (cachedData) {
         console.log("Using cached profile data - persistent for 7 days")
-        updateAllProfileFields(user, cachedData.userData, cachedData.userType)
+        updateProfileFields(user, cachedData)
         checkForSuccessMessage()
         addRefreshButton()
         return
@@ -263,196 +293,108 @@ async function loadUserData(user, forceRefresh = false) {
     }
 
     // If no cache or forcing refresh, fetch from Firestore
-    showLoadingState(true)
-    const userData = await fetchUserData(user.uid, userType)
+    if (!isContentLoading) {
+      showLoadingState(true)
+    }
 
-    if (userData) {
-      console.log(`Fetched ${userType} data:`, userData)
+    const docRef = doc(db, "students", user.uid)
+    const docSnap = await getDoc(docRef)
+
+    if (docSnap.exists()) {
+      const userData = docSnap.data()
+      console.log("Fetched student data:", userData)
 
       // Update UI with fetched data
-      updateAllProfileFields(user, userData, userType)
+      updateProfileFields(user, userData)
 
       // Save to cache for future visits
-      saveToCache(user.uid, userData, userType)
-      console.log("Profile data saved to persistent cache")
+      saveToCache(user.uid, userData)
 
       checkForSuccessMessage()
       addRefreshButton()
     } else {
-      showErrorMessage("Profile data not found. Please contact support.")
+      showErrorMessage("User data not found. Please try again.")
     }
   } catch (error) {
     console.error("Error loading user data:", error)
-    showErrorMessage("Failed to load profile. Please try again later.")
+    showErrorMessage("Failed to load user data. Please refresh the page.")
   } finally {
     showLoadingState(false)
+    showContentLoadingState(false)
   }
 }
 
-function updateAllProfileFields(user, userData, userType) {
-  // Handle different user types differently
-  if (userType === USER_TYPES.STUDENT) {
-    updateStudentProfileFields(user, userData)
-  } else if (userType === USER_TYPES.FACULTY) {
-    // If we're on the student profile page but showing faculty data temporarily
-    // (this shouldn't happen with proper redirects, but just in case)
-    updateFacultyProfileFields(user, userData)
-  } else if (userType === USER_TYPES.VENDOR) {
-    // Similar handling for vendor data if needed
-    updateVendorProfileFields(user, userData)
+function updateProfileFields(user, userData) {
+  // Ensure we have a personal object
+  const personal = userData.personal || {}
+  const account = userData.account || {}
+  const school = userData.school || {}
+
+  // Update profile name and picture
+  if (profileName) {
+    profileName.textContent = `${personal.givenName || ""} ${personal.familyName || ""}`.trim() || "No name provided"
   }
-}
 
-function updateStudentProfileFields(user, userData) {
-  updateField(
-    "profile-name",
-    `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Student",
-  )
+  if (familyName) familyName.textContent = personal.familyName || "Not specified"
+  if (givenName) givenName.textContent = personal.givenName || "Not specified"
+  if (middleInitial) middleInitial.textContent = personal.middleInitial || "None"
 
-  updateField("given-name", userData.personal?.givenName || "Not specified")
-  updateField("middle-initial", userData.personal?.middleInitial || "None")
-  updateField("family-name", userData.personal?.familyName || "Not specified")
+  // Calculate age if not provided but birth date is available
+  if (age) {
+    if (personal.age) {
+      age.textContent = personal.age
+    } else if (personal.birthDate) {
+      age.textContent = calculateAge(personal.birthDate)
+    } else {
+      age.textContent = "Not specified"
+    }
+  }
 
-  const birthDate = userData.personal?.birthDate
-  updateField("birth-date", formatDate(birthDate))
-  updateField("age", calculateAge(birthDate))
+  if (birthDate) birthDate.textContent = formatDate(personal.birthDate)
+  if (sex) sex.textContent = capitalizeFirstLetter(personal.sex) || "Not specified"
 
-  updateField("sex", userData.personal?.gender || userData.personal?.sex || "Not specified")
-  updateField("contact-number", userData.personal?.contactNumber || "Not specified")
-  updateField("address", userData.personal?.address || "Not specified")
+  if (studentId) studentId.textContent = school.id || "Not specified"
+  if (yearLevel) yearLevel.textContent = school.yearLevel || "Not specified"
+  if (course) course.textContent = school.course || "Not specified"
+  if (department) department.textContent = school.department || "Not specified"
 
-  updateField("school-id", userData.school?.id || "Not specified")
-  updateField("college", userData.school?.college || userData.school?.department || "Not specified")
-  updateField("program", userData.school?.program || "Not specified")
-  updateField("year-level", userData.school?.yearLevel || "Not specified")
-  updateField("section", userData.school?.section || "Not specified")
+  if (email) email.textContent = account.email || user.email || "Not specified"
 
-  updateField("email", userData.account?.email || user.email || "Not specified")
-
-  const passwordField = document.getElementById("password-field")
   if (passwordField) {
     passwordField.textContent = "********"
-    passwordField.dataset.actualPassword = userData.account?.password || ""
+    passwordField.dataset.actualPassword = account.password || ""
+  }
+
+  if (profilePicture && personal.profilePicture) {
+    profilePicture.src = personal.profilePicture
   }
 }
 
-function updateFacultyProfileFields(user, userData) {
-  // This is a simplified version since we should redirect faculty users
-  // But just in case they see this page briefly
-  updateField(
-    "profile-name",
-    `${userData.personal?.givenName || userData.givenName || ""} ${userData.personal?.familyName || userData.familyName || ""}`.trim() ||
-      "Faculty",
-  )
-
-  updateField("given-name", userData.personal?.givenName || userData.givenName || "Not specified")
-  updateField("middle-initial", userData.personal?.middleInitial || "None")
-  updateField("family-name", userData.personal?.familyName || userData.familyName || "Not specified")
-
-  const birthDate = userData.personal?.birthDate || userData.birthDate
-  updateField("birth-date", formatDate(birthDate))
-  updateField("age", calculateAge(birthDate))
-
-  updateField(
-    "sex",
-    userData.personal?.gender || userData.gender || userData.personal?.sex || userData.sex || "Not specified",
-  )
-  updateField("contact-number", userData.personal?.contactNumber || userData.contactNumber || "Not specified")
-  updateField("address", userData.personal?.address || userData.address || "Not specified")
-
-  // Faculty specific fields - map to student fields as best as possible
-  updateField("school-id", userData.employeeId || userData.id || "Not specified")
-  updateField("college", userData.department || "Not specified")
-  updateField("program", userData.position || userData.title || "Not specified")
-  updateField("year-level", "N/A") // Not applicable for faculty
-  updateField("section", "N/A") // Not applicable for faculty
-
-  updateField("email", userData.account?.email || userData.email || user.email || "Not specified")
-
-  const passwordField = document.getElementById("password-field")
-  if (passwordField) {
-    passwordField.textContent = "********"
-    passwordField.dataset.actualPassword = userData.account?.password || userData.password || ""
-  }
+function showLoadingState(isLoading) {
+  if (loadingIndicator) loadingIndicator.style.display = isLoading ? "block" : "none"
+  if (contentState) contentState.style.display = isLoading ? "none" : "block"
 }
 
-function updateVendorProfileFields(user, userData) {
-  // Simplified vendor profile handling
-  updateField("profile-name", userData.name || userData.businessName || "Vendor")
-
-  // Map vendor fields to student profile fields as best as possible
-  updateField("given-name", userData.ownerFirstName || userData.contactPerson || "Not specified")
-  updateField("middle-initial", "N/A")
-  updateField("family-name", userData.ownerLastName || "Not specified")
-
-  updateField("birth-date", "N/A")
-  updateField("age", "N/A")
-
-  updateField("sex", "N/A")
-  updateField("contact-number", userData.contactNumber || userData.phone || "Not specified")
-  updateField("address", userData.address || userData.location || "Not specified")
-
-  updateField("school-id", userData.vendorId || userData.id || "Not specified")
-  updateField("college", "N/A")
-  updateField("program", userData.businessType || "Not specified")
-  updateField("year-level", "N/A")
-  updateField("section", "N/A")
-
-  updateField("email", userData.email || user.email || "Not specified")
-
-  const passwordField = document.getElementById("password-field")
-  if (passwordField) {
-    passwordField.textContent = "********"
-    passwordField.dataset.actualPassword = userData.password || ""
-  }
+function showContentLoadingState(isLoading) {
+  const loadingText = document.getElementById("loading-text")
+  if (loadingText) loadingText.style.display = isLoading ? "block" : "none"
 }
 
-function updateField(elementId, value) {
-  const element = document.getElementById(elementId)
-  if (!element) {
-    console.warn(`Element not found: ${elementId}`)
-    return
-  }
-
-  if (element.tagName === "INPUT") {
-    element.value = value
+function showErrorMessage(message) {
+  if (errorContainer) {
+    errorContainer.textContent = message
+    errorContainer.style.display = "block"
   } else {
-    element.textContent = value
-  }
-}
-
-function setupPasswordToggle() {
-  const passwordField = document.getElementById("password-field")
-  const toggleBtn = document.getElementById("toggle-password-btn")
-  const toggleIcon = document.getElementById("toggle-icon")
-
-  if (!passwordField || !toggleBtn || !toggleIcon) {
-    console.warn("Password toggle elements not found")
-    return
-  }
-
-  toggleBtn.addEventListener("click", () => {
-    const isVisible = passwordField.textContent !== "********"
-    passwordField.textContent = isVisible ? "********" : passwordField.dataset.actualPassword || "Not specified"
-    toggleIcon.classList.toggle("fa-eye-slash", !isVisible)
-    toggleIcon.classList.toggle("fa-eye", isVisible)
-  })
-}
-
-function checkForSuccessMessage() {
-  const urlParams = new URLSearchParams(window.location.search)
-  if (urlParams.get("success") === "true") {
-    showTemporaryMessage("success", "Profile updated successfully!")
-    window.history.replaceState({}, document.title, window.location.pathname)
+    showTemporaryMessage("error", message)
   }
 }
 
 function showTemporaryMessage(type, text) {
   // Remove any existing messages first
-  const existingMessages = document.querySelectorAll(".success-message")
+  const existingMessages = document.querySelectorAll(".success-message, .error-message")
   existingMessages.forEach((msg) => msg.remove())
 
-  // Create the success message element
+  // Create the message element
   const messageDiv = document.createElement("div")
   messageDiv.className = `${type}-message`
   messageDiv.innerHTML = `
@@ -469,19 +411,33 @@ function showTemporaryMessage(type, text) {
   }, 5000)
 }
 
-function showErrorMessage(message) {
-  if (errorContainer) {
-    errorContainer.textContent = message
-    errorContainer.style.display = "block"
-  } else {
-    showTemporaryMessage("error", message)
+function checkForSuccessMessage() {
+  const urlParams = new URLSearchParams(window.location.search)
+  if (urlParams.get("success") === "true") {
+    showTemporaryMessage("success", "Profile updated successfully!")
+    window.history.replaceState({}, document.title, window.location.pathname)
   }
 }
 
 function setupSignOut() {
+  const signOutButton = document.getElementById("sign-out-button")
+  const signoutModal = document.getElementById("signout-modal")
+  const cancelSignoutBtn = document.getElementById("cancel-signout")
+  const confirmSignoutBtn = document.getElementById("confirm-signout")
+
   if (signOutButton) {
-    signOutButton.addEventListener("click", async (e) => {
+    signOutButton.addEventListener("click", (e) => {
       e.preventDefault()
+      signoutModal.style.display = "flex"
+    })
+
+    // Hide modal when cancel is clicked
+    cancelSignoutBtn.addEventListener("click", () => {
+      signoutModal.style.display = "none"
+    })
+
+    // Handle sign out when confirm is clicked
+    confirmSignoutBtn.addEventListener("click", async () => {
       try {
         // Clear cache when signing out
         const user = auth.currentUser
@@ -495,6 +451,13 @@ function setupSignOut() {
       } catch (error) {
         console.error("Sign out error:", error)
         showErrorMessage("Failed to sign out. Please try again.")
+      }
+    })
+
+    // Close modal when clicking outside
+    window.addEventListener("click", (e) => {
+      if (e.target === signoutModal) {
+        signoutModal.style.display = "none"
       }
     })
   }
@@ -530,36 +493,22 @@ function setupEditLink() {
 
 async function loadUserDataForEdit(uid, redirectUrl) {
   try {
-    // Determine user type
-    const userType = await determineUserType(uid)
-    if (!userType) {
-      console.error("Could not determine user type for edit")
-      // Redirect anyway after a delay
-      setTimeout(() => {
-        window.location.href = redirectUrl
-      }, 2000)
-      return
-    }
-
     // Try to get from cache first
-    const cachedData = getFromCache(uid)
-    let userData = cachedData ? cachedData.userData : null
+    let userData = getFromCache(uid)
 
     // If not in cache, fetch from Firestore
     if (!userData) {
-      userData = await fetchUserData(uid, userType)
+      const docRef = doc(db, "students", uid)
+      const docSnap = await getDoc(docRef)
+
+      if (docSnap.exists()) {
+        userData = docSnap.data()
+      }
     }
 
     // Store the user data in sessionStorage if available
     if (userData) {
-      // Store with the appropriate key based on user type
-      if (userType === USER_TYPES.STUDENT) {
-        sessionStorage.setItem("studentEditData", JSON.stringify(userData))
-      } else if (userType === USER_TYPES.FACULTY) {
-        sessionStorage.setItem("facultyEditData", JSON.stringify(userData))
-      } else if (userType === USER_TYPES.VENDOR) {
-        sessionStorage.setItem("vendorEditData", JSON.stringify(userData))
-      }
+      sessionStorage.setItem("studentEditData", JSON.stringify(userData))
     }
 
     // Wait a bit longer to show the loading animation (2 seconds)
@@ -575,67 +524,65 @@ async function loadUserDataForEdit(uid, redirectUrl) {
   }
 }
 
+// Fix the home button to navigate to the logged-in page
+function setupHomeButton() {
+  const homeButton = document.querySelector(".home-button")
+  if (homeButton) {
+    homeButton.href = "../../LandingPage-loggedin.html"
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  setupPasswordToggle()
+  if (togglePasswordButton) {
+    setupPasswordToggle()
+  }
+
   setupEditLink()
+  setupHomeButton()
+
+  // Check if we're coming from the edit page (canceling or after save)
+  const isLoadingFromEdit = sessionStorage.getItem("studentProfileLoading") === "true"
+
+  if (isLoadingFromEdit) {
+    // Clear the flag
+    sessionStorage.removeItem("studentProfileLoading")
+
+    // Show the loading text at the top
+    showContentLoadingState(true)
+
+    // Hide the main loading spinner
+    if (loadingIndicator) loadingIndicator.style.display = "none"
+
+    // Show the content area with loading states
+    if (contentState) contentState.style.display = "block"
+
+    // Set profile fields to loading state
+    if (profileName) profileName.textContent = "Loading..."
+    if (profilePicture && profilePicture.parentElement) {
+      const roleElement = profilePicture.nextElementSibling.querySelector(".profile-role")
+      if (roleElement) roleElement.textContent = "Student"
+    }
+
+    // Set all other fields to '-'
+    const infoValues = document.querySelectorAll(".info-value")
+    infoValues.forEach((value) => {
+      if (value.id !== "profile-name") {
+        value.textContent = "-"
+      }
+    })
+  }
+
+  // Add My Orders button if it doesn't exist in HTML
+  if (!document.getElementById("my-orders-link")) {
+    addMyOrdersButton()
+  }
 
   onAuthStateChanged(auth, (user) => {
     if (user) {
-      console.log("User authenticated:", user.uid)
       loadUserData(user)
       setupSignOut()
     } else {
-      console.log("No user authenticated, redirecting to login")
       window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
     }
   })
-
-  // Get modal elements
-  const signoutModal = document.getElementById("signout-modal")
-  const cancelSignoutBtn = document.getElementById("cancel-signout")
-  const confirmSignoutBtn = document.getElementById("confirm-signout")
-  const signoutBtn = document.querySelector(".sign-out-button")
-
-  // Show modal when sign out button is clicked
-  if (signoutBtn) {
-    signoutBtn.addEventListener("click", (e) => {
-      e.preventDefault()
-      signoutModal.style.display = "flex"
-    })
-  }
-
-  // Hide modal when cancel is clicked
-  if (cancelSignoutBtn) {
-    cancelSignoutBtn.addEventListener("click", () => {
-      signoutModal.style.display = "none"
-    })
-  }
-
-  // Handle sign out when confirm is clicked
-  if (confirmSignoutBtn) {
-    confirmSignoutBtn.addEventListener("click", async () => {
-      try {
-        // Clear cache when signing out
-        const user = auth.currentUser
-        if (user) {
-          localStorage.removeItem(`${CACHE_KEY}_${user.uid}`)
-          console.log("Profile cache cleared on sign out")
-        }
-
-        await signOut(auth)
-        window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
-      } catch (error) {
-        console.error("Error signing out:", error)
-      }
-    })
-  }
-
-  // Close modal when clicking outside
-  if (signoutModal) {
-    window.addEventListener("click", (e) => {
-      if (e.target === signoutModal) {
-        signoutModal.style.display = "none"
-      }
-    })
-  }
 })

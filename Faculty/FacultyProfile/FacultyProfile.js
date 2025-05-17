@@ -111,7 +111,7 @@ function addMyOrdersButton() {
   myOrdersButton.id = "my-orders-link"
   myOrdersButton.className = "my-orders-button"
   myOrdersButton.href = "../FacultyOrder/FacultyOrder.html"
-  myOrdersButton.innerHTML = '<i class="fas fa-shopping-cart"></i> My Orders'
+  myOrdersButton.innerHTML = '<i class="fas fa-shopping-cart"></i><span class="button-text">My Orders</span>'
   myOrdersButton.title = "View my orders"
 
   profileContainer.appendChild(myOrdersButton)
