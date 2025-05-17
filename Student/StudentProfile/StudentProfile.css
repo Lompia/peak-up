@@ -25,6 +25,21 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 12px 20px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+}
+
+.header-left a {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  transition: transform 0.2s ease;
+}
+
+.header-left a:hover {
+  transform: scale(1.05);
 }
 
 .logo {
@@ -66,7 +81,7 @@ body {
 .profile-container {
   width: 100%;
   max-width: 1200px;
-  margin-top: 20px;
+  margin-top: 84px;
   padding: 0 15px;
   display: flex;
   justify-content: center;
@@ -224,6 +239,12 @@ body {
 @media (max-width: 1200px) {
   .info-section {
     padding: 20px;
+    margin: 0 15px;
+    width: calc(100% - 30px);
+  }
+  
+  .profile-container {
+    padding: 0;
   }
 }
 
@@ -244,12 +265,18 @@ body {
   .info-value {
     font-size: 16px;
   }
+  
+  .personal-info-container {
+    padding: 0 15px 20px;
+  }
 }
 
 /* Small Tablet / Large Mobile */
 @media (max-width: 768px) {
   .header {
     padding: 12px 15px;
+    height: auto;
+    min-height: 64px;
   }
 
   .header-right {
@@ -263,10 +290,15 @@ body {
     font-size: 13px;
   }
 
+  .profile-container {
+    margin-top: 100px;
+  }
+
   .profile-info {
     flex-direction: column;
     align-items: center;
     text-align: center;
+    padding: 0 15px;
   }
 
   .profile-picture {
@@ -282,20 +314,30 @@ body {
   .info-column {
     min-width: 100%;
   }
+
+  .info-section {
+    margin-bottom: 15px;
+  }
 }
 
 /* Mobile */
 @media (max-width: 576px) {
   .header {
     flex-direction: column;
-    padding: 12px;
-    gap: 10px;
-    align-items: center;
+    padding: 10px;
+    gap: 8px;
+    height: auto;
+    min-height: 90px;
   }
 
   .header-right {
     width: 100%;
     justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .profile-container {
+    margin-top: 120px;
   }
 
   .profile-name {
@@ -329,10 +371,20 @@ body {
     width: 32px;
     height: 32px;
   }
+
+  .success-message {
+    width: 90%;
+    margin: 0 auto;
+    top: 100px;
+  }
 }
 
 /* Small Mobile */
 @media (max-width: 375px) {
+  .header {
+    min-height: 110px;
+  }
+
   .header-right {
     flex-direction: column;
     align-items: center;
@@ -346,6 +398,10 @@ body {
     text-align: center;
   }
 
+  .profile-container {
+    margin-top: 140px;
+  }
+
   .profile-picture {
     width: 90px;
     height: 110px;
@@ -357,6 +413,17 @@ body {
 
   .profile-role {
     font-size: 14px;
+  }
+
+  .info-boxes,
+  .personal-info-container {
+    padding: 0 10px 20px;
+  }
+
+  .success-message {
+    top: 120px;
+    font-size: 14px;
+    padding: 10px 16px;
   }
 }
 .success-message {
