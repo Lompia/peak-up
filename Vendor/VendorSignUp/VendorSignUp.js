@@ -1,4 +1,3 @@
-// Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
   authDomain: "login-3350f.firebaseapp.com",
@@ -8,12 +7,10 @@ const firebaseConfig = {
   appId: "1:39316395839:web:d685f27adbe81961d1658a"
 };
 
-// Initialize Firebase
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
-// Global function for password visibility toggle
 window.togglePasswordVisibility = function(inputId, toggleButton) {
   const input = document.getElementById(inputId);
   const icon = toggleButton.querySelector('i');
@@ -33,11 +30,9 @@ function showError(input, message) {
   if (!input) return;
   
   clearError(input);
-  
-  // Add error class to the input for red border and background
+
   input.classList.add('error');
-  
-  // Handle different types of error containers
+
   if (input.id === 'email') {
     const emailError = document.getElementById('email-error');
     if (emailError) {
@@ -69,7 +64,6 @@ function showError(input, message) {
       storeError.classList.add('show');
     }
   } else {
-    // For other inputs, append error message after the input
     const parent = input.parentElement;
     if (parent) {
       let errorContainer = parent.querySelector('.error-message');
@@ -86,10 +80,8 @@ function showError(input, message) {
 function clearError(input) {
   if (!input) return;
   
-  // Remove error class from input
   input.classList.remove('error');
   
-  // Clear container based on input ID
   clearError.clearContainer = (containerId) => {
     const container = document.getElementById(containerId);
     if (container) {
@@ -109,7 +101,6 @@ function clearError(input) {
   } else if (input.id === 'storeName') {
     clearError.clearContainer('store-error');
   } else {
-    // For other inputs, find and clear any error message in the parent
     const parent = input.parentElement;
     if (parent) {
       const errorContainer = parent.querySelector('.error-message');
@@ -126,9 +117,7 @@ function validateNameInput(input) {
   const value = input.value.trim();
   const isValid = /^[A-Za-z]+$/.test(value);
   
-  // Instead of showing error, just restrict input
   if (!isValid && value !== '') {
-    // Remove non-letter characters
     input.value = value.replace(/[^A-Za-z]/g, '');
   }
   
@@ -139,17 +128,15 @@ function validateMiddleInitial(input) {
   if (!input) return false;
   const value = input.value.trim();
   
-  // Restrict to just one letter
   if (value.length > 1) {
     input.value = value.charAt(0);
   }
   
-  // Remove non-letter characters
   if (value !== '' && !/^[A-Za-z]$/.test(value)) {
     input.value = value.replace(/[^A-Za-z]/g, '');
   }
   
-  return true; // Always return true as it's optional
+  return true; 
 }
 
 function calculateAge(birthdate) {
@@ -189,13 +176,12 @@ function validateBirthDateInput(input) {
   const age = calculateAge(input.value);
   if (age < 16 || age > 60) {
     showError(input, 'Invalid Birthdate. Please try again.');
-    document.getElementById('age').value = ''; // Clear age if invalid birthdate
+    document.getElementById('age').value = ''; 
     return false;
   }
   
-  // Set age value if valid birthdate
   document.getElementById('age').value = age;
-  clearError(input); // Ensure error is cleared when valid
+  clearError(input); 
   return true;
 }
 
@@ -219,7 +205,6 @@ function checkPasswordStrength(password) {
   const hasNumber = /[0-9]/.test(password);
   const hasSpecialChar = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password);
   
-  // Structure for rule checking
   const strength = {
     length: password.length >= minLength,
     upper: hasUppercase,
@@ -228,10 +213,8 @@ function checkPasswordStrength(password) {
     special: hasSpecialChar
   };
   
-  // Calculate score based on how many rules are followed (0-5)
   const rulesFollowed = Object.values(strength).filter(Boolean).length;
   
-  // Collect missing requirements for feedback
   const missingRequirements = [];
   if (!strength.length) missingRequirements.push("at least 8 characters");
   if (!strength.upper) missingRequirements.push("one uppercase letter");
@@ -251,12 +234,10 @@ function checkPasswordStrength(password) {
   };
 }
 
-// Check if store name already exists in the database
 async function checkStoreNameExists(storeName) {
   if (!storeName) return false;
   
   try {
-    // Firebase v8 syntax
     const querySnapshot = await db.collection('vendors')
       .where('store.name', '==', storeName.trim())
       .get();
@@ -268,7 +249,6 @@ async function checkStoreNameExists(storeName) {
   }
 }
 
-// Create a new document in the 'vendor' collection with auto-generated ID
 async function storeVendorData(user, password) {
   if (!user) return;
   
@@ -282,7 +262,6 @@ async function storeVendorData(user, password) {
   const storeDescriptionInput = document.getElementById('storeDescription');
   const emailInput = document.getElementById('email');
   
-  // Create vendor data object
   const vendorData = {
     personal: {
       familyName: familyNameInput?.value.trim() || '',
@@ -303,57 +282,49 @@ async function storeVendorData(user, password) {
       createdAt: new Date().toISOString(),
       status: 'pending',
       userType: 'vendor',
-      // Store password with a simple encoding - not plain text
-      // Note: In production, you would use a proper hashing function
-      passwordHash: btoa(password) // Base64 encoding (minimal protection)
+      passwordHash: btoa(password) 
     }
   };
   
-  // Store in Firestore - using Firebase v8 syntax
   await db.collection('vendors').doc(user.uid).set(vendorData);
   return vendorData;
 }
 
-// Track if user has agreed to terms and privacy policy
 let agreedToTerms = false;
 let agreedToPrivacy = false;
 
-// Functions for terms and privacy policy modals
 window.showTerms = function() {
   document.getElementById('terms-modal').classList.add('show');
-  document.body.style.overflow = 'hidden'; // Prevent scrolling behind modal
+  document.body.style.overflow = 'hidden'; 
 };
 
 window.closeTerms = function() {
   document.getElementById('terms-modal').classList.remove('show');
-  document.body.style.overflow = ''; // Restore scrolling
+  document.body.style.overflow = ''; 
 };
 
 window.showPrivacy = function() {
   document.getElementById('privacy-modal').classList.add('show');
-  document.body.style.overflow = 'hidden'; // Prevent scrolling behind modal
+  document.body.style.overflow = 'hidden'; 
 };
 
 window.closePrivacy = function() {
   document.getElementById('privacy-modal').classList.remove('show');
-  document.body.style.overflow = ''; // Restore scrolling
+  document.body.style.overflow = ''; 
 };
 
-// Function to handle agreeing to terms
 window.agreeToTerms = function() {
   agreedToTerms = true;
   closeTerms();
   updateCheckboxState();
 };
 
-// Function to handle agreeing to privacy policy
 window.agreeToPrivacy = function() {
   agreedToPrivacy = true;
   closePrivacy();
   updateCheckboxState();
 };
 
-// Function to update checkbox state based on agreements
 function updateCheckboxState() {
   const termsCheckbox = document.getElementById('termsCheckbox');
   if (agreedToTerms && agreedToPrivacy) {
@@ -363,7 +334,6 @@ function updateCheckboxState() {
   }
 }
 
-// Update form submission logic to use storeVendorData function
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('vendorSignupForm');
   const submitButton = form.querySelector('button[type="submit"]');
@@ -378,20 +348,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const storeNameInput = document.getElementById('storeName');
   const storeDescriptionInput = document.getElementById('storeDescription');
 
-  // Automatically calculate age when birthdate is selected
   birthDateInput?.addEventListener('change', () => {
     if (birthDateInput.value) {
       const age = calculateAge(birthDateInput.value);
       ageInput.value = age;
-      
-      // Validate birthdate
+
       validateBirthDateInput(birthDateInput);
     }
   });
 
-  // Input validation on input
-
-  // Real-time validation
   emailInput?.addEventListener('input', () => {
     clearError(emailInput);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -399,34 +364,28 @@ document.addEventListener('DOMContentLoaded', () => {
       showError(emailInput, 'Please enter a valid email address.');
     }
   });
-  
-  // Password field focus and blur handlers
+
   if (passwordInput) {
     const passwordRules = document.getElementById('password-rules');
     const strengthDisplay = document.getElementById('password-strength');
-    
-    // Hide password rules initially
+
     if (passwordRules) passwordRules.style.display = 'none';
     if (strengthDisplay) strengthDisplay.style.display = 'none';
     
     passwordInput.addEventListener('focus', function() {
       const passwordRules = document.getElementById('password-rules');
       
-      // Show password rules when password field is focused
       if (passwordRules) passwordRules.style.display = 'block';
       
-      // Trigger the input event to update password rules and strength
       this.dispatchEvent(new Event('input'));
     });
 
     passwordInput.addEventListener('blur', function() {
-      // Only hide password rules if password field is empty
       if (!this.value) {
         const passwordRules = document.getElementById('password-rules');
         if (passwordRules) passwordRules.style.display = 'none';
         showError(this, 'Password is required.');
       } else {
-        // Validate password
         const { isValid, feedback } = checkPasswordStrength(this.value);
         if (!isValid) {
           showError(this, feedback);
@@ -445,23 +404,18 @@ document.addEventListener('DOMContentLoaded', () => {
       console.log('Strength result:', result);
       console.log('Score:', score);
       
-      // Update strength indicator
       const strengthDisplay = document.getElementById('password-strength');
       if (strengthDisplay) {
-        // Clear previous content
         strengthDisplay.innerHTML = '';
         
         if (value) {
-          // Calculate strength based on score (0-5 criteria met)
-          // 0-1: Weak, 2-3: Medium, 4-5: Strong
           let strengthLevel;
-          if (score <= 1) strengthLevel = 0; // Weak
-          else if (score <= 3) strengthLevel = 1; // Medium
-          else strengthLevel = 2; // Strong
+          if (score <= 1) strengthLevel = 0; 
+          else if (score <= 3) strengthLevel = 1; 
+          else strengthLevel = 2; 
           
           console.log('Strength level calculation:', score, strengthLevel);
           
-          // Show strength text (Weak, Medium, Strong)
           const strengthText = ['Weak', 'Medium', 'Strong'][strengthLevel];
           const strengthColor = ['red', 'orange', 'green'][strengthLevel];
           
@@ -479,7 +433,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       
-      // Update password rules
       if (passwordRules) {
         document.getElementById('rule-length').style.color = length ? 'green' : 'red';
         document.getElementById('rule-uppercase').style.color = upper ? 'green' : 'red';
@@ -490,9 +443,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   
-  // Function removed - using the global checkPasswordStrength function defined above
-  
-  // Update password rules and strength on input
   passwordInput?.addEventListener('input', () => {
     clearError(passwordInput);
     const passwordStrength = checkPasswordStrength(passwordInput.value);
@@ -519,8 +469,6 @@ document.addEventListener('DOMContentLoaded', () => {
       strengthContainer.appendChild(strengthText);
       strengthContainer.style.display = 'block';
       
-      // Update password rules
-      // Update rule indicators based on password strength
       const rules = document.querySelectorAll('.password-rule');
       if (rules.length > 0) {
         document.getElementById('rule-length').style.color = passwordStrength.length ? 'green' : 'red';
@@ -552,18 +500,17 @@ document.addEventListener('DOMContentLoaded', () => {
       
       if (age < 16 || age > 60) {
         showError(birthDateInput, 'Invalid Birthdate. Please try again.');
-        ageInput.value = ''; // Clear age field if invalid birthdate
+        ageInput.value = ''; 
       } else {
-        ageInput.value = age; // Set age if valid birthdate
-        clearError(birthDateInput); // Explicitly clear error when valid
-        // Ensure the error message container is hidden and empty
+        ageInput.value = age;
+        clearError(birthDateInput); 
         if (birthdateError) {
           birthdateError.innerHTML = '';
           birthdateError.classList.remove('show');
         }
       }
     } else {
-      ageInput.value = ''; // Clear age field if no birthdate
+      ageInput.value = ''; 
     }
   });
 
@@ -579,14 +526,11 @@ document.addEventListener('DOMContentLoaded', () => {
     validateMiddleInitial(middleInitialInput);
   });
 
-  // Function to check if store name exists (placeholder)
   async function checkStoreNameExists(storeName) {
-    // This would normally query the database to check if the store name exists
-    // For now, return false as a placeholder
+    
     return false;
   }
   
-  // Add store name validation
   storeNameInput?.addEventListener('blur', async () => {
     clearError(storeNameInput);
     if (storeNameInput.value.trim() !== '') {
@@ -600,7 +544,6 @@ document.addEventListener('DOMContentLoaded', () => {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     
-    // Validate all inputs before submission
     let isValid = true;
     const inputs = [
       familyNameInput,
@@ -615,15 +558,13 @@ document.addEventListener('DOMContentLoaded', () => {
       storeDescriptionInput
     ];
 
-    // Check if store name already exists
     if (storeNameInput.value.trim() !== '') {
-      // Clear any previous errors
+
       clearError(storeNameInput);
       
       const storeExists = await checkStoreNameExists(storeNameInput.value);
       if (storeExists) {
         showError(storeNameInput, 'This store name is already registered. Please try a different name.');
-        // Create specific error display for store name
         const storeErrorContainer = document.getElementById('store-error');
         if (storeErrorContainer) {
           storeErrorContainer.innerHTML = '<i class="fas fa-exclamation-circle"></i> This store name is already registered. Please try a different name.';
@@ -683,7 +624,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!isValid) return;
     
-    // Check if user has viewed and agreed to both terms and privacy policy
     const termsCheckbox = document.getElementById('termsCheckbox');
     if (!agreedToTerms || !agreedToPrivacy) {
       showError(termsCheckbox, 'You must view and agree to both Terms and Privacy Policy');
@@ -695,7 +635,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     
-    // Disable submit button and show loading
     submitButton.disabled = true;
     const originalButtonText = submitButton.textContent;
     submitButton.innerHTML = `
@@ -704,26 +643,20 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
 
     try {
-      // Firebase v8 auth syntax
       const userCredential = await firebase.auth().createUserWithEmailAndPassword(emailInput.value, passwordInput.value);
       const user = userCredential.user;
       
-      // Store vendor data in Firestore (including password)
       await storeVendorData(user, passwordInput.value);
       
-      // Store user ID in session storage for document submission page
       sessionStorage.setItem('tempUserId', user.uid);
       
-      // Redirect to DocumentSubVendor
       window.location.href = '../DocumentSubVendor/DocumentSubVendor.html';
     } catch (error) {
       console.error(error);
       
-      // Re-enable button and restore original text
       submitButton.disabled = false;
       submitButton.innerHTML = originalButtonText;
       
-      // Handle specific errors
       if (error.code === 'auth/email-already-in-use') {
         showError(emailInput, 'Email is already registered.');
       } else if (error.code === 'auth/invalid-email') {

@@ -51,7 +51,7 @@ body {
 .overlay {
   position: absolute;
   inset: 0;
-  background-color: #7e9b57;
+  background-color: #376C03;
   opacity: 0.6;
   z-index: 1;
 }
@@ -188,9 +188,9 @@ input, select {
 #password-strength {
   font-size: 0.85rem;
   margin-top: 0.25rem;
-  height: 20px; /* Fixed height */
+  height: 20px; 
   width: 100%;
-  position: relative; /* Ensure it doesn't affect other elements */
+  position: relative;
   display: block;
 }
 
@@ -237,7 +237,7 @@ input, select {
 }
 
 .error-message.show {
-  display: flex; /* Only shown when there's an error */
+  display: flex;
   align-items: center;
   padding: 1px;
 }
@@ -252,7 +252,6 @@ input, select {
   margin-right: 5px;
 }
 
-/* Ensure consistent alignment for all form fields */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -261,7 +260,6 @@ input, select {
   margin-bottom: 15px;
 }
 
-/* User info row styling */
 .user-info-row {
   display: flex;
   flex-direction: column;
@@ -269,7 +267,7 @@ input, select {
 }
 
 .user-info-row > .form-group {
-  margin-bottom: 20px; /* Consistent spacing between form groups */
+  margin-bottom: 20px;
   position: relative;
 }
 
@@ -282,15 +280,13 @@ input, select {
 }
 
 .password-group {
-  margin-bottom: 30px; /* Extra space for validation messages */
+  margin-bottom: 30px;
 }
 
-/* Email field styling */
 #email {
-  width: 90%; /* Make email field slightly smaller */
+  width: 90%; 
 }
 
-/* Store info row styling */
 .store-info-row {
   display: flex;
   gap: 1rem;
@@ -302,7 +298,6 @@ input, select {
   min-width: 0;
 }
 
-/* User info row styling to match the first picture */
 .user-info-row {
   display: flex;
   flex-direction: column;
@@ -316,13 +311,11 @@ input, select {
   margin-bottom: 10px;
 }
 
-/* Ensure consistent size for all input fields */
 input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select {
   height: 42px;
   box-sizing: border-box;
 }
 
-/* User Info Row - Email and Passwords in one row */
 .user-info-row {
   display: flex;
   flex-direction: row;
@@ -336,7 +329,7 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   flex: 1;
   position: relative;
   margin-bottom: 20px;
-  width: calc(33.33% - 10px); /* Fixed width with gap adjustment */
+  width: calc(33.33% - 10px); 
   box-sizing: border-box;
 }
 
@@ -344,7 +337,6 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   width: 100%;
 }
 
-/* Input field styling to match the first picture */
 input[type="email"], input[type="password"], input[type="text"], input[type="date"], select {
   width: 100%;
   height: 40px;
@@ -352,27 +344,25 @@ input[type="email"], input[type="password"], input[type="text"], input[type="dat
   border: 1px solid #ccc;
   border-radius: 4px;
   font-size: 1rem;
-  box-sizing: border-box; /* Ensures padding doesn't affect width */
+  box-sizing: border-box; 
 }
 
-/* Error state for input fields */
 input.error, select.error {
   border: 2px solid red !important;
   background-color: #fff0f0 !important;
 }
 
-/* Error message styling */
 .error-message {
   color: red;
   font-size: 0.85rem;
-  display: none; /* Hidden initially */
+  display: none; 
   margin-top: 4px;
-  height: 20px; /* Fixed height */
+  height: 20px; 
   position: relative;
 }
 
 .error-message.show {
-  display: flex; /* Only shown when there's an error */
+  display: flex;
   align-items: center;
   padding: 1px;
 }
@@ -381,18 +371,15 @@ input.error, select.error {
   margin-right: 5px;
 }
 
-/* User info inputs special styling */
 #email, #password, #confirm-password {
   border: 1px solid #ccc;
   background-color: #fff;
 }
 
-/* Ensure all form fields have consistent appearance */
 .form-group {
   margin-bottom: 15px;
 }
 
-/* Ensure form fields in the same row have consistent spacing */
 .personal-info-row, .store-info-row {
   display: flex;
   gap: 15px;
@@ -404,12 +391,11 @@ input.error, select.error {
   background-color: #fff0f0;
 }
 
-/* Password strength indicator styling */
 .strength-indicator {
   font-size: 0.85rem;
   margin-top: 5px;
   margin-bottom: 5px;
-  display: none; /* Hidden initially */
+  display: none; 
 }
 
 .strength-text {
@@ -417,23 +403,21 @@ input.error, select.error {
   margin-top: 3px;
 }
 
-/* Password rules container */
 .password-rules-container {
   margin-top: 5px;
   margin-bottom: 15px;
   width: 100%;
 }
 
-/* Password Rules - Removed green border */
 .password-rules {
   list-style-type: none;
   padding-left: 0;
   font-size: 0.85rem;
   margin-bottom: 0;
   margin-top: 0;
-  display: none; /* Hidden initially */
-  background: transparent; /* No background */
-  border-left: none; /* Removed green border */
+  display: none; 
+  background: transparent; 
+  border-left: none; 
   position: relative;
 }
 
@@ -455,7 +439,7 @@ input.error, select.error {
 
 .password-container input {
   width: 100%;
-  padding-right: 40px; /* Space for eye icon */
+  padding-right: 40px; 
 }
 
 .password-toggle {
@@ -499,17 +483,15 @@ input.error, select.error {
   margin-top: 0.4rem;
 }
 
-/* Password strength indicator styles */
 .strength-indicator {
   font-size: 0.85rem;
   margin-top: 0.25rem;
-  height: 20px; /* Fixed height */
+  height: 20px; 
   width: 100%;
   display: none;
   position: relative;
 }
 
-/* Password strength colors */
 .strength-weak {
   color: red;
 }
@@ -522,7 +504,6 @@ input.error, select.error {
   color: green;
 }
 
-/* Rules wrapper container */
 .rules-wrapper {
   margin-top: 10px;
   margin-bottom: 20px;
@@ -534,13 +515,12 @@ input.error, select.error {
   clear: both;
 }
 
-/* Password rules styling */
 #password-rules {
   list-style-type: none;
   padding-left: 0;
   font-size: 0.85rem;
   margin-bottom: 0;
-  color: #666; /* Initially gray */
+  color: #666; 
   width: 100%;
 }
 
@@ -561,12 +541,10 @@ input.error, select.error {
   left: 5px;
 }
 
-/* Rules turn red when password field is active but rule is not met */
 #password-rules.active li {
   color: red;
 }
 
-/* Valid rules turn green */
 #password-rules li.valid {
   color: green;
 }
@@ -593,7 +571,6 @@ input.error, select.error {
   background-color: #2a5002;
 }
 
-/* Modal styles */
 .modal {
   display: none;
   position: fixed;
@@ -707,7 +684,6 @@ input.error, select.error {
   to { opacity: 1; }
 }
 
-/* Disabled checkbox styling */
 #termsCheckbox:disabled {
   opacity: 0.6;
   cursor: not-allowed;

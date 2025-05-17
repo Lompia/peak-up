@@ -8,6 +8,7 @@ body {
   font-family: "Inter", sans-serif;
   min-height: 100vh;
   background-color: #f8f5e1;
+  position: relative;
 }
 
 .exit-button {
@@ -51,7 +52,7 @@ body {
 .overlay {
   position: absolute;
   inset: 0;
-  background-color: #7e9b57;
+  background-color: #376C03;
   opacity: 0.6;
   z-index: 1;
 }
@@ -156,14 +157,166 @@ input, select {
   font-size: 1rem;
 }
 
-.email1 {
+/* User info row styles */
+.user-info-row {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
   width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.form-group {
+  flex: 1;
+  width: 33.33%;
+}
+
+/* Readonly field styling */
+input[readonly] {
+  background-color: #f0f0f0;
+  cursor: not-allowed;
+}
+
+/* Middle initial styling */
+.name-group {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+}
+
+.middle-initial {
+  width: 60px;
+  flex: 0 0 60px;
+}
+
+/* Error message styling */
+.error-message {
+  color: red;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  display: none;
+  padding-left: 1rem;
+  position: relative;
+}
+
+.error-message::before {
+  content: '\2022';
+  position: absolute;
+  left: 0.3rem;
+  color: red;
+}
+
+/* Error state for input fields */
+input.error, 
+select.error,
+.password-container:has(input.error) {
+  border-color: red;
+  background-color:#fff0f0;
 }
 
 #password-strength {
   margin-bottom: 0.75rem;
   font-size: 0.9rem;
   color: #555;
+}
+
+/* Password rules container */
+.password-rules-container {
+  margin-top: 0.5rem;
+}
+
+.password-rules {
+  list-style: none;
+  font-size: 0.85rem;
+  padding-left: 0.5rem;
+  display: none;
+  margin-top: 0.5rem;
+}
+
+.password-rules li {
+  color: red;
+  margin-bottom: 0.25rem;
+  padding-left: 1rem;
+  position: relative;
+}
+
+.password-rules li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+}
+
+#rule-length.valid,
+#rule-uppercase.valid,
+#rule-lowercase.valid,
+#rule-number.valid,
+#rule-special.valid {
+  color: green;
+}
+
+/* Authentication modal */
+.auth-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background-color: white;
+  padding: 2rem;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.modal-content h3 {
+  color: #396c03;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
+.modal-content p {
+  margin-bottom: 1.5rem;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  gap: 1rem;
+}
+
+/* Strength indicator */
+.strength-indicator {
+  font-size: 0.9rem;
+  margin-top: 0.25rem;
+  margin-bottom: 0.5rem;
+  text-align: center;
+  display: none;
+}
+
+/* Loading spinner */
+.loading-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: spin 1s ease-in-out infinite;
+  margin-right: 0.5rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .form-actions {
@@ -211,27 +364,6 @@ input, select {
   margin-left: 2px;
 }
 
-.error-message {
-  color: red;
-  font-size: 0.85rem;
-  margin-top: 4px;
-}
-
-#password-rules {
-  list-style-type: none;
-  padding-left: 0;
-  font-size: 0.85rem;
-  margin-bottom: 10px;
-}
-
-#password-rules li {
-  color: red;
-}
-
-#password-rules li.valid {
-  color: green;
-}
-
 .password-container {
   position: relative;
 }
@@ -250,19 +382,6 @@ input, select {
   background: none;
   cursor: pointer;
   color: #666;
-}
-
-.password-rules li {
-  list-style: none;
-  color: gray;
-  font-size: 0.9em;
-}
-.password-rules li.valid {
-  color: green;
-}
-
-#password-rules {
-  display: none;
 }
 
 
