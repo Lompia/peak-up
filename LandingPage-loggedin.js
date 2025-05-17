@@ -30,7 +30,7 @@ const PROFILE_PATHS = {
   [USER_TYPES.STUDENT]: {
     profile: "Student/StudentProfile/StudentProfile.html",
     orders: "Student/StudentOrder/StudentOrder.html",
-    settings: "Student/StudentEdit/StudentEdit.html",
+    settings: "Student/StudentProfile/AccountSettings.html",
   },
   [USER_TYPES.FACULTY]: {
     profile: "Faculty/FacultyProfile/FacultyProfile.html",
