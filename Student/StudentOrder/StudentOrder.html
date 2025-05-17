@@ -3,45 +3,90 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student Order - Peak UP</title>
+  <title>My Orders - Peak UP</title>
   <link rel="stylesheet" href="StudentOrder.css">
-  <link rel="stylesheet" href="fixed-empty-orders.css">
-  <link rel="stylesheet" href="../loading-screen.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <script src="../loading-screen.js"></script>
+  <!-- Firebase App (the core Firebase SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <!-- Firebase Auth -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <!-- Firebase Firestore -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
-  <div class="student-profile">
-    <header class="header">
-      <div class="header-left">
-        <a href="../../LandingPage-loggedin.html">
-          <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
-        </a>
-      </div>
-      <div class="header-right">
-        <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
-        <button class="sign-out-button">Sign Out</button>
-      </div>
-    </header>
-
-    <!-- Fixed Empty Orders Structure -->
-    <div class="empty-orders-wrapper">
-      <h1 class="empty-orders-title">My Orders</h1>
-      
-      <div class="empty-orders-content">
-        <h2 class="empty-orders-message">No orders yet</h2>
-        <p class="empty-orders-description">Looks like you haven't placed any orders yet. Browse our menu to find something delicious!</p>
-        <a href="../../MenuList.html" class="browse-menu-btn">Browse Menu</a>
-      </div>
-      
-      <a href="../StudentProfile/StudentProfile.html" class="back-to-profile">
-        <svg class="back-arrow" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        Back to Profile
+  <div class="order-container">
+    <!-- Back button at top -->
+    <div class="back-header">
+      <a href="../StudentProfile/StudentProfile.html" class="back-link">
+        <i class="fas fa-chevron-left"></i> Back
       </a>
     </div>
+
+    <div class="order-layout">
+      <!-- Left sidebar navigation -->
+      <div class="order-sidebar">
+        <h2>My Orders</h2>
+        <div class="tab-buttons">
+          <button class="sidebar-button active" data-tab="to-pick-up">To Pick Up</button>
+          <button class="sidebar-button" data-tab="completed">Completed</button>
+          <button class="sidebar-button" data-tab="cancelled">Cancelled</button>
+        </div>
+      </div>
+
+      <!-- Main content area -->
+      <div class="order-main-content">
+        <!-- Tab header -->
+        <div class="tab-header">
+          <h2>To Pick Up</h2>
+        </div>
+
+        <!-- Orders list -->
+        <div class="tab-content active" id="to-pick-up-content">
+          <!-- Orders will be loaded here dynamically -->
+          <div class="loader-container">
+            <div class="loader"></div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="completed-content">
+          <!-- Completed orders will be loaded here -->
+        </div>
+
+        <div class="tab-content" id="cancelled-content">
+          <!-- Cancelled orders will be loaded here -->
+        </div>
+      </div>
+    </div>
   </div>
+
+  <!-- Order Template for dynamic creation -->
+  <template id="order-template">
+    <div class="order-card">
+      <div class="order-card-header">
+        <div class="order-title">List of Orders</div>
+        <div class="order-number"></div>
+        <div class="order-date"></div>
+      </div>
+      <div class="order-items">
+        <!-- Items will be added dynamically -->
+      </div>
+      <div class="order-card-footer">
+        <div class="order-total">Total: <span class="total-amount"></span></div>
+        <div class="order-actions">
+          <button class="order-ready-btn">Order is Ready Pick Up</button>
+          <button class="order-picked-btn">Order Picked Up</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Item Template for order items -->
+  <template id="item-template">
+    <div class="order-item">
+      <div class="item-name"></div>
+      <div class="item-price"></div>
+    </div>
+  </template>
 
   <!-- Sign Out Confirmation Modal -->
   <div id="signout-modal" class="modal">
