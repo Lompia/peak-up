@@ -1,4 +1,4 @@
-// Firebase configuration
+// VendorSignUp.js
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
   authDomain: "login-3350f.firebaseapp.com",

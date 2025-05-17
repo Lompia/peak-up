@@ -1,4 +1,4 @@
-// Import the functions you need from the SDKs you need
+//VendorLogin.js
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { 
   getAuth, 
