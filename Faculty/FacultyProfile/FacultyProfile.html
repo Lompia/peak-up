@@ -11,10 +11,12 @@
   <div class="faculty-profile">
     <header class="header">
       <div class="header-left">
-        <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+        <a href="../../LandingPage-loggedin.html">
+          <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+        </a>
       </div>
       <div class="header-right">
-        <a href="../../LandingPage.html" class="home-button">Home</a>
+        <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
         <button id="sign-out-button" class="sign-out-button">Sign Out</button>
       </div>
     </header>
@@ -28,9 +30,15 @@
 
     <div class="content-state">
       <div id="loading-text" class="loading-text" style="display: none;">Loading profile data...</div>
+      
       <section class="profile-container">
         <div class="info-section">
           <div class="profile-info">
+            <!-- My Orders Button -->
+            <a href="../FacultyOrder/FacultyOrder.html" class="my-orders-button" id="my-orders-link">
+              <i class="fas fa-shopping-cart"></i> My Orders
+            </a>
+            
             <a href="../FacultyEdit/FacultyEdit.html" class="edit-icon" id="edit-profile-link">
               <i class="fas fa-edit"></i>
             </a>
@@ -54,24 +62,24 @@
             <div class="info-grid">
               <div class="info-column">
                 <label class="info-label">Family Name</label>
-                <p id="family-name" class="info-value">Loading...</p>
+                <p id="family-name" class="info-value">-</p>
 
                 <label class="info-label">Given Name</label>
-                <p id="given-name" class="info-value">Loading...</p>
+                <p id="given-name" class="info-value">-</p>
 
                 <label class="info-label">Middle Initial</label>
-                <p id="middle-initial" class="info-value">Loading...</p>
+                <p id="middle-initial" class="info-value">-</p>
               </div>
 
               <div class="info-column">
                 <label class="info-label">Age</label>
-                <p id="age" class="info-value">Loading...</p>
+                <p id="age" class="info-value">-</p>
 
                 <label class="info-label">Birth Date</label>
-                <p id="birth-date" class="info-value">Loading...</p>
+                <p id="birth-date" class="info-value">-</p>
 
                 <label class="info-label">Sex</label>
-                <p id="sex" class="info-value">Loading...</p>
+                <p id="sex" class="info-value">-</p>
               </div>
             </div>
           </div>
@@ -83,7 +91,7 @@
             <div class="info-grid">
               <div class="info-column">
                 <label class="info-label">ID Number</label>
-                <p id="faculty-id" class="info-value">Loading...</p>
+                <p id="faculty-id" class="info-value">-</p>
               </div>
             </div>
           </div>
@@ -95,11 +103,11 @@
             <div class="info-grid">
               <div class="info-column">
                 <label class="info-label">Email</label>
-                <p id="email" class="info-value">Loading...</p>
+                <p id="email" class="info-value">-</p>
               </div>
               <div class="info-column">
                 <label class="info-label">Password</label>
-                <div class="password-container">
+                <div class="password-view">
                   <p id="password-field" class="info-value">********</p>
                   <button id="toggle-password" class="password-toggle">
                     <i id="toggle-icon" class="fas fa-eye-slash"></i>
