@@ -6,7 +6,7 @@
 
 body {
   font-family: Inter, sans-serif;
-  background-color: #f8f5e2;
+  background-color: #f8f8f0;
 }
 
 .faculty-profile {
@@ -596,4 +596,79 @@ body {
 
 .confirm-button:hover {
   background-color: #2a5002;
+}
+
+/* Add styles for the My Orders button */
+.my-orders-button {
+  position: absolute;
+  top: 10px;
+  right: 56px; /* Position to the left of the edit button */
+  color: #396c03;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+  background-color: rgba(255, 255, 255, 0.7);
+  padding: 8px 12px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  z-index: 10;
+}
+
+.my-orders-button i {
+  margin-right: 5px;
+}
+
+.my-orders-button:hover {
+  color: #2a5002;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+/* Adjust the edit icon position to ensure proper spacing */
+.edit-icon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: #396c03;
+  font-size: 20px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  background-color: rgba(255, 255, 255, 0.7);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  z-index: 10;
+}
+
+/* Responsive adjustments for the My Orders button */
+@media (max-width: 576px) {
+  .my-orders-button {
+    top: 5px;
+    right: 47px;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  
+  .edit-icon {
+    top: 5px;
+    right: 5px;
+    font-size: 18px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 375px) {
+  .my-orders-button {
+    top: 5px;
+    right: 42px;
+    font-size: 11px;
+    padding: 5px 8px;
+  }
 }

@@ -188,7 +188,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Create dropdown options
     const options = [
       { text: "View Profile", href: "Student/StudentProfile/StudentProfile.html" },
-      { text: "My Orders", href: "OrderHistory.html" },
+      { text: "My Orders", href: "Student/StudentOrder/StudentOrder.html" },
       { text: "Account Settings", href: "Student/StudentEdit/StudentEdit.html" }
     ];
 
