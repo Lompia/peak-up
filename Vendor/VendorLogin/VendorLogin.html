@@ -47,7 +47,7 @@
             <div class="password-container">
               <input type="password" id="password" class="form-input" placeholder="Enter your password">
               <button type="button" class="password-toggle">
-                <i class="fas fa-eye"></i>
+                <i class="fas fa-eye-slash"></i>
               </button>
             </div>
             <div class="input-underline"></div>
@@ -71,6 +71,12 @@
     </div>
   </div>
   
-  <script src="VendorLogin.js"></script>
+  <!-- Firebase SDK -->  
+  <script type="module" src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"></script>
+  <script type="module" src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"></script>
+  <script type="module" src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"></script>
+  
+  <!-- Our JavaScript -->
+  <script type="module" src="VendorLogin.js"></script>
 </body>
 </html>
