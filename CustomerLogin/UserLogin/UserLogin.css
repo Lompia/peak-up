@@ -211,6 +211,80 @@ body {
   background-color: #2a5002;
 }
 
+/* Login button states */
+.login-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.3s ease;
+}
+
+/* Loading state */
+.login-button.loading {
+  background-color: #4a8a1c; /* Lighter green for loading state */
+}
+
+/* Hide loading and success text by default */
+.loading-text,
+.success-text {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Show loading text when button has loading class */
+.login-button.loading .button-text,
+.login-button.success .button-text {
+  display: none;
+}
+
+.login-button.loading .loading-text {
+  display: flex;
+  align-items: center;
+}
+
+/* Success state */
+.login-button.success {
+  background-color: #4a8a1c; /* Same as loading state */
+  cursor: default;
+}
+
+.login-button.success .success-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Spinner and checkmark styles */
+.spinner,
+.success-text i {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner {
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+
+.success-text i {
+  color: #fff;
+  font-size: 14px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .signup-container {
   text-align: center;
 }
@@ -400,4 +474,63 @@ input::placeholder {
 
 .input-error::placeholder {
   color: red !important;
+}
+
+/* Checkmark animation */
+.checkmark-container {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+}
+
+.checkmark {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  stroke-width: 4;
+  stroke: #4bb71b;
+  stroke-miterlimit: 10;
+  animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
+}
+
+.checkmark__circle {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  stroke-width: 3;
+  stroke-miterlimit: 10;
+  stroke: #4bb71b;
+  fill: none;
+  animation: stroke .6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.checkmark__check {
+  transform-origin: 50% 50%;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: stroke .3s cubic-bezier(0.65, 0, 0.45, 1) .8s forwards;
+}
+
+@keyframes stroke {
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes scale {
+  0%, 100% {
+    transform: none;
+  }
+  50% {
+    transform: scale3d(1.1, 1.1, 1);
+  }
+}
+
+@keyframes fill {
+  100% {
+    box-shadow: inset 0 0 0 100vh #e8f5e9;
+  }
 }

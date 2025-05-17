@@ -31,10 +31,49 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Initialize dropdown functionality
+  const initDropdown = () => {
+    const profileBtn = document.querySelector('.profile-button');
+    const dropdownContent = document.querySelector('.profile-dropdown-content');
+    
+    if (profileBtn && dropdownContent) {
+      // Toggle dropdown on button click
+      profileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdownContent.classList.toggle('show');
+      });
+      
+      // Close dropdown when clicking outside
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.profile-dropdown-container')) {
+          dropdownContent.classList.remove('show');
+        }
+      });
+      
+      // Close dropdown when clicking on a link
+      dropdownContent.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          dropdownContent.classList.remove('show');
+        });
+      });
+    }
+  };
+  
+  // Initialize the dropdown
+  initDropdown();
+  
   // Check authentication state and fetch user data
   onAuthStateChanged(auth, async (user) => {
+    const profileButton = document.querySelector('.profile-button');
+    const profileText = document.querySelector('.profile-text');
+    
     if (user) {
       try {
+        // Show loading state
+        if (profileButton) {
+          profileButton.classList.add('loading');
+        }
+        
         // Check all user collections to determine user type
         let userData = null;
         let userType = null;
@@ -80,18 +119,95 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         }
         
-        // Update profile button with user name
-        const profileButtonText = document.querySelector(".profile-button span");
-        if (profileButtonText && userData.personal) {
-          const fullName = `${userData.personal.givenName} ${userData.personal.familyName}`;
-          profileButtonText.textContent = fullName;
+        // Update profile button with user's surname only
+        if (profileText && userData.personal && userData.personal.familyName) {
+          // Only show the surname
+          profileText.textContent = userData.personal.familyName;
+          
+          // Set title attribute for full name on hover
+          const fullName = userData.personal.givenName 
+            ? `${userData.personal.givenName} ${userData.personal.familyName}`
+            : userData.personal.familyName;
+          profileText.setAttribute('title', fullName);
         }
         
-        // Update dropdown options based on user type
+        // Function to update dropdown options based on user type
+        function updateProfileDropdownOptions(userType) {
+          const profileButton = document.querySelector('.profile-button');
+          if (!profileButton) return;
+
+          // Create dropdown container
+          const dropdownContainer = document.createElement('div');
+          dropdownContainer.className = 'dropdown';
+          
+          // Create dropdown content
+          const dropdownContent = document.createElement('div');
+          dropdownContent.className = 'dropdown-content';
+          
+          // Add profile link
+          const profileLink = document.createElement('a');
+          profileLink.href = '#';
+          profileLink.innerHTML = '<img src="finalassets/profile-icon.svg" alt="Profile"> View Profile';
+          profileLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.location.href = 'CustomerProfile/CustomerProfile.html';
+          });
+          dropdownContent.appendChild(profileLink);
+          
+          // Add orders link
+          const ordersLink = document.createElement('a');
+          ordersLink.href = '#';
+          ordersLink.innerHTML = '<img src="finalassets/orders-icon.svg" alt="Orders"> My Orders';
+          ordersLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.location.href = 'OrderHistory/OrderHistory.html';
+          });
+          dropdownContent.appendChild(ordersLink);
+          
+          // Add settings link
+          const settingsLink = document.createElement('a');
+          settingsLink.href = '#';
+          settingsLink.innerHTML = '<img src="finalassets/settings-icon.svg" alt="Settings"> Account Settings';
+          settingsLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.location.href = 'AccountSettings/AccountSettings.html';
+          });
+          dropdownContent.appendChild(settingsLink);
+          
+          // Insert dropdown content before the button
+          dropdownContainer.appendChild(dropdownContent);
+          
+          // Wrap the button in the dropdown container
+          profileButton.parentNode.insertBefore(dropdownContainer, profileButton);
+          dropdownContainer.appendChild(profileButton);
+          
+          // Toggle dropdown on button click
+          profileButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdownContent.classList.toggle('show');
+          });
+          
+          // Close dropdown when clicking outside
+          document.addEventListener('click', (e) => {
+            if (!dropdownContainer.contains(e.target)) {
+              dropdownContent.classList.remove('show');
+            }
+          });
+        };
+        
         updateProfileDropdownOptions(userType);
+        
+        // Remove loading state
+        if (profileButton) {
+          profileButton.classList.remove('loading');
+        }
         
       } catch (error) {
         console.error("Error fetching user data:", error);
+        // Remove loading state on error
+        if (profileButton) {
+          profileButton.classList.remove('loading');
+        }
       }
     } else {
       // If not authenticated, redirect to login page
