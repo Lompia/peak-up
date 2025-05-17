@@ -696,6 +696,10 @@ body {
   margin-right: 0; /* Remove right margin */
 }
 
+.my-orders-button .button-text {
+  display: inline; /* Show text by default */
+}
+
 .my-orders-button:hover {
   color: #2a5002;
   background-color: rgba(255, 255, 255, 0.9);
@@ -742,14 +746,22 @@ body {
 
   .my-orders-button {
     top: 5px;
-    right: 5px;
+    right: 47px;
     font-size: 12px;
-    padding: 6px 10px 6px 30px;
+    padding: 6px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    justify-content: center;
   }
 
   .my-orders-button i {
-    left: 8px;
-    font-size: 12px;
+    position: static;
+    margin: 0;
+  }
+
+  .my-orders-button .button-text {
+    display: none; /* Hide text on small screens */
   }
 
   .refresh-button {
