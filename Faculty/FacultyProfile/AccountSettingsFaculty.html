@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings</title>
+    <link rel="stylesheet" href="AccountSettingsFaculty.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="settings-container">
+        <header class="settings-header">
+            <div class="header-left">
+                <a href="FacultyProfile.html" class="back-button">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+            </div>
+            <h1>Account Settings</h1>
+        </header>
+
+        <main class="settings-content">
+            <!-- Profile Picture Section -->
+            <section class="settings-section">
+                <h2>Profile Picture</h2>
+                <div class="profile-upload">
+                    <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="settings-profile-picture" id="profile-picture">
+                    <button class="upload-btn" id="upload-picture">
+                        <i class="fas fa-camera"></i>
+                        Change Picture
+                    </button>
+                </div>
+            </section>
+
+            <!-- Personal Information -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>Personal Information</h2>
+                    <button class="edit-btn" data-section="personal">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </div>
+                <div class="info-grid">
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Family Name</label>
+                            <input type="text" id="family-name" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Given Name</label>
+                            <input type="text" id="given-name" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Middle Initial</label>
+                            <input type="text" id="middle-initial" class="info-input" disabled>
+                        </div>
+                    </div>
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Age</label>
+                            <input type="number" id="age" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Birth Date</label>
+                            <input type="date" id="birth-date" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Sex</label>
+                            <select id="sex" class="info-input" disabled>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- School Information -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>School Information</h2>
+                    <button class="edit-btn" data-section="school">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </div>
+                <div class="info-grid">
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">School ID Number</label>
+                            <input type="text" id="student-id" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">College</label>
+                            <input type="text" id="college" class="info-input" disabled>
+                        </div>
+                    </div>
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Program</label>
+                            <input type="text" id="program" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Year Level</label>
+                            <select id="year-level" class="info-input" disabled>
+                                <option value="1">1st Year</option>
+                                <option value="2">2nd Year</option>
+                                <option value="3">3rd Year</option>
+                                <option value="4">4th Year</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Account Information -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>Account Information</h2>
+                    <button class="edit-btn" data-section="account">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </div>
+                <div class="info-grid">
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Email</label>
+                            <input type="email" id="email" class="info-input" disabled>
+                        </div>
+                    </div>
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="password" class="info-input" disabled>
+                                <button class="password-toggle" id="toggle-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="AccountSettingsFaculty.js"></script>
+</body>
+</html> 

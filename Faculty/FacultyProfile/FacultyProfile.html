@@ -3,141 +3,214 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Faculty Profile</title>
+  <title>Faculty Dashboard</title>
   <link rel="stylesheet" href="FacultyProfile.css" />
-  <link rel="stylesheet" href="loading-screen.css" />
+  <link rel="stylesheet" href="../../loading-screen.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <script src="loading-screen.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="faculty-profile">
-    <header class="header">
-      <div class="header-left">
-        <a href="../../LandingPage-loggedin.html">
-          <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+  <div class="dashboard-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active">
+          <i class="fas fa-home"></i>
+          <span>Home</span>
         </a>
-      </div>
-      <div class="header-right">
-        <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
-        <button id="sign-out-button" class="sign-out-button">Sign Out</button>
-      </div>
-    </header>
+        <a href="../MenuList/menulist.html" class="nav-item">
+          <i class="fas fa-utensils"></i>
+          <span>Browse Menu</span>
+        </a>
+        <a href="../MenuList/menulist.html" class="nav-item">
+          <i class="fas fa-shopping-cart"></i>
+          <span>Order Now</span>
+        </a>
+        <a href="../Favorites/favorites.html" class="nav-item">
+          <i class="fas fa-heart"></i>
+          <span>Favorites</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i class="fas fa-history"></i>
+          <span>Order History</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i class="fas fa-headset"></i>
+          <span>Support</span>
+        </a>
+        <a href="AccountSettingsFaculty.html" class="nav-item">
+          <i class="fas fa-user-cog"></i>
+          <span>Account Settings</span>
+        </a>
+        <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="nav-item logout">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Logout</span>
+        </a>
+      </nav>
+    </aside>
 
-    <div id="loading-indicator" class="loading-state">
-      <div class="spinner"></div>
-      <p>Loading profile data...</p>
-    </div>
-
-    <div id="error-container" class="error-message"></div>
-
-    <div class="content-state">
-      <div id="loading-text" class="loading-text" style="display: none;">Loading profile data...</div>
-      
-      <section class="profile-container">
-        <div class="info-section">
-          <div class="profile-info">
-            <!-- My Orders Button -->
-            <a href="../FacultyOrder/FacultyOrder.html" class="my-orders-button" id="my-orders-link">
-              <i class="fas fa-shopping-cart"></i> 
-              <span class="button-text">My Orders</span>
-            </a>
-            
-            <a href="../FacultyEdit/FacultyEdit.html" class="edit-icon" id="edit-profile-link">
-              <i class="fas fa-edit"></i>
-            </a>
-            <div id="edit-loading" class="edit-loading-indicator" style="display: none;">
-              <div class="spinner-small"></div>
-              <span>Loading data...</span>
-            </div>
-            <img id="profile-picture" src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" />
-            <div class="profile-details">
-              <h1 id="profile-name" class="profile-name">Loading...</h1>
-              <p id="profile-role" class="profile-role">Faculty</p>
-            </div>
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="dashboard-header">
+        <div class="header-left">
+          <button class="hamburger" id="menu-toggle" aria-label="Toggle Menu">
+            <i class="fas fa-bars"></i>
+          </button>
+          <div class="header-logo">
+            <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="nav-logo">
           </div>
         </div>
-      </section>
+        <div class="header-right">
+          <button class="notification-btn" aria-label="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-badge">3</span>
+          </button>
+          <a href="AccountSettingsFaculty.html" class="user-profile-mini">
+            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-picture-mini">
+            <span id="user-name">Loading...</span>
+          </a>
+        </div>
+      </header>
 
-      <main class="personal-info-container">
-        <section class="info-section">
-          <h2 class="section-title">Personal Information</h2>
-          <div class="info-box">
-            <div class="info-grid">
-              <div class="info-column">
-                <label class="info-label">Family Name</label>
-                <p id="family-name" class="info-value">-</p>
-
-                <label class="info-label">Given Name</label>
-                <p id="given-name" class="info-value">-</p>
-
-                <label class="info-label">Middle Initial</label>
-                <p id="middle-initial" class="info-value">-</p>
+      <!-- Dashboard Content -->
+      <div class="dashboard-content">
+        <!-- Profile Section -->
+        <section class="profile-section">
+          <div class="profile-header">
+            <div class="profile-info">
+              <div class="profile-image-container">
+                <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" />
+                <a href="AccountSettingsFaculty.html" class="edit-icon">
+                  <i class="fas fa-camera"></i>
+                </a>
               </div>
-
-              <div class="info-column">
-                <label class="info-label">Age</label>
-                <p id="age" class="info-value">-</p>
-
-                <label class="info-label">Birth Date</label>
-                <p id="birth-date" class="info-value">-</p>
-
-                <label class="info-label">Sex</label>
-                <p id="sex" class="info-value">-</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="info-section">
-          <h2 class="section-title">School Related Information</h2>
-          <div class="info-box">
-            <div class="info-grid">
-              <div class="info-column">
-                <label class="info-label">ID Number</label>
-                <p id="faculty-id" class="info-value">-</p>
+              <div class="profile-details">
+                <h2 id="profile-name" class="profile-name">Loading...</h2>
+                <p id="faculty-id" class="faculty-details">Faculty ID: -</p>
+                <p id="department" class="faculty-details">Department: -</p>
+                <p id="email" class="faculty-details">Email: -</p>
               </div>
             </div>
           </div>
         </section>
 
-        <section class="info-section">
-          <h2 class="section-title">Account Information</h2>
-          <div class="info-box">
-            <div class="info-grid">
-              <div class="info-column">
-                <label class="info-label">Email</label>
-                <p id="email" class="info-value">-</p>
+        <!-- Quick Actions -->
+        <section class="quick-actions">
+          <h2 class="section-title">Quick Actions</h2>
+          <div class="action-grid">
+            <a href="../../MenuList.html" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-utensils"></i>
               </div>
-              <div class="info-column">
-                <label class="info-label">Password</label>
-                <div class="password-view">
-                  <p id="password-field" class="info-value">********</p>
-                  <button id="toggle-password" class="password-toggle">
-                    <i id="toggle-icon" class="fas fa-eye-slash"></i>
-                  </button>
-                </div>
+              <h3>Browse Menu</h3>
+              <p>Explore our delicious options</p>
+            </a>
+            <a href="../../LandingPage-loggedin.html" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-arrow-left"></i>
               </div>
+              <h3>Back to Landing</h3>
+              <p>Return to main page</p>
+            </a>
+            <a href="../Favorites/favorites.html" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-heart"></i>
+              </div>
+              <h3>Favorites</h3>
+              <p>Your preferred meals</p>
+            </a>
+            <a href="#" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-history"></i>
+              </div>
+              <h3>Order History</h3>
+              <p>Track your past orders</p>
+            </a>
+          </div>
+        </section>
+
+        <!-- Current Orders Section -->
+        <section class="orders-section">
+          <div class="section-header">
+            <h2 class="section-title">Current Orders</h2>
+          </div>
+          <div class="orders-grid">
+            <!-- Orders will be populated by JavaScript -->
+          </div>
+        </section>
+
+        <!-- Popular Items Section -->
+        <section class="popular-items">
+          <div class="section-header">
+            <h2>Popular Right Now</h2>
+            <a href="../MenuList/menulist.html" class="view-all">View All <i class="fas fa-chevron-right"></i></a>
+          </div>
+          <div class="items-grid">
+            <!-- Items will be populated by JavaScript -->
+          </div>
+        </section>
+
+        <!-- Recent Orders -->
+        <section class="history-section">
+          <div class="section-header">
+            <h2>Recent Orders</h2>
+            <a href="../FacultyOrder/FacultyOrder.html" class="view-all">View History <i class="fas fa-chevron-right"></i></a>
+          </div>
+          <div class="history-list">
+            <!-- Orders will be populated by JavaScript -->
+          </div>
+        </section>
+
+        <!-- Favorites Section -->
+        <section class="favorites-section">
+          <div class="section-header">
+            <h2>Your Favorites</h2>
+            <a href="../Favorites/favorites.html" class="view-all">View All <i class="fas fa-chevron-right"></i></a>
+          </div>
+          <div id="favorites-container" class="favorites-grid">
+            <!-- Favorites will be populated by JavaScript -->
+          </div>
+        </section>
+
+        <!-- Promotions Section -->
+        <section class="promotions-section">
+          <div class="section-header">
+            <h2>Special Offers</h2>
+          </div>
+          <div class="promotions-grid">
+            <div class="promo-card">
+              <i class="fas fa-percent"></i>
+              <h3>Faculty Discount</h3>
+              <p>Get 15% off on all orders with your faculty ID!</p>
+            </div>
+            <div class="promo-card">
+              <i class="fas fa-utensils"></i>
+              <h3>Combo Meals</h3>
+              <p>Save up to 20% on our specially curated combo meals</p>
+            </div>
+            <div class="promo-card">
+              <i class="fas fa-clock"></i>
+              <h3>Happy Hour</h3>
+              <p>15% off on all orders between 2 PM - 5 PM</p>
             </div>
           </div>
         </section>
-      </main>
-    </div>
-  </div>
 
-  <!-- Sign Out Confirmation Modal -->
-  <div id="signout-modal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Sign Out Confirmation</h3>
+        <!-- Announcements -->
+        <section class="announcements-section">
+          <div class="section-header">
+            <h2>Announcements</h2>
+          </div>
+          <div class="announcement-list">
+            <!-- Announcements will be populated by JavaScript -->
+          </div>
+        </section>
       </div>
-      <div class="modal-body">
-        <p>Are you sure you want to sign out?</p>
-      </div>
-      <div class="modal-footer">
-        <button id="cancel-signout" class="cancel-button">Cancel</button>
-        <button id="confirm-signout" class="confirm-button">Sign Out</button>
-      </div>
-    </div>
+    </main>
   </div>
 
   <script type="module" src="FacultyProfile.js"></script>
