@@ -12,7 +12,7 @@
   <title>Customer Login</title>
 </head>
 <body>
-  <a href="javascript:void(0)" class="exit-button" id="exitButton">&times;</a>
+  <a href="../../LandingPage.html" class="exit-button">&times;</a>
 
   <div class="login-container">
     <!-- Left side with image and logo -->
@@ -59,9 +59,18 @@
           </div>
           
           <div class="login-button-container">
-            <button type="submit" class="login-button">Log In</button>
+            <button type="submit" class="login-button" id="loginButton">
+              <span class="button-text">Log In</span>
+              <span class="loading-text">
+                <span class="spinner"></span>
+                Logging in...
+              </span>
+              <span class="success-text">
+                <i class="fas fa-check"></i>
+                Logged in successfully
+              </span>
+            </button>
           </div>
-          <div id="error-message" class="error-message"></div>
           
           <div class="signup-container">
             <span class="signup-text">Don't have an account? </span>
