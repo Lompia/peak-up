@@ -610,25 +610,6 @@ body {
   cursor: pointer;
   transition: color 0.2s ease, background-color 0.2s ease;
   background-color: rgba(255, 255, 255, 0.7);
-  padding: 8px 12px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  z-index: 10;
-}
-
-/* Add styles for the My Orders button */
-.my-orders-button {
-  position: absolute;
-  top: 10px;
-  right: 56px; /* Position to the left of the edit button */
-  color: #396c03;
-  font-size: 14px;
-  cursor: pointer;
-  transition: color 0.2s ease, background-color 0.2s ease;
-  background-color: rgba(255, 255, 255, 0.7);
   padding: 8px 12px 8px 36px; /* Increased left padding to make room for the icon */
   border-radius: 4px;
   display: flex;
@@ -684,9 +665,13 @@ body {
 
 /* Responsive adjustments */
 @media (max-width: 576px) {
+  .profile-info {
+    padding-top: 50px; /* Add padding to the top to make room for buttons */
+  }
+
   .my-orders-button {
     top: 5px;
-    right: 47px;
+    right: 5px;
     font-size: 12px;
     padding: 6px 10px 6px 30px;
   }
@@ -698,7 +683,8 @@ body {
 
   .refresh-button {
     top: 5px;
-    right: 160px; /* Increased from 130px to 160px for small screens */
+    left: 5px; /* Position on the left side instead of right */
+    right: auto; /* Remove right positioning */
     font-size: 14px;
     width: 32px;
     height: 32px;
@@ -714,15 +700,25 @@ body {
 }
 
 @media (max-width: 768px) {
+  .profile-info {
+    padding-top: 50px; /* Add padding to the top to make room for buttons */
+  }
+
   .refresh-button {
-    right: 170px; /* Adjusted for tablet screens */
+    left: 5px; /* Position on the left side instead of right */
+    right: auto; /* Remove right positioning */
   }
 }
 
 @media (max-width: 375px) {
+  .profile-info {
+    padding-top: 50px; /* Add padding to the top to make room for buttons */
+  }
+
   .refresh-button {
     top: 5px;
-    right: 150px; /* Increased from 120px to 150px for very small screens */
+    left: 5px; /* Position on the left side instead of right */
+    right: auto; /* Remove right positioning */
     font-size: 12px;
     width: 28px;
     height: 28px;
