@@ -200,6 +200,15 @@ input, select {
   font-size: 0.85rem;
   display: none; /* Hidden initially */
   margin-top: 4px;
+  padding-left: 15px;
+  position: relative;
+}
+
+.error-message::before {
+  content: '•'; /* Red dot bullet */
+  position: absolute;
+  left: 5px;
+  color: red;
 }
 
 .error-message.show {
