@@ -1,3 +1,4 @@
+// Firebase configuration object
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
   authDomain: "login-3350f.firebaseapp.com",
@@ -7,9 +8,9 @@ const firebaseConfig = {
   appId: "1:39316395839:web:d685f27adbe81961d1658a"
 };
 
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
+// Initialize Firebase variables at global scope but don't initialize yet
+let auth;
+let db;
 
 window.togglePasswordVisibility = function(inputId, toggleButton) {
   const input = document.getElementById(inputId);
@@ -335,6 +336,16 @@ function updateCheckboxState() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Initialize Firebase
+  try {
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    console.log('Firebase initialized successfully');
+  } catch (error) {
+    console.error('Error initializing Firebase:', error);
+  }
+  
   const form = document.getElementById('vendorSignupForm');
   const submitButton = form.querySelector('button[type="submit"]');
   const birthDateInput = document.getElementById('birthDate');

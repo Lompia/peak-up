@@ -1,3 +1,4 @@
+// Firebase configuration object
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
   authDomain: "login-3350f.firebaseapp.com",
@@ -7,9 +8,9 @@ const firebaseConfig = {
   appId: "1:39316395839:web:d685f27adbe81961d1658a"
 };
 
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
+// Initialize Firebase variables at global scope but don't initialize yet
+let auth;
+let db;
 
 const authModal = document.getElementById('auth-modal');
 
@@ -105,6 +106,16 @@ function checkPasswordStrength(password) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+  // Initialize Firebase
+  try {
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    console.log('Firebase initialized successfully');
+  } catch (error) {
+    console.error('Error initializing Firebase:', error);
+  }
+
   const form = document.getElementById('vendorEditForm');
   if (!form) return;
 
