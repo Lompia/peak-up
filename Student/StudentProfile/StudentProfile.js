@@ -519,4 +519,7 @@ window.rateMeal = rateMeal;
 window.orderMeal = orderMeal;
 window.addToCart = addToCart;
 
-
+// Handle edit button click
+document.querySelector('.edit-btn').addEventListener('click', () => {
+    window.location.href = 'AccountSettingsStudent.html';
+});
