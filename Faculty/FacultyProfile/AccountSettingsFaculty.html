@@ -86,9 +86,10 @@
                 <div class="info-grid">
                     <div class="info-column">
                         <div class="info-item">
-                            <label class="info-label">School ID Number</label>
+                            <label class="info-label">Faculty ID Number</label>
                             <input type="text" id="student-id" class="info-input" disabled>
                         </div>
+
                         <div class="info-item">
                             <label class="info-label">College</label>
                             <input type="text" id="college" class="info-input" disabled>
@@ -99,7 +100,7 @@
                             <label class="info-label">Program</label>
                             <input type="text" id="program" class="info-input" disabled>
                         </div>
-                        <!-- Year Level field removed as requested -->
+
                     </div>
                 </div>
             </section>
@@ -136,5 +137,13 @@
     </div>
 
     <script type="module" src="AccountSettingsFaculty.js"></script>
+
+    <script>
+        document.querySelectorAll('.edit-btn').forEach(button => {
+    button.addEventListener('click', () => {
+        window.location.href = '../FacultyEdit/FacultyEdit.html';
+    });
+});
+    </script>
 </body>
 </html>

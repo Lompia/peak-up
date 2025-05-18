@@ -422,12 +422,38 @@ body {
   padding: 2rem;
   color: white;
   margin-bottom: 2rem;
+  position: relative;
 }
 
 .profile-header {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+}
+
+.profile-header .edit-btn {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background-color: white;
+  color: var(--primary-color);
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
   align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.profile-header .edit-btn:hover {
+  background-color: rgba(255, 255, 255, 0.9);
+  transform: translateY(-1px);
+}
+
+.profile-header .edit-btn i {
+  font-size: 1.1rem;
 }
 
 .profile-info {
@@ -477,6 +503,30 @@ body {
 .faculty-details {
   opacity: 0.9;
   margin-bottom: 0.25rem;
+}
+
+.profile-details .edit-btn {
+  background-color: white;
+  color: var(--primary-color);
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.profile-details .edit-btn:hover {
+  background-color: rgba(255, 255, 255, 0.9);
+  transform: translateY(-1px);
+}
+
+.profile-details .edit-btn i {
+  font-size: 1.1rem;
 }
 
 /* Section Styles */

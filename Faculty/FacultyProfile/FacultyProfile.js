@@ -964,6 +964,11 @@ if (editIcon) {
   })
 }
 
+// Handle edit button click
+document.querySelector('.edit-btn').addEventListener('click', () => {
+    window.location.href = 'AccountSettingsFaculty.html';
+});
+
 // Search functionality
 if (searchInput) {
   searchInput.addEventListener("input", (e) => {

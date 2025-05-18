@@ -231,6 +231,7 @@ body {
   background: none;
   border-radius: 50%;
   transition: background-color 0.2s ease;
+  position: relative;
 }
 
 .hamburger:hover {

@@ -88,6 +88,11 @@
                 <p id="course-year" class="student-details">Course & Year: -</p>
                 <p id="email" class="student-details">Email: -</p>
               </div>
+              <div>
+                <button class="edit-btn" data-section="personal">
+                  <i class="fas fa-edit"></i> Edit
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -249,5 +254,13 @@
   </div>
 
   <script type="module" src="StudentProfile.js"></script>
+
+  <script>
+    document.querySelectorAll('.edit-btn').forEach(button => {
+  button.addEventListener('click', () => {
+      window.location.href = '../StudentEdit/StudentEdit.html';
+  });
+});
+  </script>
 </body>
 </html>
