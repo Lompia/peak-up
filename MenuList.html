@@ -3,31 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Browse Menu</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <title>Menu List - Peak UP</title>
   <link rel="stylesheet" href="MenuList.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Firebase App (the core Firebase SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <!-- Firebase Auth -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <!-- Firebase Firestore -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
+  <!-- Side Menu -->
   <div class="side-menu">
     <div class="menu-content">
       <div class="navigation-logo">
-        <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
-        <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
+        <img src="../../FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+        <img src="../../FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
       </div>
 
-      <div class="dashboard-item" onclick="location.href='Student/StudentOrder/StudentOrder.html'">
+      <div class="dashboard-item" data-page="orders" onclick="location.href='../student/studentorder/studentorder.html'">
         <i class="fas fa-box"></i>
         <span>Orders</span>
       </div>
-      <div class="dashboard-item active" onclick="location.href='MenuList.html'">
+      <div class="dashboard-item active" data-page="menu" onclick="location.href='../../MenuList.html'">
         <i class="fas fa-utensils"></i>
         <span>Menu</span>
       </div>
-
+      <div class="dashboard-item" data-page="profile" onclick="location.href='../StudentProfile/StudentProfile.html'">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+      </div>
     </div>
 
     <div class="user-profile">
-      <a href="Student/StudentProfile/StudentProfile.html" class="profile-link">
+      <a href="../StudentProfile/StudentProfile.html" class="profile-link">
         <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
       </a>
       <div class="user-details">
@@ -39,15 +49,16 @@
   </div>
 
   <div class="container">
+    <!-- Header -->
     <header class="header">
       <div class="hamburger" id="hamburger">
         <i class="fas fa-bars"></i>
       </div>
       <div class="profile-section">
-        <a href="landingpage-loggedin.html" class="logo-link">
-          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        <a href="../../LandingPage-loggedin.html" class="logo-link">
+          <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
         </a>
-        <a href="Student/StudentProfile/StudentProfile.html" class="profile-link">
+        <a href="../StudentProfile/StudentProfile.html" class="profile-link">
           <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-img">
         </a>
       </div>
@@ -58,243 +69,26 @@
       </div>
     </header>
 
-    <!-- Main Content -->
-     
-    <div class="main">
-      <div style="display: flex; align-items: center;">
+    <!-- Main content area -->
+    <div class="main-content">
+      <div class="menu-container">
         <h1>Menu List</h1>
-        <div class="utensil"><i class="fas fa-utensils"></i></div>
-      </div>
-
-      <!-- Dishes -->
-      <div class="category-box">
-        <div class="category-header">
-          <h2 id="dishes-toggle"><i class="fas fa-concierge-bell"></i> Dishes</h2>
-          <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+        
+        <!-- Menu categories -->
+        <div class="menu-categories">
+          <button class="category-btn active" data-category="all">All</button>
+          <button class="category-btn" data-category="rice-meals">Rice Meals</button>
+          <button class="category-btn" data-category="drinks">Drinks</button>
+          <button class="category-btn" data-category="snacks">Snacks</button>
+        </div>
+        
+        <!-- Menu items grid -->
+        <div class="menu-grid">
+          <!-- Menu items will be loaded here -->
+          <div class="loader-container">
+            <div class="loader"></div>
           </div>
         </div>
-        <div class="menu-items" id="dishes-list">
-          <div class="menu-item" data-id="d1" data-name="Adobo" data-price="150" data-category="dishes">
-            <img src="FinalAssets/Adobo.jpg" alt="Adobo" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Adobo</p>
-          </div>
-          <div class="menu-item" data-id="d2" data-name="Sinigang" data-price="180" data-category="dishes">
-            <img src="FinalAssets/Sinigang.jpg" alt="Sinigang" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Sinigang</p>
-          </div>
-          <div class="menu-item" data-id="d3" data-name="Kare-Kare" data-price="200" data-category="dishes">
-            <img src="FinalAssets/Kare-kare.jpg" alt="Kare-Kare" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Kare-Kare</p>
-          </div>
-          <div class="menu-item" data-id="d4" data-name="Lechon Kawali" data-price="220" data-category="dishes">
-            <img src="FinalAssets/Lechon Kawali.jpg" alt="Lechon Kawali" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Lechon Kawali</p>
-          </div>
-          <div class="menu-item" data-id="d5" data-name="Pancit Canton" data-price="150" data-category="dishes">
-            <img src="FinalAssets/Pancit Canton.jpg" alt="Pancit Canton" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Pancit Canton</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Beverages -->
-      <div class="category-box">
-        <div class="category-header">
-          <h2 id="beverages-toggle"><i class="fas fa-coffee"></i> Beverages</h2>
-          <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
-          </div>
-        </div>
-        <div class="menu-items" id="beverages-list">
-          <div class="menu-item" data-id="b1" data-name="Iced Tea" data-price="50" data-category="beverages">
-            <img src="FinalAssets/iced Tea.jpg" alt="Iced Tea" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Iced Tea</p>
-          </div>
-          <div class="menu-item" data-id="b2" data-name="Calamansi Juice" data-price="60" data-category="beverages">
-            <img src="FinalAssets/Calamansi Juice.jpg" alt="Calamansi Juice" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Calamansi Juice</p>
-          </div>
-          <div class="menu-item" data-id="b3" data-name="Sago't Gulaman" data-price="70" data-category="beverages">
-            <img src="FinalAssets/Sago't Gulaman.jpg" alt="Sago't Gulaman" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Sago't Gulaman</p>
-          </div>
-          <div class="menu-item" data-id="b4" data-name="Buko Juice" data-price="80" data-category="beverages">
-            <img src="FinalAssets/Buko Juice.jpg" alt="Buko Juice" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Buko Juice</p>
-          </div>
-          <div class="menu-item" data-id="b5" data-name="Coffee" data-price="90" data-category="beverages">
-            <img src="FinalAssets/Coffee.jpg" alt="Coffee" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Coffee</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Desserts -->
-      <div class="category-box">
-        <div class="category-header">
-          <h2 id="desserts-toggle"><i class="fas fa-ice-cream"></i> Desserts</h2>
-          <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
-          </div>
-        </div>
-        <div class="menu-items" id="desserts-list">
-          <div class="menu-item" data-id="ds1" data-name="Leche Flan" data-price="100" data-category="desserts">
-            <img src="FinalAssets/Leche Flan.jpg" alt="Leche Flan" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Leche Flan</p>
-          </div>
-          <div class="menu-item" data-id="ds2" data-name="Halo-Halo" data-price="120" data-category="desserts">
-            <img src="FinalAssets/Halo-halo.jpg" alt="Halo-Halo" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Halo-Halo</p>
-          </div>
-          <div class="menu-item" data-id="ds3" data-name="Biko" data-price="80" data-category="desserts">
-            <img src="FinalAssets/biko.jpg" alt="Biko" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Biko</p>
-          </div>
-          <div class="menu-item" data-id="ds4" data-name="Bibingka" data-price="90" data-category="desserts">
-            <img src="FinalAssets/Bibingka.jpg" alt="Bibingka" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Bibingka</p>
-          </div>
-          <div class="menu-item" data-id="ds5" data-name="Puto" data-price="60" data-category="desserts">
-            <img src="FinalAssets/puto.jpg" alt="Puto" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Puto</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Salads -->
-      <div class="category-box">
-        <div class="category-header">
-          <h2 id="salads-toggle"><i class="fas fa-bowl-food"></i> Salads</h2>
-          <div class="category-buttons">
-            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
-          </div>
-        </div>
-        <div class="menu-items" id="salads-list">
-          <div class="menu-item" data-id="s1" data-name="Fruit Salad" data-price="120" data-category="salads">
-            <img src="FinalAssets/fruit salad.jpg" alt="Fruit Salad" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Fruit Salad</p>
-          </div>
-          <div class="menu-item" data-id="s2" data-name="Ensaladang Talong" data-price="100" data-category="salads">
-            <img src="FinalAssets/Ensaladang talong.jpg" alt="Ensaladang Talong" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Ensaladang Talong</p>
-          </div>
-          <div class="menu-item" data-id="s3" data-name="Green Mango Salad" data-price="110" data-category="salads">
-            <img src="FinalAssets/Green mango salad.jpg" alt="Green Mango Salad" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Green Mango Salad</p>
-          </div>
-          <div class="menu-item" data-id="s4" data-name="Cucumber Salad" data-price="90" data-category="salads">
-            <img src="FinalAssets/Cucumber Salad.jpg" alt="Cucumber Salad" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Cucumber Salad</p>
-          </div>
-          <div class="menu-item" data-id="s5" data-name="Macaroni Salad" data-price="130" data-category="salads">
-            <img src="FinalAssets/Macaroni Salad.jpg" alt="Macaroni Salad" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-            <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-            <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-            <p>Macaroni Salad</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Item Details Modal -->
-  <div id="item-details-modal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Item Details</h3>
-        <button id="close-item-details" class="close-modal">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="item-image-container">
-          <img id="modal-item-image" src="" alt="Item Image">
-        </div>
-        <div class="item-info">
-          <h4 id="modal-item-name"></h4>
-          <p class="item-price">₱<span id="modal-item-price"></span></p>
-          <p id="modal-item-description" class="item-description"></p>
-          <div class="quantity-selector">
-            <label for="item-quantity">Quantity:</label>
-            <div class="quantity-controls">
-              <button class="quantity-btn" id="decrease-quantity">
-                <i class="fas fa-minus"></i>
-              </button>
-              <input type="number" id="item-quantity" value="1" min="1" max="99">
-              <button class="quantity-btn" id="increase-quantity">
-                <i class="fas fa-plus"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button id="cancel-add-to-cart" class="cancel-button">Cancel</button>
-        <button id="confirm-add-to-cart" class="confirm-button">Add to Cart</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Cart Modal -->
-  <div id="cart-modal" class="cart-modal">
-    <div class="cart-modal-content">
-      <div class="cart-modal-header">
-        <h3>Your Cart</h3>
-        <button id="close-cart" class="close-cart">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div id="cart-items" class="cart-modal-body">
-        <!-- Cart items will be added here dynamically -->
-      </div>
-      <div class="cart-modal-footer">
-        <div class="cart-total">
-          <span>Total:</span>
-          <span id="cart-total-price" class="total-price">₱0.00</span>
-        </div>
-        <button id="checkout-btn" class="checkout-btn">
-          <span>Proceed to Checkout</span>
-          <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div>
-        </button>
       </div>
     </div>
   </div>
@@ -315,24 +109,10 @@
     </div>
   </div>
 
-  <!-- Order Success Modal -->
-  <div id="order-success-modal" class="modal">
-    <div class="modal-content success-content">
-      <div class="modal-header">
-        <h3>Order Successful</h3>
-      </div>
-      <div class="modal-body">
-        <div class="success-icon">
-          <i class="fas fa-check-circle"></i>
-        </div>
-        <p id="order-success-message">Order placed successfully! Your order number is: <span id="order-number"></span>. Thank you for ordering! Please wait for the notification for pick up.</p>
-      </div>
-      <div class="modal-footer">
-        <button id="confirm-order" class="confirm-button">Confirm</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="MenuList.js" type="module"></script>
+  <script src="MenuList.js"></script>
+  
+  <!-- Add shared navigation script at the end -->
+  <script src="../../shared-navigation.js"></script>
+  <script src="../../menu-list-integration.js"></script>
 </body>
 </html>

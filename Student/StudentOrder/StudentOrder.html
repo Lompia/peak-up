@@ -12,48 +12,101 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
   <!-- Firebase Firestore -->
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  
+  <!-- Add shared navigation script -->
+  <script src="../../shared-navigation.js"></script>
 </head>
 <body>
-  <div class="order-container">
-    <!-- Back button at top -->
-    <div class="back-header">
-      <a href="../StudentProfile/StudentProfile.html" class="back-link">
-        <i class="fas fa-chevron-left"></i> Back
-      </a>
-    </div>
-
-    <div class="order-layout">
-      <!-- Left sidebar navigation -->
-      <div class="order-sidebar">
-        <h2>My Orders</h2>
-        <div class="tab-buttons">
-          <button class="sidebar-button active" data-tab="to-pick-up">To Pick Up</button>
-          <button class="sidebar-button" data-tab="completed">Completed</button>
-          <button class="sidebar-button" data-tab="cancelled">Cancelled</button>
-        </div>
+  <!-- Side Menu -->
+  <div class="side-menu">
+    <div class="menu-content">
+      <div class="navigation-logo">
+        <img src="../../FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+        <img src="../../FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
       </div>
 
-      <!-- Main content area -->
-      <div class="order-main-content">
-        <!-- Tab header -->
-        <div class="tab-header">
-          <h2>To Pick Up</h2>
-        </div>
+      <div class="dashboard-item" data-page="orders" onclick="location.href='../student/studentorder/studentorder.html'">
+        <i class="fas fa-box"></i>
+        <span>Orders</span>
+      </div>
+      <div class="dashboard-item" data-page="menu" onclick="location.href='../../MenuList.html'">
+        <i class="fas fa-utensils"></i>
+        <span>Menu</span>
+      </div>
+      <div class="dashboard-item" data-page="profile" onclick="location.href='../StudentProfile/StudentProfile.html'">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+      </div>
+    </div>
 
-        <!-- Orders list -->
-        <div class="tab-content active" id="to-pick-up-content">
-          <!-- Orders will be loaded here dynamically -->
-          <div class="loader-container">
-            <div class="loader"></div>
+    <div class="user-profile">
+      <a href="../StudentProfile/StudentProfile.html" class="profile-link">
+        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
+      </a>
+      <div class="user-details">
+        <div class="user-name">Jane Doe</div>
+        <div class="user-email">jane.doe@example.com</div>
+      </div>
+      <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="hamburger" id="hamburger">
+        <i class="fas fa-bars"></i>
+      </div>
+      <div class="profile-section">
+        <a href="../../LandingPage-loggedin.html" class="logo-link">
+          <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </a>
+        <a href="../StudentProfile/StudentProfile.html" class="profile-link">
+          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-img">
+        </a>
+      </div>
+
+      <div id="cart-icon" style="position: relative; margin-left: auto; margin-right: 20px;">
+        <i class="fas fa-shopping-cart fa-lg"></i>
+        <span id="cart-count" class="cart-count">0</span>
+      </div>
+    </header>
+
+    <div class="order-container">
+      <!-- Main content area -->
+      <div class="order-layout">
+        <!-- Left sidebar navigation -->
+        <div class="order-sidebar">
+          <h2>My Orders</h2>
+          <div class="tab-buttons">
+            <button class="sidebar-button active" data-tab="to-pick-up">To Pick Up</button>
+            <button class="sidebar-button" data-tab="completed">Completed</button>
+            <button class="sidebar-button" data-tab="cancelled">Cancelled</button>
           </div>
         </div>
 
-        <div class="tab-content" id="completed-content">
-          <!-- Completed orders will be loaded here -->
-        </div>
+        <!-- Main content area -->
+        <div class="order-main-content">
+          <!-- Tab header -->
+          <div class="tab-header">
+            <h2>To Pick Up</h2>
+          </div>
 
-        <div class="tab-content" id="cancelled-content">
-          <!-- Cancelled orders will be loaded here -->
+          <!-- Orders list -->
+          <div class="tab-content active" id="to-pick-up-content">
+            <!-- Orders will be loaded here dynamically -->
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
+          </div>
+
+          <div class="tab-content" id="completed-content">
+            <!-- Completed orders will be loaded here -->
+          </div>
+
+          <div class="tab-content" id="cancelled-content">
+            <!-- Cancelled orders will be loaded here -->
+          </div>
         </div>
       </div>
     </div>
