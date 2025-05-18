@@ -10,72 +10,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="dashboard-container">
-    <!-- Sidebar Navigation -->
-    <aside class="sidebar">
-      <div class="sidebar-header">
+  <header class="header">
+    <div class="header-left">
+      <a href="../../LandingPage-loggedin.html">
         <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
-      </div>
-      <nav class="sidebar-nav">
-        <a href="#" class="nav-item active">
-          <i class="fas fa-home"></i>
-          <span>Home</span>
-        </a>
-        <a href="../MenuList/menulist.html" class="nav-item">
-          <i class="fas fa-utensils"></i>
-          <span>Browse Menu</span>
-        </a>
-        <a href="../MenuList/menulist.html" class="nav-item">
-          <i class="fas fa-shopping-cart"></i>
-          <span>Order Now</span>
-        </a>
-        <a href="../Favorites/favorites.html" class="nav-item">
-          <i class="fas fa-heart"></i>
-          <span>Favorites</span>
-        </a>
-        <a href="#" class="nav-item">
-          <i class="fas fa-history"></i>
-          <span>Order History</span>
-        </a>
-        <a href="#" class="nav-item">
-          <i class="fas fa-headset"></i>
-          <span>Support</span>
-        </a>
-        <a href="AccountSettingsStudent.html" class="nav-item">
-          <i class="fas fa-user-cog"></i>
-          <span>Account Settings</span>
-        </a>
-        <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="nav-item logout">
-          <i class="fas fa-sign-out-alt"></i>
-          <span>Logout</span>
-        </a>
-      </nav>
-    </aside>
+      </a>
+    </div>
+    <div class="header-right">
+      <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
+      <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="sign-out-button">Sign Out</a>
+    </div>
+  </header>
 
+  <div class="dashboard-container">
     <!-- Main Content Area -->
     <main class="main-content">
-      <!-- Top Header -->
-      <header class="dashboard-header">
-        <div class="header-left">
-          <button class="hamburger" id="menu-toggle" aria-label="Toggle Menu">
-            <i class="fas fa-bars"></i>
-          </button>
-          <div class="header-logo">
-            <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="nav-logo">
-          </div>
-        </div>
-        <div class="header-right">
-          <button class="notification-btn" aria-label="Notifications">
-            <i class="fas fa-bell"></i>
-            <span class="notification-badge">3</span>
-          </button>
-          <a href="AccountSettingsStudent.html" class="user-profile-mini">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-picture-mini">
-            <span id="user-name">Loading...</span>
-          </a>
-        </div>
-      </header>
-
       <!-- Dashboard Content -->
       <div class="dashboard-content">
         <!-- Profile Section -->
