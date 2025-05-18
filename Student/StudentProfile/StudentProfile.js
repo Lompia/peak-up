@@ -519,4 +519,8 @@ window.rateMeal = rateMeal;
 window.orderMeal = orderMeal;
 window.addToCart = addToCart;
 
-
+document.querySelectorAll('.edit-btn').forEach(button => {
+  button.addEventListener('click', () => {
+      window.location.href = '../StudentEdit/StudentEdit.html';
+  });
+});
