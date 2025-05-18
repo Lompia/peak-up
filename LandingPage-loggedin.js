@@ -35,7 +35,7 @@ const PROFILE_PATHS = {
   [USER_TYPES.FACULTY]: {
     profile: "Faculty/FacultyProfile/FacultyProfile.html",
     orders: "Faculty/FacultyOrder/FacultyOrder.html",
-    settings: "Faculty/FacultyEdit/FacultyEdit.html",
+    settings: "Faculty/FacultyProfile/AccountSettingsFaculty.html", // Updated path for faculty account settings
   },
   [USER_TYPES.VENDOR]: {
     profile: "Vendor/VendorProfile/VendorProfile.html",
@@ -307,6 +307,15 @@ document.addEventListener("DOMContentLoaded", () => {
       link.style.color = "#333"
       link.style.transition = "background-color 0.2s"
 
+      // Add special handling for faculty account settings
+      if (userType === USER_TYPES.FACULTY && option.text === "Account Settings") {
+        link.addEventListener("click", (e) => {
+          e.preventDefault()
+          console.log("Faculty account settings clicked - using direct navigation")
+          window.location.href = "Faculty/FacultyProfile/AccountSettingsFaculty.html"
+        })
+      }
+
       link.addEventListener("mouseover", () => {
         link.style.backgroundColor = "#f5f5f5"
       })
@@ -504,4 +513,26 @@ document.addEventListener("DOMContentLoaded", () => {
     // Start the rotation
     setInterval(rotateDishes, 3000)
   }
+
+  // Direct override for faculty account settings link
+  // This will find any existing "Account Settings" links and update them
+  setTimeout(() => {
+    const userType = sessionStorage.getItem("userType")
+    if (userType === USER_TYPES.FACULTY) {
+      console.log("Applying direct override for faculty account settings links")
+      document.querySelectorAll("a").forEach((link) => {
+        if (link.textContent.trim() === "Account Settings") {
+          console.log("Found Account Settings link, updating href")
+          link.href = "Faculty/FacultyProfile/AccountSettingsFaculty.html"
+
+          // Add click event listener to ensure correct navigation
+          link.addEventListener("click", (e) => {
+            e.preventDefault()
+            console.log("Faculty account settings clicked - using direct navigation")
+            window.location.href = "Faculty/FacultyProfile/AccountSettingsFaculty.html"
+          })
+        }
+      })
+    }
+  }, 1000) // Delay to ensure DOM is fully loaded
 })

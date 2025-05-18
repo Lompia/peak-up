@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
   
     // Add event listeners to all navigation links
     const navigationLinks = document.querySelectorAll(
-      ".dashboard-item, a[href*='MenuList'], a[href*='StudentOrder'], a[href*='StudentProfile']",
+      ".dashboard-item, a[href*='MenuList'], a[href*='StudentOrder'], a[href*='StudentProfile'], a[href*='FacultyOrder'], a[href*='FacultyProfile']",
     )
   
     navigationLinks.forEach((link) => {
@@ -77,8 +77,11 @@ document.addEventListener("DOMContentLoaded", () => {
           // Check if we're already on this page
           if (
             (currentPath.includes("studentorder") && targetUrl.toLowerCase().includes("studentorder")) ||
+            (currentPath.includes("facultyorder") && targetUrl.toLowerCase().includes("studentorder")) ||
+            (currentPath.includes("facultyorder") && targetUrl.toLowerCase().includes("facultyorder")) ||
             (currentPath.includes("menulist") && targetUrl.toLowerCase().includes("menulist")) ||
-            (currentPath.includes("studentprofile") && targetUrl.toLowerCase().includes("studentprofile"))
+            (currentPath.includes("studentprofile") && targetUrl.toLowerCase().includes("studentprofile")) ||
+            (currentPath.includes("facultyprofile") && targetUrl.toLowerCase().includes("facultyprofile"))
           ) {
             // Update onclick to prevent navigation if already on this page
             item.setAttribute("onclick", "event.preventDefault(); return false;")
@@ -88,7 +91,12 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   
     // Determine which menu item should be active
-    if (currentPath.includes("studentorder") || currentPath.includes("student/studentorder")) {
+    if (
+      currentPath.includes("studentorder") ||
+      currentPath.includes("student/studentorder") ||
+      currentPath.includes("facultyorder") ||
+      currentPath.includes("faculty/facultyorder")
+    ) {
       // Activate Orders menu item
       document.querySelectorAll(".dashboard-item").forEach((item) => {
         if (item.textContent.trim().includes("Orders") || item.getAttribute("data-page") === "orders") {
@@ -102,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
           item.classList.add("active")
         }
       })
-    } else if (currentPath.includes("studentprofile")) {
+    } else if (currentPath.includes("studentprofile") || currentPath.includes("facultyprofile")) {
       // Activate Profile menu item
       document.querySelectorAll(".dashboard-item").forEach((item) => {
         if (item.textContent.trim().includes("Profile") || item.getAttribute("data-page") === "profile") {

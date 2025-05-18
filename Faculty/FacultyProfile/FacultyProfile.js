@@ -5,7 +5,7 @@ import {
   ref as storageRef,
   uploadBytes,
   getDownloadURL,
-} from "https://www.gstatic.com/firebasejs/9.22.1/firebase-storage.js"
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js"
 import {
   getFirestore,
   doc,
@@ -17,15 +17,47 @@ import {
   orderBy,
   limit,
   getDocs,
-  setDoc,
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
-import { firebaseConfig } from "../firebaseConfig.js"
+
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+  authDomain: "login-3350f.firebaseapp.com",
+  projectId: "login-3350f",
+  storageBucket: "login-3350f.appspot.com",
+  messagingSenderId: "39316395839",
+  appId: "1:39316395839:web:d685f27adbe81961d1658a",
+}
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
 const db = getFirestore(app)
-const storage = getStorage(app)
+
+// Add debugging flag - MOVED BEFORE IT'S USED
+const DEBUG = true
+
+function debugLog(...args) {
+  if (DEBUG) {
+    console.log(...args)
+  }
+}
+
+// Initialize storage with error handling
+let storage = null
+try {
+  storage = getStorage(app)
+  debugLog("Firebase Storage initialized successfully")
+} catch (error) {
+  console.warn("Firebase Storage initialization failed:", error)
+  debugLog("Continuing without storage functionality")
+}
+
+// Add console log to verify initialization
+console.log("Firebase initialized with config:", {
+  projectId: firebaseConfig.projectId,
+  authDomain: firebaseConfig.authDomain,
+})
 
 // DOM Elements
 const menuToggle = document.querySelector(".hamburger")
@@ -49,19 +81,17 @@ let userData = null
 let userFavorites = []
 let isDataLoading = true
 
+// Add this near the top of the file, after the state variables section
+// Preload the placeholder profile image
+const defaultProfilePic =
+  "data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3e%3crect width='150' height='150' fill='%23e0e0e0'/%3e%3ctext x='75' y='75' font-size='20' text-anchor='middle' dominant-baseline='middle' fill='%23858585'%3eProfile%3c/text%3e%3c/svg%3e"
+const placeholderImage = new Image()
+placeholderImage.src = defaultProfilePic
+placeholderImage.crossOrigin = "anonymous"
+
 // Show/hide loading indicator
 function setLoading(isLoading) {
   isDataLoading = isLoading
-  const profileSection = document.querySelector(".profile-section")
-  
-  if (profileSection) {
-    if (isLoading) {
-      profileSection.classList.add("loading")
-    } else {
-      profileSection.classList.remove("loading")
-    }
-  }
-  
   if (isLoading) {
     loadingIndicator.style.display = "flex"
   } else {
@@ -71,64 +101,40 @@ function setLoading(isLoading) {
 
 // Initialize profile data
 document.addEventListener("DOMContentLoaded", () => {
+  debugLog("DOM Content Loaded")
   setLoading(true)
-
-  // Add loading indicator styles
-  const style = document.createElement("style")
-  style.textContent = `
-    .loading {
-      opacity: 0.7;
-      pointer-events: none;
-    }
-    
-    .profile-section {
-      transition: opacity 0.3s ease;
-    }
-    
-    .loading-indicator {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(255, 255, 255, 0.8);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999;
-    }
-    
-    .spinner {
-      width: 50px;
-      height: 50px;
-      border: 5px solid #f3f3f3;
-      border-top: 5px solid #376c03;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-bottom: 20px;
-    }
-    
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-  `
-  document.head.appendChild(style)
 
   // Check authentication status
   onAuthStateChanged(auth, async (user) => {
+    debugLog("Auth State Changed:", user?.email)
+
     if (user) {
       currentUser = user
+      debugLog("Current User:", currentUser.uid, currentUser.email)
+
       try {
+        // First verify if the user is a faculty member
+        const userRef = doc(db, "faculty", user.uid)
+        debugLog("Checking faculty document at:", userRef.path)
+
+        const userDoc = await getDoc(userRef)
+        debugLog("Faculty document exists:", userDoc.exists())
+
+        if (!userDoc.exists()) {
+          debugLog("No faculty document found")
+          showMessage("Faculty profile not found. Please contact support.", "error")
+          return
+        }
+
         await loadAllData()
       } catch (error) {
-        console.error("Error loading data:", error)
-        showMessage("Error loading profile data. Please try again later.", "error")
+        console.error("Error in auth state change:", error)
+        showMessage("Error loading profile data", "error")
       } finally {
         setLoading(false)
       }
     } else {
+      debugLog("No user logged in, redirecting")
       setLoading(false)
       window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
     }
@@ -141,44 +147,32 @@ document.addEventListener("DOMContentLoaded", () => {
 // Load all data in parallel
 async function loadAllData() {
   try {
+    debugLog("Starting loadAllData")
     setLoading(true)
-    showMessage("Loading profile data...", "info")
 
-    // Clear loading placeholders
-    const loadingElements = {
-      'profile-name': "Loading...",
-      'user-name': "Loading...",
-      'faculty-id': "Faculty ID: -",
-      'department': "Department: -",
-      'email': "Email: -",
-      'user-type': "User Type: Faculty"
+    // Load profile first
+    const profileData = await loadUserProfile()
+    if (!profileData) {
+      debugLog("No profile data loaded")
+      return
     }
 
-    // Set loading state for all elements
-    Object.entries(loadingElements).forEach(([id, value]) => {
-      const element = document.getElementById(id)
-      if (element) {
-        element.textContent = value
-      }
-    })
-
-    // First load user profile
-    await loadUserProfile()
-
     // Then load other data in parallel
-    await Promise.all([
-      loadCurrentOrders(),
-      loadOrderHistory(),
-      loadPopularItems(),
-      loadFavoriteMeals(),
-      loadAnnouncements(),
-    ])
+    const loadingPromises = [
+      loadCurrentOrders().catch((e) => debugLog("Error loading orders:", e)),
+      loadOrderHistory().catch((e) => debugLog("Error loading history:", e)),
+      loadPopularItems().catch((e) => debugLog("Error loading popular items:", e)),
+      loadFavoriteMeals().catch((e) => debugLog("Error loading favorites:", e)),
+      loadAnnouncements().catch((e) => debugLog("Error loading announcements:", e)),
+    ]
+
+    await Promise.allSettled(loadingPromises)
+    debugLog("All data loading completed")
 
     showMessage("Profile data loaded successfully", "success")
   } catch (error) {
-    console.error("Error loading all data:", error)
-    showMessage("Error loading profile data. Please try again.", "error")
-    throw error
+    console.error("Error in loadAllData:", error)
+    showMessage("Some data failed to load", "error")
   } finally {
     setLoading(false)
   }
@@ -187,94 +181,127 @@ async function loadAllData() {
 // Load user profile
 async function loadUserProfile() {
   try {
+    debugLog("Loading faculty profile for:", currentUser.uid)
     const docRef = doc(db, "faculty", currentUser.uid)
     const docSnap = await getDoc(docRef)
 
+    debugLog("Faculty document exists:", docSnap.exists())
     if (docSnap.exists()) {
       userData = docSnap.data()
+      debugLog("Raw faculty data:", userData)
 
-      // Update profile information with proper error handling
-      const displayName = `${userData.personal?.firstName || ""} ${userData.personal?.lastName || ""}`.trim()
-      
-      // Update all profile elements
-      const profileElements = {
-        'profile-name': displayName || "Faculty",
-        'user-name': displayName || "Faculty",
-        'faculty-id': `Faculty ID: ${userData.facultyId || "-"}`,
-        'department': `Department: ${userData.department || "-"}`,
-        'email': `Email: ${userData.email || currentUser.email || "-"}`,
-        'user-type': `User Type: ${userData.role || "Faculty"}`
+      // Extract data using optional chaining
+      const personal = userData?.personal || {}
+      const school = userData?.school || {}
+      const account = userData?.account || {}
+
+      debugLog("Extracted data:", { personal, school, account })
+
+      // Build full name
+      const fullName =
+        `${personal.givenName || ""} ${personal.middleInitial ? personal.middleInitial + "." : ""} ${personal.familyName || ""}`.trim()
+      debugLog("Full name:", fullName)
+
+      // Update all name fields
+      if (userName) {
+        userName.textContent = fullName || "Faculty"
+        debugLog("Updated userName")
       }
 
-      // Update each element if it exists
-      Object.entries(profileElements).forEach(([id, value]) => {
+      if (profileName) {
+        profileName.textContent = fullName || "Faculty"
+        debugLog("Updated profileName")
+      }
+
+      // Update faculty details
+      if (facultyId) {
+        facultyId.textContent = `Faculty ID: ${school.id || "-"}`
+        debugLog("Updated facultyId")
+      }
+
+      if (department) {
+        department.textContent = `Department: ${school.department || "-"}`
+        debugLog("Updated department")
+      }
+
+      if (email) {
+        email.textContent = `Email: ${account.email || currentUser.email || "-"}`
+        debugLog("Updated email")
+      }
+
+      // Update user type
+      const userTypeElement = document.getElementById("user-type")
+      if (userTypeElement) {
+        userTypeElement.textContent = "User Type: Faculty"
+        debugLog("Updated userType")
+      }
+
+      // Update additional personal information
+      const personalFields = {
+        age: personal.age || "-",
+        birthdate: personal.birthDate || "-",
+        sex: personal.sex || "-",
+      }
+
+      Object.entries(personalFields).forEach(([id, value]) => {
         const element = document.getElementById(id)
         if (element) {
           element.textContent = value
+          debugLog(`Updated ${id}:`, value)
         }
       })
 
-      // Update profile pictures
-      const defaultProfilePic = "../../assets/images/default-profile.png"
-      document.querySelectorAll(".profile-picture, .profile-picture-mini").forEach((img) => {
-        img.src = userData.profilePicture || defaultProfilePic
-        img.onerror = () => {
+      // Replace the existing profile picture update code in loadUserProfile() with this improved version
+      // Find this section in loadUserProfile() function:
+      // Update profile pictures with fallback to prevent infinite loops
+      const profilePictures = document.querySelectorAll(".profile-picture, .profile-picture-mini")
+      profilePictures.forEach((img) => {
+        // Set a flag to prevent infinite error loops
+        let hasErrored = false
+
+        // Add a loading class
+        img.classList.add("loading")
+
+        // Set initial image source
+        if (userData.profilePicture) {
+          img.src = userData.profilePicture
+        } else {
           img.src = defaultProfilePic
         }
-      })
 
-      showMessage("Profile loaded successfully", "success")
-      return userData
-    } else {
-      console.warn("No faculty document found for user:", currentUser.uid)
-      showMessage("Creating new profile...", "info")
-
-      // Create a basic profile if none exists
-      const basicProfile = {
-        personal: {
-          firstName: currentUser.displayName ? currentUser.displayName.split(" ")[0] : "",
-          lastName: currentUser.displayName ? currentUser.displayName.split(" ").slice(1).join(" ") : "",
-        },
-        email: currentUser.email,
-        role: "Faculty",
-        facultyId: "TBD",
-        department: "Unassigned",
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-
-      try {
-        // Create new faculty document
-        await setDoc(doc(db, "faculty", currentUser.uid), basicProfile)
-        
-        // Update UI with basic info
-        const profileElements = {
-          'profile-name': currentUser.displayName || "Faculty",
-          'user-name': currentUser.displayName || "Faculty",
-          'faculty-id': "Faculty ID: TBD",
-          'department': "Department: Unassigned",
-          'email': `Email: ${currentUser.email || "-"}`,
-          'user-type': "User Type: Faculty"
+        // Handle successful load
+        img.onload = () => {
+          img.classList.remove("loading")
+          debugLog("Profile picture loaded successfully")
         }
 
-        Object.entries(profileElements).forEach(([id, value]) => {
-          const element = document.getElementById(id)
-          if (element) {
-            element.textContent = value
-          }
-        })
+        // Handle error only once
+        img.onerror = () => {
+          if (!hasErrored) {
+            debugLog("Profile picture load error, using default")
+            hasErrored = true
+            img.src = defaultProfilePic
 
-        showMessage("New profile created successfully", "success")
-        return basicProfile
-      } catch (error) {
-        console.error("Error creating new profile:", error)
-        showMessage("Error creating new profile", "error")
-        throw error
-      }
+            // If even the default fails, use a data URI as last resort
+            img.onerror = () => {
+              debugLog("Default profile picture failed, using data URI")
+              img.src =
+                "data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3e%3crect width='150' height='150' fill='%23e0e0e0'/%3e%3ctext x='75' y='75' font-size='20' text-anchor='middle' dominant-baseline='middle' fill='%23858585'%3eProfile%3c/text%3e%3c/svg%3e"
+            }
+          }
+        }
+      })
+
+      showMessage("Faculty profile loaded successfully", "success")
+      return userData
+    } else {
+      console.warn("Faculty profile not found for:", currentUser.uid)
+      showMessage("Faculty profile not found. Please contact support.", "error")
+      return null
     }
   } catch (error) {
-    console.error("Error loading profile:", error)
-    showMessage("Error loading profile data", "error")
+    console.error("Error loading faculty profile:", error)
+    showMessage("Error loading faculty profile", "error")
     throw error
   }
 }
@@ -318,7 +345,7 @@ function createFoodCard(meal) {
 
   card.innerHTML = `
     <div class="food-image">
-      <img src="${meal.image || ""}" alt="${meal.name}" onerror="this.src='https://via.placeholder.com/150?text=Food'">
+      <img src="${meal.image || ""}" alt="${meal.name}" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\' viewBox=\'0 0 150 150\'%3e%3crect width=\'150\' height=\'150\' fill=\'%23e0e0e0\'/%3e%3ctext x=\'75\' y=\'75\' font-size=\'20\' text-anchor=\'middle\' dominant-baseline=\'middle\' fill=\'%23858585\'%3eFood%3c/text%3e%3c/svg%3e'">
       ${meal.rating ? `<div class="rating"><i class="fas fa-star"></i> ${meal.rating.toFixed(1)}</div>` : ""}
     </div>
     <div class="food-info">
@@ -341,41 +368,47 @@ function createFoodCard(meal) {
   return card
 }
 
-// Load current orders
+// Load current orders - Modified to handle missing index
 async function loadCurrentOrders() {
   try {
-    const ordersRef = collection(db, "orders")
-    const q = query(
-      ordersRef,
-      where("userId", "==", currentUser.uid),
-      where("status", "in", ["preparing", "ready"]),
-      orderBy("orderDate", "desc"),
-    )
-
-    const querySnapshot = await getDocs(q)
     const ordersGrid = document.querySelector(".orders-grid")
-
     if (!ordersGrid) return
 
-    ordersGrid.innerHTML = ""
+    // Start with empty state
+    ordersGrid.innerHTML = '<p class="no-orders">No current orders</p>'
 
-    if (querySnapshot.empty) {
-      ordersGrid.innerHTML = '<p class="no-orders">No current orders</p>'
-      return
+    // Try a simplified query without ordering (will work without index)
+    try {
+      const ordersRef = collection(db, "orders")
+      const q = query(
+        ordersRef,
+        where("userId", "==", currentUser.uid),
+        where("status", "in", ["preparing", "ready"]),
+        // Removed the orderBy that requires an index
+      )
+
+      const querySnapshot = await getDocs(q)
+
+      if (!querySnapshot.empty) {
+        // If we got results, clear the previous message
+        ordersGrid.innerHTML = ""
+
+        querySnapshot.forEach((doc) => {
+          const order = { id: doc.id, ...doc.data() }
+          const orderCard = createOrderCard(order)
+          ordersGrid.appendChild(orderCard)
+        })
+      }
+    } catch (error) {
+      // If even the simplified query fails, keep the empty state
+      console.error("Error in orders query:", error)
     }
-
-    querySnapshot.forEach((doc) => {
-      const order = { id: doc.id, ...doc.data() }
-      const orderCard = createOrderCard(order)
-      ordersGrid.appendChild(orderCard)
-    })
   } catch (error) {
     console.error("Error loading orders:", error)
     const ordersGrid = document.querySelector(".orders-grid")
     if (ordersGrid) {
-      ordersGrid.innerHTML = '<div class="error-message">Failed to load current orders</div>'
+      ordersGrid.innerHTML = '<p class="no-orders">No current orders</p>'
     }
-    throw error
   }
 }
 
@@ -416,42 +449,47 @@ function createOrderCard(order) {
   return card
 }
 
-// Load order history
+// Load order history - Modified to handle missing index
 async function loadOrderHistory() {
   try {
-    const ordersRef = collection(db, "orders")
-    const q = query(
-      ordersRef,
-      where("userId", "==", currentUser.uid),
-      where("status", "==", "completed"),
-      orderBy("orderDate", "desc"),
-      limit(5),
-    )
-
-    const querySnapshot = await getDocs(q)
     const historyList = document.querySelector(".history-list")
-
     if (!historyList) return
 
-    historyList.innerHTML = ""
+    // Start with empty state
+    historyList.innerHTML = '<p class="no-history">No order history</p>'
 
-    if (querySnapshot.empty) {
-      historyList.innerHTML = '<p class="no-history">No order history</p>'
-      return
+    // Try a simplified query without ordering (will work without index)
+    try {
+      const ordersRef = collection(db, "orders")
+      const q = query(
+        ordersRef,
+        where("userId", "==", currentUser.uid),
+        where("status", "==", "completed"),
+        // Removed the orderBy that requires an index
+      )
+
+      const querySnapshot = await getDocs(q)
+
+      if (!querySnapshot.empty) {
+        // If we got results, clear the previous message
+        historyList.innerHTML = ""
+
+        querySnapshot.forEach((doc) => {
+          const order = { id: doc.id, ...doc.data() }
+          const historyItem = createHistoryItem(order)
+          historyList.appendChild(historyItem)
+        })
+      }
+    } catch (error) {
+      // If even the simplified query fails, keep the empty state
+      console.error("Error in history query:", error)
     }
-
-    querySnapshot.forEach((doc) => {
-      const order = { id: doc.id, ...doc.data() }
-      const historyItem = createHistoryItem(order)
-      historyList.appendChild(historyItem)
-    })
   } catch (error) {
     console.error("Error loading history:", error)
     const historyList = document.querySelector(".history-list")
     if (historyList) {
-      historyList.innerHTML = '<div class="error-message">Failed to load order history</div>'
+      historyList.innerHTML = '<p class="no-history">No order history</p>'
     }
-    throw error
   }
 }
 
@@ -584,7 +622,7 @@ function createFavoriteCard(meal) {
   card.className = "favorite-card"
 
   card.innerHTML = `
-    <img src="${meal.image || ""}" alt="${meal.name}" class="meal-image" onerror="this.src='https://via.placeholder.com/150?text=Food'">
+    <img src="${meal.image || ""}" alt="${meal.name}" class="meal-image" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\' viewBox=\'0 0 150 150\'%3e%3crect width=\'150\' height=\'150\' fill=\'%23e0e0e0\'/%3e%3ctext x=\'75\' y=\'75\' font-size=\'20\' text-anchor=\'middle\' dominant-baseline=\'middle\' fill=\'%23858585\'%3eFood%3c/text%3e%3c/svg%3e'">
     <h3>${meal.name || "Unnamed Item"}</h3>
     <p class="price">₱${(meal.price || 0).toFixed(2)}</p>
     <button class="order-btn" data-meal-id="${meal.id}">Order Now</button>
@@ -616,36 +654,46 @@ function showNoFavorites() {
   }
 }
 
-// Load announcements
+// Load announcements - Modified to handle missing index
 async function loadAnnouncements() {
   try {
-    const announcementsRef = collection(db, "announcements")
-    const q = query(announcementsRef, where("active", "==", true), orderBy("date", "desc"), limit(5))
-
-    const querySnapshot = await getDocs(q)
     const announcementList = document.querySelector(".announcement-list")
-
     if (!announcementList) return
 
-    announcementList.innerHTML = ""
+    // Start with empty state
+    announcementList.innerHTML = '<p class="no-announcements">No announcements</p>'
 
-    if (querySnapshot.empty) {
-      announcementList.innerHTML = '<p class="no-announcements">No announcements</p>'
-      return
+    // Try a simplified query without ordering (will work without index)
+    try {
+      const announcementsRef = collection(db, "announcements")
+      const q = query(
+        announcementsRef,
+        where("active", "==", true),
+        // Removed the orderBy that requires an index
+      )
+
+      const querySnapshot = await getDocs(q)
+
+      if (!querySnapshot.empty) {
+        // If we got results, clear the previous message
+        announcementList.innerHTML = ""
+
+        querySnapshot.forEach((doc) => {
+          const announcement = { id: doc.id, ...doc.data() }
+          const announcementItem = createAnnouncementItem(announcement)
+          announcementList.appendChild(announcementItem)
+        })
+      }
+    } catch (error) {
+      // If even the simplified query fails, keep the empty state
+      console.error("Error in announcements query:", error)
     }
-
-    querySnapshot.forEach((doc) => {
-      const announcement = { id: doc.id, ...doc.data() }
-      const announcementItem = createAnnouncementItem(announcement)
-      announcementList.appendChild(announcementItem)
-    })
   } catch (error) {
     console.error("Error loading announcements:", error)
     const announcementList = document.querySelector(".announcement-list")
     if (announcementList) {
-      announcementList.innerHTML = '<div class="error-message">Failed to load announcements</div>'
+      announcementList.innerHTML = '<p class="no-announcements">No announcements</p>'
     }
-    throw error
   }
 }
 
@@ -823,11 +871,42 @@ document.addEventListener("click", (e) => {
   }
 })
 
-// Handle profile picture upload
+// Modify profile picture handling to check for storage
+async function updateProfilePicture(file) {
+  if (!storage) {
+    showMessage("Profile picture upload is not available", "error")
+    return null
+  }
+
+  try {
+    const imageRef = storageRef(storage, `profile-pictures/${currentUser.uid}`)
+    const metadata = {
+      contentType: file.type,
+      customMetadata: {
+        "Access-Control-Allow-Origin": "*",
+      },
+    }
+    await uploadBytes(imageRef, file, metadata)
+    const downloadURL = await getDownloadURL(imageRef)
+    const cacheBustedURL = `${downloadURL}?t=${new Date().getTime()}`
+    return cacheBustedURL
+  } catch (error) {
+    console.error("Error uploading profile picture:", error)
+    showMessage("Failed to upload profile picture", "error")
+    return null
+  }
+}
+
+// Update the edit icon click handler
 const editIcon = document.querySelector(".edit-icon")
 if (editIcon) {
-  editIcon.addEventListener("click", (e) => {
+  editIcon.addEventListener("click", async (e) => {
     e.preventDefault()
+    if (!storage) {
+      showMessage("Profile picture upload is not available", "error")
+      return
+    }
+
     const input = document.createElement("input")
     input.type = "file"
     input.accept = "image/*"
@@ -836,25 +915,46 @@ if (editIcon) {
       if (file) {
         try {
           setLoading(true)
-          const imageRef = storageRef(storage, `profile-pictures/${currentUser.uid}`)
-          await uploadBytes(imageRef, file)
-          const downloadURL = await getDownloadURL(imageRef)
+          const downloadURL = await updateProfilePicture(file)
 
-          // Update profile picture in Firestore
-          const userRef = doc(db, "faculty", currentUser.uid)
-          await updateDoc(userRef, {
-            profilePicture: downloadURL,
-          })
+          if (downloadURL) {
+            const userRef = doc(db, "faculty", currentUser.uid)
+            await updateDoc(userRef, {
+              profilePicture: downloadURL,
+            })
 
-          // Update all profile pictures
-          document.querySelectorAll(".profile-picture, .profile-picture-mini").forEach((img) => {
-            img.src = downloadURL
-          })
+            const profilePictures = document.querySelectorAll(".profile-picture, .profile-picture-mini")
+            profilePictures.forEach((img) => {
+              let hasErrored = false
+              img.classList.add("loading")
+              img.crossOrigin = "anonymous"
+              img.src = downloadURL
 
-          showMessage("Profile picture updated successfully!", "success")
+              img.onload = () => {
+                img.classList.remove("loading")
+                debugLog("Updated profile picture loaded successfully")
+              }
+
+              img.onerror = () => {
+                if (!hasErrored) {
+                  debugLog("Updated profile picture load error, using default")
+                  hasErrored = true
+                  img.src = defaultProfilePic
+
+                  img.onerror = () => {
+                    debugLog("Default profile picture failed, using data URI")
+                    img.src =
+                      "data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3e%3crect width='150' height='150' fill='%23e0e0e0'/%3e%3ctext x='75' y='75' font-size='20' text-anchor='middle' dominant-baseline='middle' fill='%23858585'%3eProfile%3c/text%3e%3c/svg%3e"
+                  }
+                }
+              }
+            })
+
+            showMessage("Profile picture updated successfully!", "success")
+          }
         } catch (error) {
-          console.error("Error uploading profile picture:", error)
-          showMessage("Error uploading profile picture", "error")
+          console.error("Error updating profile picture:", error)
+          showMessage("Error updating profile picture", "error")
         } finally {
           setLoading(false)
         }
@@ -886,7 +986,6 @@ function setupSignOutFunctionality() {
       if (signoutModal) {
         signoutModal.style.display = "flex"
       } else {
-        // If modal doesn't exist, just sign out directly
         signOut(auth)
           .then(() => {
             window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
@@ -919,7 +1018,6 @@ function setupSignOutFunctionality() {
     })
   }
 
-  // Close modal when clicking outside
   window.addEventListener("click", (e) => {
     if (signoutModal && e.target === signoutModal) {
       signoutModal.style.display = "none"
@@ -929,14 +1027,12 @@ function setupSignOutFunctionality() {
 
 // Show message function
 function showMessage(message, type = "success") {
-  // Remove any existing messages
   const existingMessages = document.querySelectorAll(".message")
   existingMessages.forEach((msg) => msg.remove())
 
   const messageDiv = document.createElement("div")
   messageDiv.className = `message ${type}-message`
 
-  // Add icon based on message type
   const icon = document.createElement("i")
   icon.className = `fas ${type === "success" ? "fa-check-circle" : type === "error" ? "fa-exclamation-circle" : "fa-info-circle"}`
   messageDiv.appendChild(icon)
@@ -947,12 +1043,10 @@ function showMessage(message, type = "success") {
 
   document.body.appendChild(messageDiv)
 
-  // Add animation class
   setTimeout(() => {
     messageDiv.classList.add("show")
   }, 10)
 
-  // Remove after delay
   setTimeout(() => {
     messageDiv.classList.remove("show")
     messageDiv.classList.add("hide")

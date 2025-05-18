@@ -53,26 +53,51 @@ document.addEventListener("DOMContentLoaded", () => {
   // Function to update user profile in side menu
   async function updateUserProfile(user) {
     try {
-      // Try to get user data from students collection first
-      let userDoc = await db.collection("students").doc(user.uid).get()
+      // Try to get user data from faculty collection first
+      let userDoc = await db.collection("faculty").doc(user.uid).get()
+      let userType = "faculty"
+
+      // If not found in faculty, try students collection
+      if (!userDoc.exists) {
+        userDoc = await db.collection("students").doc(user.uid).get()
+        userType = "student"
+      }
 
       // If not found in students, try users collection
       if (!userDoc.exists) {
         userDoc = await db.collection("users").doc(user.uid).get()
+        userType = "user"
+      }
+
+      // Update the orders link based on user type
+      const ordersLink = document.getElementById("orders-link")
+      if (ordersLink) {
+        ordersLink.addEventListener("click", () => {
+          if (userType === "faculty") {
+            window.location.href = "Faculty/FacultyOrder/FacultyOrder.html"
+          } else {
+            window.location.href = "Student/StudentOrder/StudentOrder.html"
+          }
+        })
       }
 
       if (userDoc.exists) {
         const userData = userDoc.data()
 
-        // Update user name
+        // Update user name based on collection type
         const userName = document.querySelector(".user-name")
         if (userName) {
-          if (userData.personal) {
-            // Student collection format
+          if (userType === "faculty") {
+            // Faculty name format
+            userName.textContent =
+              `${userData.personal?.givenName || ""} ${userData.personal?.middleInitial || ""} ${userData.personal?.familyName || ""}`.trim() ||
+              "Faculty"
+          } else if (userType === "student") {
+            // Student name format
             userName.textContent =
               `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Student"
           } else {
-            // Users collection format
+            // Default user format
             userName.textContent = userData.name || "User"
           }
         }
@@ -89,6 +114,53 @@ document.addEventListener("DOMContentLoaded", () => {
         if (userData.profilePicture) {
           if (userAvatar) userAvatar.src = userData.profilePicture
           if (profileImg) profileImg.src = userData.profilePicture
+        }
+
+        // Update side menu links based on user type
+        const sideMenuLinks = document.querySelector(".side-menu-links")
+        if (sideMenuLinks) {
+          const menuContent =
+            userType === "faculty"
+              ? `
+              <a href="FacultyProfile/FacultyProfile.html" class="menu-link">
+                <i class="fas fa-user-circle"></i>
+                <span>Faculty Profile</span>
+              </a>
+              <a href="FacultyOrder/FacultyOrder.html" class="menu-link">
+                <i class="fas fa-clipboard-list"></i>
+                <span>Orders</span>
+              </a>
+              <a href="#" class="menu-link" id="side-menu-signout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Sign Out</span>
+              </a>
+            `
+              : `
+              <a href="StudentProfile/StudentProfile.html" class="menu-link">
+                <i class="fas fa-user-circle"></i>
+                <span>Profile</span>
+              </a>
+              <a href="Orders/Orders.html" class="menu-link">
+                <i class="fas fa-clipboard-list"></i>
+                <span>Orders</span>
+              </a>
+              <a href="#" class="menu-link" id="side-menu-signout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Sign Out</span>
+              </a>
+            `
+
+          sideMenuLinks.innerHTML = menuContent
+
+          // Reinitialize sign out button event listener
+          const sideMenuSignoutBtn = document.getElementById("side-menu-signout")
+          if (sideMenuSignoutBtn) {
+            sideMenuSignoutBtn.addEventListener("click", (e) => {
+              e.preventDefault()
+              const signoutModal = document.getElementById("signout-modal")
+              signoutModal.style.display = "flex"
+            })
+          }
         }
       }
     } catch (error) {
@@ -297,6 +369,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initialize drag-to-scroll for all menu item containers
     initializeDragToScroll()
+
+    // Initialize orders link
+    initializeOrdersLink()
   }
 
   // Function to initialize drag-to-scroll functionality
@@ -956,5 +1031,49 @@ document.addEventListener("DOMContentLoaded", () => {
         message.remove()
       }, 300)
     }, 3000)
+  }
+
+  // Function to initialize orders link based on user type
+  function initializeOrdersLink() {
+    const ordersLink = document.getElementById("orders-link")
+    if (ordersLink) {
+      ordersLink.addEventListener("click", () => {
+        // Get the current user
+        const user = auth.currentUser
+        if (!user) return
+
+        // Check user type
+        checkUserType(user.uid).then((userType) => {
+          if (userType === "faculty") {
+            window.location.href = "Faculty/FacultyOrder/FacultyOrder.html"
+          } else {
+            window.location.href = "Student/StudentOrder/StudentOrder.html"
+          }
+        })
+      })
+    }
+  }
+
+  // Function to check user type
+  async function checkUserType(userId) {
+    try {
+      // Check if user is faculty
+      const facultyDoc = await db.collection("faculty").doc(userId).get()
+      if (facultyDoc.exists) {
+        return "faculty"
+      }
+
+      // Check if user is student
+      const studentDoc = await db.collection("students").doc(userId).get()
+      if (studentDoc.exists) {
+        return "student"
+      }
+
+      // Default to student if not found in either collection
+      return "student"
+    } catch (error) {
+      console.error("Error checking user type:", error)
+      return "student" // Default to student on error
+    }
   }
 })

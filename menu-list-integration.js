@@ -8,7 +8,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   
     // Add direct navigation to links that go to StudentOrder or StudentProfile
-    const links = document.querySelectorAll('a[href*="StudentOrder"], a[href*="studentorder"], a[href*="StudentProfile"]')
+    const links = document.querySelectorAll(
+      'a[href*="StudentOrder"], a[href*="studentorder"], a[href*="StudentProfile"], a[href*="FacultyOrder"], a[href*="facultyorder"], a[href*="FacultyProfile"]',
+    )
   
     links.forEach((link) => {
       link.addEventListener("click", function (e) {
@@ -44,18 +46,49 @@ document.addEventListener("DOMContentLoaded", () => {
       })
     }
   
-    // Update the Orders link to point to the correct location
-    const ordersLinks = document.querySelectorAll('a[href*="StudentOrder"], a[onclick*="StudentOrder"]')
-    ordersLinks.forEach((link) => {
-      if (link.getAttribute("href")) {
-        link.setAttribute("href", "../student/studentorder/studentorder.html")
-      }
+    // Determine if the user is a faculty or student based on URL or localStorage
+    const isFaculty =
+      localStorage.getItem("userType") === "faculty" || document.referrer.toLowerCase().includes("faculty")
   
-      if (link.getAttribute("onclick")) {
-        const onclick = link.getAttribute("onclick")
-        const newOnclick = onclick.replace(/StudentOrder\/StudentOrder\.html/g, "student/studentorder/studentorder.html")
-        link.setAttribute("onclick", newOnclick)
+    // Update the Orders link to point to the correct location based on user type
+    const ordersLinks = document.querySelectorAll(
+      'a[href*="StudentOrder"], a[href*="FacultyOrder"], a[onclick*="StudentOrder"], a[onclick*="FacultyOrder"]',
+    )
+    ordersLinks.forEach((link) => {
+      if (isFaculty) {
+        // Faculty user - point to FacultyOrder
+        if (link.getAttribute("href")) {
+          link.setAttribute("href", "../Faculty/FacultyOrder/FacultyOrder.html")
+        }
+  
+        if (link.getAttribute("onclick")) {
+          const onclick = link.getAttribute("onclick")
+          const newOnclick = onclick
+            .replace(/StudentOrder\/StudentOrder\.html/g, "Faculty/FacultyOrder/FacultyOrder.html")
+            .replace(/FacultyOrder\/StudentOrder\.html/g, "Faculty/FacultyOrder/FacultyOrder.html")
+          link.setAttribute("onclick", newOnclick)
+        }
+      } else {
+        // Student user - point to StudentOrder
+        if (link.getAttribute("href")) {
+          link.setAttribute("href", "../Student/StudentOrder/StudentOrder.html")
+        }
+  
+        if (link.getAttribute("onclick")) {
+          const onclick = link.getAttribute("onclick")
+          const newOnclick = onclick
+            .replace(/StudentOrder\/StudentOrder\.html/g, "Student/StudentOrder/StudentOrder.html")
+            .replace(/FacultyOrder\/FacultyOrder\.html/g, "Student/StudentOrder/StudentOrder.html")
+          link.setAttribute("onclick", newOnclick)
+        }
       }
     })
+  
+    // Store the user type for future reference
+    if (isFaculty) {
+      localStorage.setItem("userType", "faculty")
+    } else {
+      localStorage.setItem("userType", "student")
+    }
   })
   

@@ -9,6 +9,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="LandingPage.css">
   <link rel="stylesheet" href="LandingPage-loggedin.css">
+  <!-- Add this script to preload user data before the page fully loads -->
+  <script>
+    // Try to get cached user data and update the UI as early as possible
+    document.addEventListener('DOMContentLoaded', function() {
+      const profileButtonText = document.querySelector(".profile-button span");
+      if (profileButtonText) {
+        // Try sessionStorage first
+        let cachedData = sessionStorage.getItem('studentData');
+        
+        // If not in sessionStorage, try localStorage
+        if (!cachedData) {
+          cachedData = localStorage.getItem('studentData');
+        }
+        
+        if (cachedData) {
+          try {
+            const studentData = JSON.parse(cachedData);
+            if (studentData.personal) {
+              const fullName = `${studentData.personal.givenName} ${studentData.personal.familyName}`;
+              profileButtonText.textContent = fullName;
+            }
+          } catch (error) {
+            console.error("Error parsing cached data:", error);
+          }
+        }
+      }
+    });
+  </script>
 </head>
 <body>
   
@@ -86,50 +114,35 @@
 
       <!-- Features Section -->
       <div class="features-section">
-        <div class="feature-card">          
-          <div class="feature-content">            
-            <div class="feature-icon">              
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">                
-                <circle cx="12" cy="12" r="10" />                
-                <polyline points="12 6 12 12 16 14" />             
-              </svg>            
-            </div>            
-            <h3 class="feature-title">Save Time</h3>          
-          </div>          
-          <div class="feature-description">            
-            Skip the long cafeteria lines! Order ahead through our system and pick up your food when it's ready. No more waiting around - just grab and go.          
-          </div>        
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </div>
+          <h3 class="feature-title">Save Time</h3>
         </div>
 
         <div class="feature-card">
-          <div class="feature-content">  
-            <div class="feature-icon">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
-            </div>
-              <h3 class="feature-title">Full Menu</h3>
-            </div>
-            <div class="feature-description">            
-              Through our system, you can browse the cafeteria's full menu and choose your favorite dishes.      
-            </div>
+          <div class="feature-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
           </div>
+          <h3 class="feature-title">Full Menu</h3>
+        </div>
 
         <div class="feature-card">
-          <div class="feature-content">  
-            <div class="feature-icon">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-            </div>
-            <h3 class="feature-title">Easy Pickup</h3>
+          <div class="feature-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
           </div>
-          <div class="feature-description">     
-            School or work got you busy and don't want to miss the peak times? Choose a convenient time to pick up your order.        
-          </div>
+          <h3 class="feature-title">Easy Pickup</h3>
         </div>
       </div>
 
