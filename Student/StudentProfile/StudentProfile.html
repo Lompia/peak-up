@@ -55,24 +55,18 @@
     <!-- Main Content Area -->
     <main class="main-content">
       <!-- Top Header -->
-      <header class="dashboard-header">
+      <header class="header">
         <div class="header-left">
-          <button class="hamburger" id="menu-toggle" aria-label="Toggle Menu">
-            <i class="fas fa-bars"></i>
-          </button>
-          <div class="header-logo">
-            <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="nav-logo">
-          </div>
+          <a href="../../LandingPage-loggedin.html">
+            <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+          </a>
         </div>
         <div class="header-right">
-          <button class="notification-btn" aria-label="Notifications">
-            <i class="fas fa-bell"></i>
-            <span class="notification-badge">3</span>
-          </button>
-          <a href="AccountSettingsStudent.html" class="user-profile-mini">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-picture-mini">
-            <span id="user-name">Loading...</span>
+          <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
+          <a href="AccountSettingsStudent.html" class="edit-button">
+            <i class="fas fa-edit"></i> Edit Profile
           </a>
+          <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="sign-out-button">Sign Out</a>
         </div>
       </header>
 
@@ -236,6 +230,22 @@
         </section>
       </div>
     </main>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="StudentProfile.js"></script>
