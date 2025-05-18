@@ -1,309 +1,491 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { 
-  getAuth, 
-  onAuthStateChanged, 
-  signOut 
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { 
-  getFirestore, 
-  doc, 
-  getDoc 
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-storage.js";
+import { getFirestore, doc, getDoc, updateDoc, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { firebaseConfig } from "../../firebaseConfig.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
-  authDomain: "login-3350f.firebaseapp.com",
-  projectId: "login-3350f",
-  storageBucket: "login-3350f.appspot.com",
-  messagingSenderId: "39316395839",
-  appId: "1:39316395839:web:d685f27adbe81961d1658a"
-};
-
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 
+// DOM Elements
+const menuToggle = document.querySelector('.hamburger');
+const sidebar = document.querySelector('.sidebar');
+const mainContent = document.querySelector('.main-content');
+const userName = document.getElementById('user-name');
 const profileName = document.getElementById('profile-name');
-const familyName = document.getElementById('family-name');
-const givenName = document.getElementById('given-name');
-const middleInitial = document.getElementById('middle-initial');
-const age = document.getElementById('age');
-const birthDate = document.getElementById('birth-date');
-const sex = document.getElementById('sex');
 const facultyId = document.getElementById('faculty-id');
+const department = document.getElementById('department');
 const email = document.getElementById('email');
-const passwordField = document.getElementById('password-field');
-const togglePasswordButton = document.getElementById('toggle-password');
-const toggleIcon = document.getElementById('toggle-icon');
-const profilePicture = document.getElementById('profile-picture');
-const signOutButton = document.getElementById('sign-out-button');
-const loadingIndicator = document.getElementById('loading-indicator');
-const errorContainer = document.getElementById('error-container');
-const contentState = document.querySelector('.content-state');
+const searchInput = document.querySelector('.search-input');
+const favoritesContainer = document.getElementById('favorites-container');
 
-let isPasswordVisible = false;
+// State variables
+let currentUser = null;
+let isEditing = false;
+let originalData = {};
+let userFavorites = [];
 
-function formatDate(dateString) {
-  if (!dateString) return 'Not specified';
-  try {
-    const options = { year: 'numeric', month: 'long', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  } catch (error) {
-    console.error("Error formatting date:", error);
-    return 'Invalid date';
-  }
-}
-
-function capitalizeFirstLetter(str) {
-  return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
-}
-
-function togglePasswordVisibility() {
-  isPasswordVisible = !isPasswordVisible;
-  
-  if (isPasswordVisible) {
-    toggleIcon.classList.remove('fa-eye-slash');
-    toggleIcon.classList.add('fa-eye');
-    passwordField.textContent = passwordField.dataset.actualPassword || 'Not specified';
-  } else {
-    toggleIcon.classList.remove('fa-eye');
-    toggleIcon.classList.add('fa-eye-slash');
-    passwordField.textContent = '********';
-  }
-}
-
-async function loadUserData(uid) {
-  try {
-    // Handle either normal loading or content-only loading
-    const isContentLoading = document.getElementById('loading-text').style.display === 'block';
-    
-    if (!isContentLoading) {
-      showLoadingState(true);
-    }
-    
-    const docRef = doc(db, 'faculty', uid);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-      const userData = docSnap.data();
-
-      profileName.textContent = `${userData.personal.givenName || ''} ${userData.personal.familyName || ''}`.trim() || 'No name provided';
-      familyName.textContent = userData.personal.familyName || 'Not specified';
-      givenName.textContent = userData.personal.givenName || 'Not specified';
-      middleInitial.textContent = userData.personal.middleInitial || 'None';
-      age.textContent = userData.personal.age || 'Not specified';
-      birthDate.textContent = formatDate(userData.personal.birthDate);
-      sex.textContent = capitalizeFirstLetter(userData.personal.sex) || 'Not specified';
-      
-      facultyId.textContent = userData.school.id || 'Not specified';
-      
-      email.textContent = userData.account.email || 'Not specified';
-      
-      if (userData.account.password) {
-        passwordField.textContent = '********';
-        passwordField.dataset.actualPassword = userData.account.password;
-      } else {
-        passwordField.textContent = 'Not specified';
-      }
-      
-      // Check for success message in URL
-      checkForSuccessMessage();
-      
-      if (userData.personal.profilePicture) {
-        profilePicture.src = userData.personal.profilePicture;
-      }
-    } else {
-      showErrorMessage("User data not found. Please try again.");
-    }
-  } catch (error) {
-    console.error("Error loading user data:", error);
-    showErrorMessage("Failed to load user data. Please refresh the page.");
-  } finally {
-    showLoadingState(false);
-    showContentLoadingState(false);
-  }
-}
-
-function showLoadingState(isLoading) {
-  if (loadingIndicator) loadingIndicator.style.display = isLoading ? 'block' : 'none';
-  if (contentState) contentState.style.display = isLoading ? 'none' : 'block';
-}
-
-function showContentLoadingState(isLoading) {
-  const loadingText = document.getElementById('loading-text');
-  if (loadingText) loadingText.style.display = isLoading ? 'block' : 'none';
-}
-
-function showErrorMessage(message) {
-  if (errorContainer) {
-    errorContainer.textContent = message;
-    errorContainer.style.display = 'block';
-  }
-}
-
-function showSuccessMessage(message) {
-  const container = document.querySelector('.profile-container') || document.body;
-  const messageDiv = document.createElement('div');
-  messageDiv.className = 'success-message';
-  messageDiv.innerHTML = `
-    <i class="fas fa-check-circle"></i>
-    <span>${message}</span>
-  `;
-  
-  container.prepend(messageDiv);
-  setTimeout(() => {
-    messageDiv.classList.add('fade-out');
-    setTimeout(() => messageDiv.remove(), 500);
-  }, 5000);
-}
-
-function checkForSuccessMessage() {
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('success') === 'true') {
-    showSuccessMessage('Profile updated successfully!');
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
-}
-
-function setupSignOut() {
-  const signOutButton = document.getElementById('sign-out-button');
-  const signoutModal = document.getElementById('signout-modal');
-  const cancelSignoutBtn = document.getElementById('cancel-signout');
-  const confirmSignoutBtn = document.getElementById('confirm-signout');
-
-  if (signOutButton) {
-    signOutButton.addEventListener('click', (e) => {
-      e.preventDefault();
-      signoutModal.style.display = 'flex';
-    });
-
-    // Hide modal when cancel is clicked
-    cancelSignoutBtn.addEventListener('click', () => {
-      signoutModal.style.display = 'none';
-    });
-
-    // Handle sign out when confirm is clicked
-    confirmSignoutBtn.addEventListener('click', async () => {
-      try {
-        await signOut(auth);
-        window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
-      } catch (error) {
-        console.error("Sign out error:", error);
-        showErrorMessage("Failed to sign out. Please try again.");
-      }
-    });
-
-    // Close modal when clicking outside
-    window.addEventListener('click', (e) => {
-      if (e.target === signoutModal) {
-        signoutModal.style.display = 'none';
-      }
-    });
-  }
-}
-
-function setupEditLink() {
-  const editLink = document.getElementById('edit-profile-link');
-  const editLoading = document.getElementById('edit-loading');
-  
-  if (editLink && editLoading) {
-    editLink.addEventListener('click', function(e) {
-      e.preventDefault();
-      
-      // Show loading indicator
-      editLoading.style.display = 'flex';
-      
-      // Store the href to navigate to
-      const href = this.getAttribute('href');
-      
-      // Get current user data and store in sessionStorage
-      const user = auth.currentUser;
-      if (user) {
-        loadUserDataForEdit(user.uid, href);
-      } else {
-        // Fallback if no user is found
-        setTimeout(() => {
-          window.location.href = href;
-        }, 2000);
-      }
-    });
-  }
-}
-
-async function loadUserDataForEdit(uid, redirectUrl) {
-  try {
-    const docRef = doc(db, 'faculty', uid);
-    const docSnap = await getDoc(docRef);
-    
-    if (docSnap.exists()) {
-      // Store the user data in sessionStorage
-      sessionStorage.setItem('facultyEditData', JSON.stringify(docSnap.data()));
-      
-      // Wait a bit longer to show the loading animation (2 seconds)
-      setTimeout(() => {
-        window.location.href = redirectUrl;
-      }, 2000);
-    } else {
-      // If data doesn't exist, redirect anyway after showing loading for a while
-      setTimeout(() => {
-        window.location.href = redirectUrl;
-      }, 2000);
-    }
-  } catch (error) {
-    console.error("Error loading user data for edit:", error);
-    // On error, redirect anyway after showing loading for a while
-    setTimeout(() => {
-      window.location.href = redirectUrl;
-    }, 2000);
-  }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  if (togglePasswordButton) {
-    togglePasswordButton.addEventListener('click', togglePasswordVisibility);
-  }
-
-  setupEditLink();
-  
-  // Check if we're coming from the edit page (canceling or after save)
-  const isLoadingFromEdit = sessionStorage.getItem('facultyProfileLoading') === 'true';
-  
-  if (isLoadingFromEdit) {
-    // Clear the flag
-    sessionStorage.removeItem('facultyProfileLoading');
-    
-    // Show the loading text at the top - similar to Student Profile
-    showContentLoadingState(true);
-    
-    // Hide the main loading spinner
-    if (loadingIndicator) loadingIndicator.style.display = 'none';
-    
-    // Show the content area with loading states
-    if (contentState) contentState.style.display = 'block';
-    
-    // Set profile fields to loading state
-    if (profileName) profileName.textContent = 'Loading...';
-    if (profilePicture && profilePicture.parentElement) {
-      const roleElement = profilePicture.nextElementSibling.querySelector('.profile-role');
-      if (roleElement) roleElement.textContent = 'Faculty';
-    }
-    
-    // Set all other fields to '-' to match the first image
-    const infoValues = document.querySelectorAll('.info-value');
-    infoValues.forEach(value => {
-      if (value.id !== 'profile-name') {
-        value.textContent = '-';
-      }
-    });
-  }
-
-  onAuthStateChanged(auth, (user) => {
+// Initialize profile data
+onAuthStateChanged(auth, async (user) => {
     if (user) {
-      loadUserData(user.uid);
-      setupSignOut();
+        currentUser = user;
+        await loadUserProfile();
+        await loadCurrentOrders();
+        await loadOrderHistory();
+        await loadPopularItems();
+        await loadFavoriteMeals();
+        await loadAnnouncements();
     } else {
-      window.location.href = '../../LandingPage.html';
+        window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
     }
-  });
 });
 
+// Load user profile
+async function loadUserProfile() {
+    try {
+        const docRef = doc(db, "faculty", currentUser.uid);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            originalData = { ...data };
+
+            // Update profile information
+            userName.textContent = `${data.givenName} ${data.familyName}`;
+            profileName.textContent = `${data.givenName} ${data.familyName}`;
+            facultyId.textContent = `Faculty ID: ${data.facultyId || '-'}`;
+            department.textContent = `Department: ${data.department || '-'}`;
+            email.textContent = `Email: ${data.email || '-'}`;
+
+            // Update profile pictures
+            if (data.profilePicture) {
+                document.querySelectorAll('.profile-picture, .profile-picture-mini').forEach(img => {
+                    img.src = data.profilePicture;
+                });
+            }
+        }
+    } catch (error) {
+        console.error("Error loading profile:", error);
+        showMessage("Error loading profile", "error");
+    }
+}
+
+// Load popular items
+async function loadPopularItems() {
+    try {
+        const mealsRef = collection(db, "meals");
+        const q = query(mealsRef, orderBy("orderCount", "desc"), limit(4));
+        const querySnapshot = await getDocs(q);
+        const itemsGrid = document.querySelector('.items-grid');
+        itemsGrid.innerHTML = '';
+
+        querySnapshot.forEach((doc) => {
+            const meal = { id: doc.id, ...doc.data() };
+            const card = createFoodCard(meal);
+            itemsGrid.appendChild(card);
+        });
+    } catch (error) {
+        console.error("Error loading popular items:", error);
+        showMessage("Error loading popular items", "error");
+    }
+}
+
+// Create food card
+function createFoodCard(meal) {
+    const card = document.createElement('div');
+    card.className = 'food-card';
+    
+    card.innerHTML = `
+        <div class="food-image">
+            <img src="${meal.image}" alt="${meal.name}" onerror="this.src='https://via.placeholder.com/150'">
+            ${meal.rating ? `<div class="rating"><i class="fas fa-star"></i> ${meal.rating.toFixed(1)}</div>` : ''}
+        </div>
+        <div class="food-info">
+            <h3>${meal.name}</h3>
+            <p class="price">₱${meal.price.toFixed(2)}</p>
+        </div>
+        <button class="add-to-cart-btn" onclick="addToCart('${meal.id}')">
+            <i class="fas fa-plus"></i>
+        </button>
+    `;
+    
+    return card;
+}
+
+// Load current orders
+async function loadCurrentOrders() {
+    try {
+        const ordersRef = collection(db, "orders");
+        const q = query(
+            ordersRef,
+            where("userId", "==", currentUser.uid),
+            where("status", "in", ["preparing", "ready"]),
+            orderBy("orderDate", "desc")
+        );
+        
+        const querySnapshot = await getDocs(q);
+        const ordersGrid = document.querySelector('.orders-grid');
+        ordersGrid.innerHTML = '';
+
+        querySnapshot.forEach((doc) => {
+            const order = { id: doc.id, ...doc.data() };
+            const orderCard = createOrderCard(order);
+            ordersGrid.appendChild(orderCard);
+        });
+
+        if (querySnapshot.empty) {
+            ordersGrid.innerHTML = '<p class="no-orders">No current orders</p>';
+        }
+    } catch (error) {
+        console.error("Error loading orders:", error);
+        showMessage("Error loading orders", "error");
+    }
+}
+
+// Create order card
+function createOrderCard(order) {
+    const card = document.createElement('div');
+    card.className = `order-card ${order.status}`;
+    
+    const statusIcon = order.status === 'preparing' ? 'fa-clock' : 'fa-check-circle';
+    const statusText = order.status === 'preparing' ? 'Preparing' : 'Ready for Pickup';
+    
+    card.innerHTML = `
+        <div class="order-status">
+            <i class="fas ${statusIcon}"></i>
+            <span>${statusText}</span>
+        </div>
+        <h3>Order #${order.orderId}</h3>
+        ${order.items.map(item => `<p>${item.quantity}x ${item.name}</p>`).join('')}
+        <p class="order-total">Total: ₱${order.total.toFixed(2)}</p>
+        ${order.status === 'preparing' ? 
+            `<div class="order-time">Estimated Ready: ${order.estimatedTime}</div>` :
+            `<button class="pickup-btn" onclick="pickupOrder('${order.id}')">Pickup Now</button>`
+        }
+    `;
+    
+    return card;
+}
+
+// Load order history
+async function loadOrderHistory() {
+    try {
+        const ordersRef = collection(db, "orders");
+        const q = query(
+            ordersRef,
+            where("userId", "==", currentUser.uid),
+            where("status", "==", "completed"),
+            orderBy("orderDate", "desc"),
+            limit(5)
+        );
+        
+        const querySnapshot = await getDocs(q);
+        const historyList = document.querySelector('.history-list');
+        historyList.innerHTML = '';
+
+        querySnapshot.forEach((doc) => {
+            const order = { id: doc.id, ...doc.data() };
+            const historyItem = createHistoryItem(order);
+            historyList.appendChild(historyItem);
+        });
+
+        if (querySnapshot.empty) {
+            historyList.innerHTML = '<p class="no-history">No order history</p>';
+        }
+    } catch (error) {
+        console.error("Error loading history:", error);
+        showMessage("Error loading order history", "error");
+    }
+}
+
+// Create history item
+function createHistoryItem(order) {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    
+    item.innerHTML = `
+        <div class="history-details">
+            <h3>Order #${order.orderId}</h3>
+            <p>${order.items.map(item => `${item.quantity}x ${item.name}`).join(', ')}</p>
+            <p class="order-date">${formatDate(order.orderDate)}</p>
+        </div>
+        <div class="history-actions">
+            <span class="price">₱${order.total.toFixed(2)}</span>
+            <button class="reorder-btn" onclick="reorderMeal('${order.id}')">
+                <i class="fas fa-redo"></i> Reorder
+            </button>
+            ${!order.rated ? `
+                <button class="rate-btn" onclick="rateMeal('${order.id}')">
+                    <i class="fas fa-star"></i> Rate
+                </button>
+            ` : ''}
+        </div>
+    `;
+    
+    return item;
+}
+
+// Load favorite meals
+async function loadFavoriteMeals() {
+    try {
+        const userRef = doc(db, "faculty", currentUser.uid);
+        const userDoc = await getDoc(userRef);
+        
+        if (userDoc.exists() && userDoc.data().favorites) {
+            const favorites = userDoc.data().favorites;
+            const favoritesGrid = document.querySelector('.favorites-grid');
+            favoritesGrid.innerHTML = '';
+
+            for (const mealId of favorites) {
+                const mealRef = doc(db, "meals", mealId);
+                const mealDoc = await getDoc(mealRef);
+                
+                if (mealDoc.exists()) {
+                    const meal = { id: mealDoc.id, ...mealDoc.data() };
+                    const favoriteCard = createFavoriteCard(meal);
+                    favoritesGrid.appendChild(favoriteCard);
+                }
+            }
+
+            if (favorites.length === 0) {
+                showNoFavorites();
+            }
+        } else {
+            showNoFavorites();
+        }
+    } catch (error) {
+        console.error("Error loading favorites:", error);
+        showNoFavorites();
+    }
+}
+
+// Create favorite card
+function createFavoriteCard(meal) {
+    const card = document.createElement('div');
+    card.className = 'favorite-card';
+    
+    card.innerHTML = `
+        <img src="${meal.image}" alt="${meal.name}" class="meal-image" onerror="this.src='https://via.placeholder.com/150'">
+        <h3>${meal.name}</h3>
+        <p class="price">₱${meal.price.toFixed(2)}</p>
+        <button class="order-btn" onclick="orderMeal('${meal.id}')">Order Now</button>
+    `;
+    
+    return card;
+}
+
+// Show no favorites message
+function showNoFavorites() {
+    if (favoritesContainer) {
+        favoritesContainer.innerHTML = `
+            <div class="no-favorites">
+                <p>No favorites yet</p>
+                <a href="../MenuList/menulist.html" class="browse-menu-btn">
+                    <i class="fas fa-utensils"></i>
+                    Browse Menu
+                </a>
+            </div>
+        `;
+    }
+}
+
+// Load announcements
+async function loadAnnouncements() {
+    try {
+        const announcementsRef = collection(db, "announcements");
+        const q = query(
+            announcementsRef,
+            where("active", "==", true),
+            orderBy("date", "desc"),
+            limit(5)
+        );
+        
+        const querySnapshot = await getDocs(q);
+        const announcementList = document.querySelector('.announcement-list');
+        announcementList.innerHTML = '';
+
+        querySnapshot.forEach((doc) => {
+            const announcement = { id: doc.id, ...doc.data() };
+            const announcementItem = createAnnouncementItem(announcement);
+            announcementList.appendChild(announcementItem);
+        });
+
+        if (querySnapshot.empty) {
+            announcementList.innerHTML = '<p class="no-announcements">No announcements</p>';
+        }
+    } catch (error) {
+        console.error("Error loading announcements:", error);
+        showMessage("Error loading announcements", "error");
+    }
+}
+
+// Create announcement item
+function createAnnouncementItem(announcement) {
+    const item = document.createElement('div');
+    item.className = `announcement-item ${announcement.type}`;
+    
+    item.innerHTML = `
+        <i class="fas ${announcement.type === 'promo' ? 'fa-tag' : 'fa-bullhorn'}"></i>
+        <div class="announcement-content">
+            <h3>${announcement.title}</h3>
+            <p>${announcement.message}</p>
+            <span class="announcement-date">${formatTimeAgo(announcement.date)}</span>
+        </div>
+    `;
+    
+    return item;
+}
+
+// Utility Functions
+function formatDate(timestamp) {
+    const date = new Date(timestamp);
+    return date.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    });
+}
+
+function formatTimeAgo(timestamp) {
+    const now = new Date();
+    const date = new Date(timestamp);
+    const diff = Math.floor((now - date) / 1000); // difference in seconds
+
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)} minutes ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} hours ago`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)} days ago`;
+    return formatDate(timestamp);
+}
+
+// Action Functions
+async function pickupOrder(orderId) {
+    try {
+        const orderRef = doc(db, "orders", orderId);
+        await updateDoc(orderRef, {
+            status: "completed",
+            completedDate: new Date()
+        });
+        
+        showMessage("Order picked up successfully!", "success");
+        await loadCurrentOrders();
+        await loadOrderHistory();
+    } catch (error) {
+        console.error("Error picking up order:", error);
+        showMessage("Error picking up order", "error");
+    }
+}
+
+async function reorderMeal(orderId) {
+    try {
+        const orderRef = doc(db, "orders", orderId);
+        const orderDoc = await getDoc(orderRef);
+        
+        if (orderDoc.exists()) {
+            const order = orderDoc.data();
+            // Implement reorder logic here
+            showMessage("Order placed successfully!", "success");
+        }
+    } catch (error) {
+        console.error("Error reordering meal:", error);
+        showMessage("Error reordering meal", "error");
+    }
+}
+
+async function rateMeal(orderId) {
+    // Implement rating modal/logic here
+}
+
+async function orderMeal(mealId) {
+    window.location.href = `../MenuList/menulist.html?order=${mealId}`;
+}
+
+async function addToCart(mealId) {
+    // Implement add to cart logic here
+    showMessage("Item added to cart!", "success");
+}
+
+// Event Listeners
+menuToggle.addEventListener('click', () => {
+    sidebar.classList.toggle('active');
+    mainContent.classList.toggle('sidebar-active');
+});
+
+// Close sidebar when clicking outside
+document.addEventListener('click', (e) => {
+    if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && sidebar.classList.contains('active')) {
+        sidebar.classList.remove('active');
+        mainContent.classList.remove('sidebar-active');
+    }
+});
+
+// Handle profile picture upload
+document.querySelector('.edit-icon').addEventListener('click', (e) => {
+    e.preventDefault();
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            try {
+                const imageRef = storageRef(storage, `profile-pictures/${currentUser.uid}`);
+                await uploadBytes(imageRef, file);
+                const downloadURL = await getDownloadURL(imageRef);
+                
+                // Update profile picture in Firestore
+                const userRef = doc(db, "faculty", currentUser.uid);
+                await updateDoc(userRef, {
+                    profilePicture: downloadURL
+                });
+
+                // Update all profile pictures
+                document.querySelectorAll('.profile-picture, .profile-picture-mini').forEach(img => {
+                    img.src = downloadURL;
+                });
+                
+                showMessage("Profile picture updated successfully!", "success");
+            } catch (error) {
+                console.error("Error uploading profile picture:", error);
+                showMessage("Error uploading profile picture", "error");
+            }
+        }
+    };
+    input.click();
+});
+
+// Handle edit button click
+document.querySelector('.edit-btn').addEventListener('click', () => {
+    window.location.href = 'AccountSettingsFaculty.html';
+});
+
+// Search functionality
+if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        // Implement search logic here
+        console.log('Searching for:', searchTerm);
+    });
+}
+
+// Show message function
+function showMessage(message, type = 'success') {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${type}-message`;
+    messageDiv.textContent = message;
+    document.body.appendChild(messageDiv);
+
+    setTimeout(() => {
+        messageDiv.remove();
+    }, 3000);
+}
+
+// Export functions for global access
+window.pickupOrder = pickupOrder;
+window.reorderMeal = reorderMeal;
+window.rateMeal = rateMeal;
+window.orderMeal = orderMeal;
+window.addToCart = addToCart;

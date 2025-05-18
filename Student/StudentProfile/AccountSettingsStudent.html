@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings</title>
+    <link rel="stylesheet" href="AccountSettingsStudent.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="settings-container">
+        <header class="settings-header">
+            <div class="header-left">
+                <a href="StudentProfile.html" class="back-button">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Back to Dashboard</span>
+                </a>
+            </div>
+            <h1>Account Settings</h1>
+        </header>
+
+        <main class="settings-content">
+            <!-- Profile Picture Section -->
+            <section class="settings-section">
+                <h2>Profile Picture</h2>
+                <div class="profile-upload">
+                    <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="settings-profile-picture" id="profile-picture">
+                    <button class="upload-btn" id="upload-picture">
+                        <i class="fas fa-camera"></i>
+                        Change Picture
+                    </button>
+                </div>
+            </section>
+
+            <!-- Personal Information -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>Personal Information</h2>
+                    <div class="button-group">
+                        <button class="edit-btn" data-section="personal">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="save-btn" data-section="personal" style="display: none;">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Family Name</label>
+                            <input type="text" id="family-name" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Given Name</label>
+                            <input type="text" id="given-name" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Middle Initial</label>
+                            <input type="text" id="middle-initial" class="info-input" disabled>
+                        </div>
+                    </div>
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Age</label>
+                            <input type="number" id="age" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Birth Date</label>
+                            <input type="date" id="birth-date" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Sex</label>
+                            <select id="sex" class="info-input" disabled>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- School Information -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>School Information</h2>
+                    <div class="button-group">
+                        <button class="edit-btn" data-section="school">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="save-btn" data-section="school" style="display: none;">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">School ID Number</label>
+                            <input type="text" id="student-id" class="info-input" disabled>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">College</label>
+                            <select id="college" class="info-input" disabled>
+                                <option value="">Select College/School</option>
+                                <option value="SHS">SHS</option>
+                                <option value="CEA">CEA</option>
+                                <option value="CSM">CSM</option>
+                                <option value="CITC">CITC</option>
+                                <option value="CSTE">CSTE</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Program</label>
+                            <select id="program" class="info-input" disabled>
+                                <option value="">Select Program</option>
+                                <!-- SHS Programs -->
+                                <option value="STEM" data-college="SHS">STEM</option>
+
+                                <!-- CEA Programs -->
+                                <option value="BSCE" data-college="CEA">BSCE</option>
+                                <option value="BSArch" data-college="CEA">BSArch</option>
+                                <option value="BSME" data-college="CEA">BSME</option>
+                                <option value="BSCpE" data-college="CEA">BSCpE</option>
+                                <option value="BSGE" data-college="CEA">BSGE</option>
+                                <option value="BSEE" data-college="CEA">BSEE</option>
+                                <option value="BSECE" data-college="CEA">BSECE</option>
+
+                                <!-- CSM Programs -->
+                                <option value="BSAM" data-college="CSM">BSAM</option>
+                                <option value="BSAP" data-college="CSM">BSAP</option>
+                                <option value="BSC" data-college="CSM">BSC</option>
+                                <option value="BSES" data-college="CSM">BSES</option>
+                                <option value="BSFT" data-college="CSM">BSFT</option>
+
+                                <!-- CITC Programs -->
+                                <option value="BSCS" data-college="CITC">BSCS</option>
+                                <option value="BSIT" data-college="CITC">BSIT</option>
+                                <option value="BSTCM" data-college="CITC">BSTCM</option>
+                                <option value="BSDS" data-college="CITC">BSDS</option>
+                                <option value="ESU" data-college="CITC">ESU</option>
+
+                                <!-- CSTE Programs -->
+                                <option value="BSED" data-college="CSTE">BSED</option>
+                                <option value="BS Math Ed" data-college="CSTE">BS Math Ed</option>
+                                <option value="BTLED" data-college="CSTE">BTLED</option>
+                                <option value="BTVTEd" data-college="CSTE">BTVTEd</option>
+                            </select>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Year Level</label>
+                            <select id="year-level" class="info-input" disabled>
+                                <option value="">Select Year Level</option>
+                                <!-- SHS Year Levels -->
+                                <option value="Grade 11" data-college="SHS">Grade 11</option>
+                                <option value="Grade 12" data-college="SHS">Grade 12</option>
+                                <!-- College Year Levels -->
+                                <option value="1st Year" data-college="College">1st Year</option>
+                                <option value="2nd Year" data-college="College">2nd Year</option>
+                                <option value="3rd Year" data-college="College">3rd Year</option>
+                                <option value="4th Year" data-college="College">4th Year</option>
+                                <option value="5th Year" data-college="College">5th Year</option>
+                                <option value="6th Year" data-college="College">6th Year</option>
+                                <option value="Others" data-college="College">Others</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Account Information -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>Account Information</h2>
+                    <div class="button-group">
+                        <button class="edit-btn" data-section="account">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="save-btn" data-section="account" style="display: none;">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-column">
+                        <div class="info-item">
+                            <label class="info-label">Email</label>
+                            <input type="email" id="email" class="info-input" disabled>
+                        </div>
+                        <div class="info-item password-item">
+                            <label class="info-label">Current Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="current-password" class="info-input" placeholder="Enter current password" disabled>
+                                <button type="button" class="password-toggle" data-target="current-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="info-column password-change-fields" style="display: none;">
+                        <div class="info-item">
+                            <label class="info-label">New Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="new-password" class="info-input" placeholder="Enter new password" disabled>
+                                <button type="button" class="password-toggle" data-target="new-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                            <div class="password-strength-container">
+                                <div id="password-strength"></div>
+                                <div id="password-rules">
+                                    <p id="rule-length">• At least 8 characters</p>
+                                    <p id="rule-uppercase">• At least 1 uppercase letter</p>
+                                    <p id="rule-lowercase">• At least 1 lowercase letter</p>
+                                    <p id="rule-number">• At least 1 number</p>
+                                    <p id="rule-special">• At least 1 special character</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Confirm New Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="confirm-password" class="info-input" placeholder="Confirm new password" disabled>
+                                <button type="button" class="password-toggle" data-target="confirm-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="AccountSettingsStudent.js"></script>
+
+    <script>
+        document.querySelectorAll('.edit-btn').forEach(button => {
+    button.addEventListener('click', () => {
+        window.location.href = '../StudentEdit/StudentEdit.html';
+    });
+});
+    </script>
+</body>
+</html>

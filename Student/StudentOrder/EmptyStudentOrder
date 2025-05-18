@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Order - Peak UP</title>
+  <link rel="stylesheet" href="StudentOrder.css">
+  <link rel="stylesheet" href="fixed-empty-orders.css">
+  <link rel="stylesheet" href="../loading-screen.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="../loading-screen.js"></script>
+</head>
+<body>
+  <div class="student-profile">
+    <header class="header">
+      <div class="header-left">
+        <a href="../../LandingPage-loggedin.html">
+          <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+        </a>
+      </div>
+      <div class="header-right">
+        <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
+        <button class="sign-out-button">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Fixed Empty Orders Structure -->
+    <div class="empty-orders-wrapper">
+      <h1 class="empty-orders-title">My Orders</h1>
+      
+      <div class="empty-orders-content">
+        <h2 class="empty-orders-message">No orders yet</h2>
+        <p class="empty-orders-description">Looks like you haven't placed any orders yet. Browse our menu to find something delicious!</p>
+        <a href="../../MenuList.html" class="browse-menu-btn">Browse Menu</a>
+      </div>
+      
+      <a href="../StudentProfile/StudentProfile.html" class="back-to-profile">
+        <svg class="back-arrow" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Back to Profile
+      </a>
+    </div>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="StudentOrder.js"></script>
+</body>
+</html>

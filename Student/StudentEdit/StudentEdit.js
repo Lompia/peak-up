@@ -285,23 +285,89 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       
       if (userData) {
-        familyNameInput.value = userData.personal?.familyName || '';
-        givenNameInput.value = userData.personal?.givenName || '';
-        middleInitialInput.value = userData.personal?.middleInitial || '';
-        ageInput.value = userData.personal?.age || '';
-        birthDateInput.value = userData.personal?.birthDate || '';
-        sexSelect.value = userData.personal?.sex || 'Male';
+        // Load Family Name
+        if (familyNameInput) {
+          familyNameInput.value = userData.personal?.familyName || '';
+        }
         
-        schoolIdInput.value = userData.school?.id || '';
-        collegeSelect.value = userData.school?.college || '';
-        programSelect.value = userData.school?.program || '';
-        yearLevelSelect.value = userData.school?.yearLevel || '';
-
-        emailInput.value = userData.account?.email || user.email || '';
+        // Load Given Name
+        if (givenNameInput) {
+          givenNameInput.value = userData.personal?.givenName || '';
+        }
         
-        passwordInput.dataset.currentPassword = userData.account?.password || '';
+        // Load Middle Initial
+        if (middleInitialInput) {
+          middleInitialInput.value = userData.personal?.middleInitial || '';
+        }
         
-        window.filterPrograms();
+        // Load Age
+        if (ageInput) {
+          ageInput.value = userData.personal?.age || '';
+        }
+        
+        // Load Birth Date
+        if (birthDateInput) {
+          const birthDate = userData.personal?.birthDate || '';
+          birthDateInput.value = birthDate;
+          
+          // Calculate and update age if birth date is available
+          if (birthDate) {
+            const today = new Date();
+            const birthDateObj = new Date(birthDate);
+            let age = today.getFullYear() - birthDateObj.getFullYear();
+            const monthDiff = today.getMonth() - birthDateObj.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDateObj.getDate())) {
+              age--;
+            }
+            
+            if (ageInput) {
+              ageInput.value = age;
+            }
+          }
+        }
+        
+        // Load Sex
+        if (sexSelect) {
+          sexSelect.value = userData.personal?.sex || 'Male';
+        }
+        
+        // Load School ID
+        if (schoolIdInput) {
+          schoolIdInput.value = userData.school?.id || '';
+        }
+        
+        // Load College
+        if (collegeSelect) {
+          collegeSelect.value = userData.school?.college || '';
+          // Trigger the filter to update program options
+          window.filterPrograms();
+        }
+        
+        // Load Program
+        if (programSelect) {
+          programSelect.value = userData.school?.program || '';
+        }
+        
+        // Load Year Level
+        if (yearLevelSelect) {
+          yearLevelSelect.value = userData.school?.yearLevel || '';
+        }
+        
+        // Load Email
+        if (emailInput) {
+          emailInput.value = userData.account?.email || user.email || '';
+        }
+        
+        // Clear password fields
+        if (passwordInput) {
+          passwordInput.value = '';
+        }
+        if (confirmPasswordInput) {
+          confirmPasswordInput.value = '';
+        }
+        
+        console.log('Profile data loaded successfully');
       }
     } catch (error) {
       console.error("Error loading user data:", error);

@@ -1,4 +1,3 @@
-// Import Firebase modules
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { 
   getAuth, 
@@ -7,11 +6,21 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { 
   getFirestore,
+  collection,
   doc,
-  getDoc
+  getDoc,
+  getDocs,
+  addDoc,
+  updateDoc,
+  setDoc,
+  arrayUnion,
+  serverTimestamp,
+  query,
+  where,
+  orderBy,
+  limit
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-// Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
   authDomain: "login-3350f.firebaseapp.com",
@@ -21,19 +30,17 @@ const firebaseConfig = {
   appId: "1:39316395839:web:d685f27adbe81961d1658a"
 };
 
-// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Cart state
-let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
+let cartItems = [];
 let isCartOpen = false;
+let currentUser = null;
+let menuItemsData = []; 
 
-// Add user type check
-const isVendor = false; // Set to false for customer view, true for vendor view
+const isVendor = false; 
 
-// DOM Elements
 const hamburger = document.getElementById('hamburger');
 const cartIcon = document.getElementById('cart-icon');
 const cartCount = document.getElementById('cart-count');
@@ -45,7 +52,6 @@ const checkoutBtn = document.getElementById('checkout-btn');
 const categoryToggles = document.querySelectorAll('.category-header h2');
 const expandButtons = document.querySelectorAll('.expand-btn');
 
-// Handle clicks outside cart
 document.addEventListener('click', (e) => {
   if (isCartOpen && 
       !cartModal.contains(e.target) && 
@@ -54,12 +60,10 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Prevent cart modal clicks from closing
 cartModal.addEventListener('click', (e) => {
   e.stopPropagation();
 });
 
-// Item Details Modal Elements
 const itemDetailsModal = document.getElementById('item-details-modal');
 const closeItemDetails = document.getElementById('close-item-details');
 const modalItemImage = document.getElementById('modal-item-image');
@@ -74,34 +78,26 @@ const confirmAddToCart = document.getElementById('confirm-add-to-cart');
 
 let currentItem = null;
 
-// Menu item descriptions
-const itemDescriptions = {
-  'd1': 'A classic Filipino dish of meat marinated in vinegar, soy sauce, and garlic, then slowly cooked until tender. Served with steamed rice.',
-  'd2': 'A sour and savory Filipino soup made with tamarind, various vegetables, and your choice of meat or seafood.',
-  'd3': 'A rich and creamy Filipino stew made with oxtail and vegetables in a peanut sauce. Served with shrimp paste on the side.',
-  'd4': 'Crispy deep-fried pork belly slices served with a special dipping sauce.',
-  'd5': 'Stir-fried noodles with vegetables, meat, and seafood in a savory sauce.',
-  'b1': 'Refreshing sweetened tea served over ice, perfect for hot days.',
-  'b2': 'Fresh calamansi juice sweetened to perfection, a Filipino citrus favorite.',
-  'b3': 'A refreshing mix of sweetened gelatin, sago pearls, and brown sugar syrup.',
-  'b4': 'Fresh young coconut water with tender coconut meat.',
-  'b5': 'Freshly brewed coffee using locally sourced beans.',
-  'ds1': 'A smooth and creamy Filipino caramel custard made with egg yolks and milk.',
-  'ds2': 'A popular Filipino dessert with shaved ice, sweet beans, fruits, and ice cream.',
-  'ds3': 'Sweet and sticky Filipino rice cake made with glutinous rice and coconut milk.',
-  'ds4': 'Traditional Filipino rice cake cooked in banana leaves, topped with salted egg and cheese.',
-  'ds5': 'Steamed Filipino rice cakes, soft and fluffy with a slightly sweet taste.',
-  's1': 'A sweet and creamy mix of fresh tropical fruits in cream.',
-  's2': 'Grilled eggplant salad with tomatoes, onions, and vinegar dressing.',
-  's3': 'Tangy green mango strips with shrimp paste dressing.',
-  's4': 'Fresh cucumber slices with tomatoes and onions in vinegar dressing.',
-  's5': 'Creamy macaroni salad with vegetables, chicken, and pineapple.'
-};
+const itemDescriptions = {};
 
-// Function to update user profile in sidemenu
 async function updateUserProfile(user) {
   try {
-    const userDoc = await getDoc(doc(db, "students", user.uid));
+    let userDoc = await getDoc(doc(db, "students", user.uid));
+    
+    if (!userDoc.exists()) {
+      userDoc = await getDoc(doc(db, "users", user.uid));
+      
+      if (!userDoc.exists()) {
+        await setDoc(doc(db, "users", user.uid), {
+          name: user.displayName || 'User',
+          email: user.email,
+          createdAt: serverTimestamp(),
+          cart: [],
+          orderHistory: []
+        });
+        userDoc = await getDoc(doc(db, "users", user.uid));
+      }
+    }
     
     if (userDoc.exists()) {
       const userData = userDoc.data();
@@ -115,16 +111,28 @@ async function updateUserProfile(user) {
         }
       }
       
-      // Update user name
+      // Update user name based on collection (students vs users)
       const userName = document.querySelector('.user-name');
       if (userName) {
-        userName.textContent = `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim() || 'Student';
+        if (userData.personal) {
+          // Student collection format
+          userName.textContent = `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim() || 'Student';
+        } else {
+          // Users collection format
+          userName.textContent = userData.name || 'User';
+        }
       }
       
       // Update user email
       const userEmail = document.querySelector('.user-email');
       if (userEmail) {
-        userEmail.textContent = userData.account?.email || user.email || 'No email';
+        userEmail.textContent = userData.account?.email || userData.email || user.email || 'No email';
+      }
+      
+      // Load user cart if any
+      if (userData.cart && Array.isArray(userData.cart)) {
+        cartItems = userData.cart;
+        updateCartDisplay();
       }
     }
   } catch (error) {
@@ -132,12 +140,372 @@ async function updateUserProfile(user) {
   }
 }
 
+// Fetch and initialize menu items from Firestore
+async function fetchMenuItems() {
+  try {
+    const menuSnapshot = await getDocs(collection(db, 'menus'));
+    menuItemsData = [];
+    
+    menuSnapshot.forEach((doc) => {
+      const docData = doc.data();
+      
+      // Fix URLs that might be pointing to external sources
+      let imageURL = docData.imageURL || docData.image || 'FinalAssets/MainDish.png';
+      
+      // Map item names to their correct local images
+      const nameToImageMap = {
+        'Adobo': 'FinalAssets/Adobo.jpg',
+        'Sinigang': 'FinalAssets/Sinigang.jpg',
+        'Kare-Kare': 'FinalAssets/Kare-kare.jpg',
+        'Lechon Kawali': 'FinalAssets/Lechon Kawali.jpg',
+        'Pancit Canton': 'FinalAssets/Pancit Canton.jpg',
+        'Iced Tea': 'FinalAssets/iced Tea.jpg',
+        'Calamansi Juice': 'FinalAssets/Calamansi Juice.jpg',
+        'Sago\'t Gulaman': 'FinalAssets/Sago\'t Gulaman.jpg',
+        'Buko Juice': 'FinalAssets/Buko Juice.jpg',
+        'Coffee': 'FinalAssets/Coffee.jpg',
+        'Leche Flan': 'FinalAssets/Leche Flan.jpg',
+        'Halo-halo': 'FinalAssets/Halo-halo.jpg',
+        'Biko': 'FinalAssets/biko.jpg',
+        'Bibingka': 'FinalAssets/Bibingka.jpg',
+        'Puto': 'FinalAssets/puto.jpg',
+        'Fruit Salad': 'FinalAssets/fruit salad.jpg',
+        'Ensaladang Talong': 'FinalAssets/Ensaladang talong.jpg',
+        'Green Mango Salad': 'FinalAssets/Green mango salad.jpg',
+        'Cucumber Salad': 'FinalAssets/Cucumber Salad.jpg',
+        'Macaroni Salad': 'FinalAssets/Macaroni Salad.jpg'
+      };
+      
+      // If the item name exists in our map, use the correct local image path
+      if (nameToImageMap[docData.name]) {
+        imageURL = nameToImageMap[docData.name];
+      } else if (imageURL.includes('http') || imageURL.includes('wp-content') || imageURL.includes('unsplash')) {
+        // For any other external URLs, use a default image
+        imageURL = 'FinalAssets/MainDish.png';
+      }
+      
+      const menuData = {
+        id: doc.id,
+        ...docData,
+        imageURL: imageURL, // Use the fixed image URL
+        imageUrl: imageURL  // Also set imageUrl for backward compatibility
+      };
+      
+      menuItemsData.push(menuData);
+      
+      // Store description in itemDescriptions object for modal display
+      if (menuData.description) {
+        itemDescriptions[menuData.id] = menuData.description;
+      }
+    });
+    
+    // If no menu items exist, seed some initial items for testing
+    if (menuItemsData.length === 0) {
+      await seedInitialMenuItems();
+    }
+    
+    // Initialize menu items on the page
+    displayMenuItems();
+  } catch (error) {
+    console.error('Error fetching menu items:', error);
+    // In case of error, still try to display any available menu items from HTML
+    displayMenuItems();
+  }
+}
+
+// Seed initial menu items for testing
+async function seedInitialMenuItems() {
+  try {
+    // Define all menu items by category using FinalAssets images
+    const menuItemsByCategory = {
+      'Dishes': [
+        {
+          name: 'Adobo',
+          price: 150,
+          description: 'A classic Filipino dish of meat marinated in vinegar, soy sauce, and garlic, then slowly cooked until tender. Served with steamed rice.',
+          imageURL: 'FinalAssets/Adobo.jpg'
+        },
+        {
+          name: 'Sinigang',
+          price: 180,
+          description: 'A sour and savory Filipino soup made with tamarind, various vegetables, and your choice of meat or seafood.',
+          imageURL: 'FinalAssets/Sinigang.jpg'
+        },
+        {
+          name: 'Kare-Kare',
+          price: 200,
+          description: 'A rich and creamy Filipino stew made with oxtail and vegetables in a peanut sauce. Served with shrimp paste on the side.',
+          imageURL: 'FinalAssets/Kare-kare.jpg'
+        },
+        {
+          name: 'Lechon Kawali',
+          price: 220,
+          description: 'Crispy deep-fried pork belly slices served with a special dipping sauce.',
+          imageURL: 'FinalAssets/Lechon Kawali.jpg'
+        },
+        {
+          name: 'Pancit Canton',
+          price: 150,
+          description: 'Stir-fried noodles with vegetables, meat, and seafood in a savory sauce.',
+          imageURL: 'FinalAssets/Pancit Canton.jpg'
+        }
+      ],
+      'Beverages': [
+        {
+          name: 'Iced Tea',
+          price: 50,
+          description: 'Refreshing sweetened tea served over ice, perfect for hot days.',
+          imageURL: 'FinalAssets/iced Tea.jpg'
+        },
+        {
+          name: 'Calamansi Juice',
+          price: 60,
+          description: 'Fresh calamansi juice sweetened to perfection, a Filipino citrus favorite.',
+          imageURL: 'FinalAssets/Calamansi Juice.jpg'
+        },
+        {
+          name: 'Sago\'t Gulaman',
+          price: 70,
+          description: 'A refreshing mix of sweetened gelatin, sago pearls, and brown sugar syrup.',
+          imageURL: 'FinalAssets/Sago\'t Gulaman.jpg'
+        },
+        {
+          name: 'Buko Juice',
+          price: 80,
+          description: 'Fresh young coconut water with tender coconut meat.',
+          imageURL: 'FinalAssets/Buko Juice.jpg'
+        },
+        {
+          name: 'Coffee',
+          price: 90,
+          description: 'Freshly brewed coffee using locally sourced beans.',
+          imageURL: 'FinalAssets/Coffee.jpg'
+        }
+      ],
+      'Desserts': [
+        {
+          name: 'Leche Flan',
+          price: 80,
+          description: 'A smooth and creamy Filipino caramel custard made with egg yolks and milk.',
+          imageURL: 'FinalAssets/Leche Flan.jpg'
+        },
+        {
+          name: 'Halo-halo',
+          price: 120,
+          description: 'A popular Filipino dessert with shaved ice, sweet beans, fruits, and ice cream.',
+          imageURL: 'FinalAssets/Halo-halo.jpg'
+        },
+        {
+          name: 'Biko',
+          price: 60,
+          description: 'Sweet and sticky Filipino rice cake made with glutinous rice and coconut milk.',
+          imageURL: 'FinalAssets/biko.jpg'
+        },
+        {
+          name: 'Bibingka',
+          price: 75,
+          description: 'Traditional Filipino rice cake cooked in banana leaves, topped with salted egg and cheese.',
+          imageURL: 'FinalAssets/Bibingka.jpg'
+        },
+        {
+          name: 'Puto',
+          price: 50,
+          description: 'Steamed Filipino rice cakes, soft and fluffy with a slightly sweet taste.',
+          imageURL: 'FinalAssets/puto.jpg'
+        }
+      ],
+      'Salads': [
+        {
+          name: 'Fruit Salad',
+          price: 100,
+          description: 'A sweet and creamy mix of fresh tropical fruits in cream.',
+          imageURL: 'FinalAssets/fruit salad.jpg'
+        },
+        {
+          name: 'Ensaladang Talong',
+          price: 80,
+          description: 'Grilled eggplant salad with tomatoes, onions, and vinegar dressing.',
+          imageURL: 'FinalAssets/Ensaladang talong.jpg'
+        },
+        {
+          name: 'Green Mango Salad',
+          price: 90,
+          description: 'Tangy green mango strips with shrimp paste dressing.',
+          imageURL: 'FinalAssets/Green mango salad.jpg'
+        },
+        {
+          name: 'Cucumber Salad',
+          price: 70,
+          description: 'Fresh cucumber slices with tomatoes and onions in vinegar dressing.',
+          imageURL: 'FinalAssets/Cucumber Salad.jpg'
+        },
+        {
+          name: 'Macaroni Salad',
+          price: 110,
+          description: 'Creamy macaroni salad with vegetables, chicken, and pineapple.',
+          imageURL: 'FinalAssets/Macaroni Salad.jpg'
+        }
+      ]
+    };
+    
+    // Check if menu items already exist
+    const menuSnapshot = await getDocs(collection(db, 'menus'));
+    if (menuSnapshot.size > 0) {
+      console.log('Menu items already exist, skipping seed');
+      return;
+    }
+    
+    // Add all menu items to Firestore by category
+    let addedItems = [];
+    for (const [category, items] of Object.entries(menuItemsByCategory)) {
+      for (const item of items) {
+        const docRef = await addDoc(collection(db, 'menus'), {
+          ...item,
+          category: category,
+          createdAt: serverTimestamp()
+        });
+        
+        addedItems.push({
+          id: docRef.id,
+          ...item,
+          category: category
+        });
+      }
+    }
+    
+    // Store the added items in menuItemsData
+    menuItemsData = addedItems;
+    console.log(`Added ${menuItemsData.length} menu items to Firestore`);
+    
+  } catch (error) {
+    console.error('Error seeding initial menu items:', error);
+  }
+}
+
+// Display menu items from Firestore data
+function displayMenuItems() {
+  // Group items by category
+  const categorizedItems = {};
+  
+  // Group items by their categories
+  menuItemsData.forEach(item => {
+    const category = item.category || 'Other';
+    if (!categorizedItems[category]) {
+      categorizedItems[category] = [];
+    }
+    categorizedItems[category].push(item);
+  });
+  
+  // Get the main content area
+  const mainContent = document.querySelector('.main');
+  if (!mainContent) {
+    console.error('Could not find main content area');
+    return;
+  }
+  
+  // Remove only dynamically added categories (leave the original ones in the HTML)
+  const dynamicCategoryIds = Object.keys(categorizedItems).map(cat => cat.toLowerCase().replace(/\s+/g, '-'));
+  
+  // Create or update category sections and add items
+  Object.entries(categorizedItems).forEach(([category, items]) => {
+    const categoryId = category.toLowerCase().replace(/\s+/g, '-');
+    
+    // Check if this category already exists
+    let categoryBox = document.querySelector(`.category-box:has(#${categoryId}-list), .category-box:has([id$="${categoryId}-list"])`);
+    let menuList = document.getElementById(`${categoryId}-list`);
+    
+    // If category doesn't exist, create it
+    if (!categoryBox || !menuList) {
+      categoryBox = document.createElement('div');
+      categoryBox.className = 'category-box';
+      categoryBox.innerHTML = `
+        <div class="category-header">
+          <h2 id="${categoryId}-toggle"><i class="fas fa-${getCategoryIcon(category)}"></i> ${category}</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="${categoryId}-list"></div>
+      `;
+      
+      mainContent.appendChild(categoryBox);
+      menuList = document.getElementById(`${categoryId}-list`);
+    } else {
+      // If it exists, just clear its items
+      menuList.innerHTML = '';
+    }
+    
+    // Helper function to get category icon
+    function getCategoryIcon(category) {
+      const lowerCat = category.toLowerCase();
+      if (lowerCat.includes('dish')) return 'concierge-bell';
+      if (lowerCat.includes('beverage')) return 'coffee';
+      if (lowerCat.includes('dessert')) return 'ice-cream';
+      if (lowerCat.includes('salad')) return 'bowl-food';
+      return 'utensils';
+    }
+    
+    // Add items to this category
+    items.forEach(item => {
+      const menuItem = document.createElement('div');
+      menuItem.className = 'menu-item';
+      menuItem.dataset.id = item.id;
+      menuItem.dataset.name = item.name;
+      menuItem.dataset.price = item.price;
+      menuItem.dataset.category = item.category;
+      
+      // Use image from FinalAssets or fallback to a placeholder
+      const imageUrl = item.imageURL || item.image || `https://via.placeholder.com/400x300?text=${encodeURIComponent(item.name)}`;
+      
+      menuItem.innerHTML = `
+        <img src="${imageUrl}" alt="${item.name}" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
+        <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+        <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+        <p>${item.name}</p>
+      `;
+      
+      menuList.appendChild(menuItem);
+      attachMenuItemListeners(menuItem);
+      
+      // Store description in itemDescriptions if provided
+      if (item.description) {
+        itemDescriptions[item.id] = item.description;
+      }
+    });
+    
+    // Add scroll functionality if needed
+    if (menuList) {
+      addScrollButtons(menuList);
+    }
+  });
+  
+  // Make sure all categories are visible
+  const allCategories = ['dishes', 'beverages', 'desserts', 'salads'];
+  allCategories.forEach(category => {
+    const categoryList = document.getElementById(`${category}-list`);
+    if (categoryList) {
+      const categoryBox = categoryList.closest('.category-box');
+      if (categoryBox) {
+        // Ensure proper display and classes
+        categoryList.style.display = 'flex';
+        categoryList.classList.remove('collapsed');
+        categoryBox.classList.add('open');
+      }
+    }
+  });
+  
+  // Initialize listeners
+  initializeMenuItems();
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
   // Check authentication state
-  onAuthStateChanged(auth, (user) => {
+  onAuthStateChanged(auth, async (user) => {
     if (user) {
-      updateUserProfile(user);
+      currentUser = user;
+      await updateUserProfile(user);
+      await fetchMenuItems();
     } else {
       // Redirect to login if not authenticated
       window.location.href = "CustomerLogin/UserLogin/UserLogin.html";
@@ -234,55 +602,59 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
   
-  // Initialize menu items
   initializeMenuItems();
-  
-  // Initialize drag scrolling
   initializeDragScroll();
-  
-  // Initialize cart
   updateCartDisplay();
 
-  // Add test menu item
-  setTimeout(() => {
-    addMenuItem('dishes', {
-      id: 'test-dish-1',
-      name: 'Special Sisig',
-      price: 180,
-      category: 'dishes',
-      image: 'https://images.unsplash.com/photo-1601314002592-b8734bca6604?w=400'
-    });
-  }, 1000);
 });
 
-// Initialize menu items
 function initializeMenuItems() {
   const menuItems = document.querySelectorAll('.menu-item');
   menuItems.forEach(attachMenuItemListeners);
+  
+  const categoryToggles = document.querySelectorAll('.category-header h2');
+  categoryToggles.forEach(toggle => {
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const categoryId = toggle.id.split('-')[0];
+      toggleCategory(categoryId);
+    });
+  });
+  
+  const expandButtons = document.querySelectorAll('.expand-btn');
+  expandButtons.forEach(button => {
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const categoryHeader = button.closest('.category-header');
+      const categoryId = categoryHeader.querySelector('h2').id.split('-')[0];
+      toggleCategory(categoryId);
+    });
+  });
+  
+  // Initialize horizontal scroll navigation for each menu category
+  setupHorizontalScrollers();
 }
 
-// Attach event listeners to a menu item
 function attachMenuItemListeners(item) {
   item.addEventListener('click', (e) => {
-    // Check if we're dragging before showing modal
     const menuList = item.closest('.menu-items');
     if (menuList && menuList.isDragging) {
       return;
     }
 
-      const itemData = {
-        id: item.dataset.id,
-        name: item.dataset.name,
-        price: parseFloat(item.dataset.price),
-        category: item.dataset.category,
-        image: item.querySelector('img').src
-      };
+    const itemData = {
+      id: item.dataset.id,
+      name: item.dataset.name,
+      price: parseFloat(item.dataset.price),
+      category: item.dataset.category,
+      image: item.querySelector('img').src
+    };
     
     showItemDetailsModal(itemData);
   });
 }
 
-// Function to add new menu item
+// Function to add new menu item to the UI - This is now handled directly in the displayMenuItems function
 function addMenuItem(categoryId, itemData) {
   const categoryList = document.getElementById(`${categoryId}-list`);
   if (!categoryList) return;
@@ -292,15 +664,18 @@ function addMenuItem(categoryId, itemData) {
   menuItem.dataset.id = itemData.id;
   menuItem.dataset.name = itemData.name;
   menuItem.dataset.price = itemData.price;
-  menuItem.dataset.category = itemData.category;
+  menuItem.dataset.category = itemData.category || categoryId;
   
   // Add description to itemDescriptions if provided
   if (itemData.description) {
     itemDescriptions[itemData.id] = itemData.description;
   }
   
+  // Use imageURL or fallback to image property for backward compatibility
+  const imageSource = itemData.imageURL || itemData.image || `https://via.placeholder.com/400x300?text=${encodeURIComponent(itemData.name)}`;
+  
   menuItem.innerHTML = `
-    <img src="${itemData.image}" alt="${itemData.name}">
+    <img src="${imageSource}" alt="${itemData.name}" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
     <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
     <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
     <p>${itemData.name}</p>
@@ -308,6 +683,26 @@ function addMenuItem(categoryId, itemData) {
 
   categoryList.appendChild(menuItem);
   attachMenuItemListeners(menuItem);
+}
+
+// Function to add a new menu item to Firestore
+async function addMenuItemToFirestore(itemData) {
+  try {
+    const docRef = await addDoc(collection(db, 'menus'), {
+      name: itemData.name,
+      price: itemData.price,
+      category: itemData.category,
+      description: itemData.description || '',
+      imageURL: itemData.imageURL || itemData.image || '',
+      createdAt: serverTimestamp()
+    });
+    
+    console.log('New menu item added with ID:', docRef.id);
+    return docRef.id;
+  } catch (error) {
+    console.error('Error adding menu item to Firestore:', error);
+    throw error;
+  }
 }
 
 // Toggle side menu
@@ -349,7 +744,7 @@ function toggleCategory(category) {
       // Remove display:flex after animation completes
       setTimeout(() => {
         if (categoryList.classList.contains('collapsed')) {
-      categoryList.style.display = 'none';
+          categoryList.style.display = 'none';
         }
       }, ANIMATION_DURATION);
     }
@@ -359,11 +754,22 @@ function toggleCategory(category) {
 // Toggle cart modal
 function toggleCart() {
   isCartOpen = !isCartOpen;
-  cartModal.classList.toggle('active', isCartOpen);
   
-  // Update cart display when opening
   if (isCartOpen) {
-    updateCartDisplay();
+    // First make it display flex, then add the active class for animation
+    cartModal.style.display = 'block';
+    // Give the browser a moment to register the display change
+    setTimeout(() => {
+      cartModal.classList.add('active');
+      updateCartDisplay();
+    }, 10);
+  } else {
+    // Remove the active class first (for animation)
+    cartModal.classList.remove('active');
+    // Then hide it after the transition completes
+    setTimeout(() => {
+      cartModal.style.display = 'none';
+    }, 300); // Match this to your CSS transition time
   }
 }
 
@@ -372,10 +778,14 @@ function showItemDetailsModal(itemData) {
   currentItem = itemData;
   
   // Set modal content
-  modalItemImage.src = itemData.image;
+  modalItemImage.src = itemData.imageURL || itemData.image || 'FinalAssets/MainDish.png';
+  modalItemImage.onerror = function() {
+    this.onerror = null;
+    this.src = 'FinalAssets/MainDish.png';
+  };
   modalItemName.textContent = itemData.name;
   modalItemPrice.textContent = itemData.price.toFixed(2);
-  modalItemDescription.textContent = itemDescriptions[itemData.id] || 'A delicious addition to our menu.';
+  modalItemDescription.textContent = itemData.description || itemDescriptions[itemData.id] || 'A delicious addition to our menu.';
   itemQuantityInput.value = '1';
   
   // Show modal
@@ -425,31 +835,48 @@ itemQuantityInput.addEventListener('drop', (e) => {
 closeItemDetails.addEventListener('click', hideItemDetailsModal);
 cancelAddToCart.addEventListener('click', hideItemDetailsModal);
 
-confirmAddToCart.addEventListener('click', () => {
+confirmAddToCart.addEventListener('click', async () => {
   if (currentItem) {
-    const quantity = parseInt(itemQuantityInput.value);
-    const existingItemIndex = cartItems.findIndex(item => item.id === currentItem.id);
+    // Show loading spinner
+    const addToCartBtn = document.getElementById('confirm-add-to-cart');
+    const originalText = addToCartBtn.innerHTML;
+    addToCartBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+    addToCartBtn.disabled = true;
     
-    if (existingItemIndex !== -1) {
-      // If item already exists, increase quantity
-      cartItems[existingItemIndex].quantity += quantity;
-    } else {
-      // Otherwise add new item with specified quantity
-      cartItems.push({
-        ...currentItem,
-        quantity: quantity
-      });
-    }
-    
-    // Update cart display and save
-    updateCartDisplay();
-    
-    // Hide modal
-    hideItemDetailsModal();
-    
-    // Show cart modal
-    if (!isCartOpen) {
-      toggleCart();
+    try {
+      const quantity = parseInt(itemQuantityInput.value);
+      const existingItemIndex = cartItems.findIndex(item => item.id === currentItem.id);
+      
+      if (existingItemIndex !== -1) {
+        // If item already exists, increase quantity
+        cartItems[existingItemIndex].quantity += quantity;
+      } else {
+        // Otherwise add new item with specified quantity
+        cartItems.push({
+          ...currentItem,
+          quantity: quantity
+        });
+      }
+      
+      // Save cart to Firestore and update display - simulating a slight delay for UX
+      await new Promise(resolve => setTimeout(resolve, 500)); // Small delay to show the spinner
+      await saveCartToStorage();
+      updateCartDisplay();
+      
+      // Hide modal
+      hideItemDetailsModal();
+      
+      // Show cart modal
+      if (!isCartOpen) {
+        toggleCart();
+      }
+    } catch (error) {
+      console.error('Error adding item to cart:', error);
+      alert('There was an error adding the item to your cart. Please try again.');
+      
+      // Reset button
+      addToCartBtn.innerHTML = originalText;
+      addToCartBtn.disabled = false;
     }
   }
 });
@@ -461,9 +888,37 @@ itemDetailsModal.addEventListener('click', (e) => {
   }
 });
 
-// Save cart to localStorage
-function saveCartToStorage() {
+// Save cart to Firestore and localStorage for backup
+async function saveCartToStorage() {
+  // Save to localStorage as backup
   localStorage.setItem('cartItems', JSON.stringify(cartItems));
+  
+  // Save to Firestore if user is logged in
+  if (currentUser) {
+    try {
+      // First check if user record exists
+      const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+      if (!userDoc.exists()) {
+        // Create a new user record if it doesn't exist
+        await setDoc(doc(db, 'users', currentUser.uid), {
+          name: currentUser.displayName || '',
+          email: currentUser.email || '',
+          cart: cartItems,
+          orderHistory: [],
+          createdAt: serverTimestamp(),
+          lastUpdated: serverTimestamp()
+        });
+      } else {
+        // Update existing user record
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+          cart: cartItems,
+          lastUpdated: serverTimestamp()
+        });
+      }
+    } catch (error) {
+      console.error('Error saving cart to Firestore:', error);
+    }
+  }
 }
 
 // Update cart display
@@ -485,7 +940,7 @@ function updateCartDisplay() {
   } else {
     cartItemsContainer.innerHTML = cartItems.map(item => `
       <div class="cart-item">
-        <img src="${item.image}" alt="${item.name}">
+        <img src="${item.imageURL || item.image || 'FinalAssets/MainDish.png'}" alt="${item.name}" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
         <div class="cart-item-details">
           <div class="cart-item-name">${item.name}</div>
           <div class="cart-item-price">₱${item.price.toFixed(2)}</div>
@@ -523,7 +978,7 @@ function updateCartDisplay() {
             name: item.name,
             price: item.price,
             category: item.category,
-            image: item.image
+            image: item.imageURL || item.image || 'images/placeholder.jpg'
           });
         }
       });
@@ -541,7 +996,7 @@ function updateCartDisplay() {
 }
 
 // Add item to cart
-function addToCart(itemData) {
+async function addToCart(itemData) {
   const existingItemIndex = cartItems.findIndex(item => item.id === itemData.id);
   
   if (existingItemIndex !== -1) {
@@ -555,12 +1010,13 @@ function addToCart(itemData) {
     });
   }
   
-  // Update cart display and save
+  // Save to Firestore and update display
+  await saveCartToStorage();
   updateCartDisplay();
 }
 
 // Remove item from cart
-function removeFromCart(itemId) {
+async function removeFromCart(itemId) {
   const existingItemIndex = cartItems.findIndex(item => item.id === itemId);
   
   if (existingItemIndex !== -1) {
@@ -572,20 +1028,215 @@ function removeFromCart(itemId) {
       cartItems.splice(existingItemIndex, 1);
     }
     
-    // Update cart display and save
+    // Save to Firestore and update display
+    await saveCartToStorage();
     updateCartDisplay();
   }
 }
 
-// Handle checkout
-function handleCheckout() {
-  if (cartItems.length > 0) {
-    alert('Proceeding to checkout...');
-    // Here you would typically redirect to a checkout page or process the order
-    // For this demo, we'll just clear the cart
+// Handle checkout - create order in Firestore
+async function handleCheckout() {
+  if (cartItems.length === 0) {
+    alert('Your cart is empty!');
+    return;
+  }
+  
+  if (!currentUser) {
+    alert('Please log in to complete your order.');
+    return;
+  }
+  
+  try {
+    // Show loading spinner
+    const checkoutBtn = document.getElementById('checkout-btn');
+    checkoutBtn.classList.add('loading');
+    checkoutBtn.querySelector('.spinner-border').style.display = 'inline-block';
+    checkoutBtn.disabled = true;
+    
+    // Calculate total amount
+    const totalAmount = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
+    
+    // Get user information
+    let userName = currentUser.displayName || '';
+    let userType = 'general';
+    
+    // Try to get more user details from students or users collection
+    try {
+      // First check students collection
+      let userDoc = await getDoc(doc(db, "students", currentUser.uid));
+      
+      if (userDoc.exists()) {
+        const userData = userDoc.data();
+        userType = 'student';
+        if (userData.personal) {
+          userName = `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim();
+        }
+      } else {
+        // If not in students, check users collection
+        userDoc = await getDoc(doc(db, "users", currentUser.uid));
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          userName = userData.name || userName;
+        }
+      }
+    } catch (e) {
+      console.error("Error getting user details:", e);
+      // Continue with order process even if we can't get additional user details
+    }
+    
+    // Prepare detailed order items with proper references to menu items
+    const orderItems = [];
+    for (const cartItem of cartItems) {
+      try {
+        let menuItemData;
+        if (cartItem.id) {
+          const menuItemDoc = await getDoc(doc(db, 'menus', cartItem.id));
+          if (menuItemDoc.exists()) {
+            menuItemData = menuItemDoc.data();
+          }
+        }
+        
+        orderItems.push({
+          menuItemId: cartItem.id,
+          name: cartItem.name,
+          price: cartItem.price,
+          category: cartItem.category || (menuItemData ? menuItemData.category : ''),
+          quantity: cartItem.quantity,
+          subtotal: cartItem.price * cartItem.quantity
+        });
+      } catch (err) {
+        console.error(`Error getting menu item ${cartItem.id}:`, err);
+        // Still add the item using cart data if we can't get the menu item details
+        orderItems.push({
+          menuItemId: cartItem.id,
+          name: cartItem.name,
+          price: cartItem.price,
+          quantity: cartItem.quantity,
+          subtotal: cartItem.price * cartItem.quantity
+        });
+      }
+    }
+    
+    // Create order in Firestore
+    const orderData = {
+      userId: currentUser.uid,
+      userName: userName,
+      userEmail: currentUser.email,
+      userType: userType,
+      items: orderItems,
+      itemCount: orderItems.reduce((total, item) => total + item.quantity, 0),
+      totalAmount: totalAmount,
+      orderDate: serverTimestamp(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      paymentStatus: 'unpaid',
+      pickupLocation: 'Cafeteria',
+      notes: ''
+    };
+    
+    // Generate structured order number
+    // Format: PUP-CDO-YYYYMMDD-XXXX
+    // PUP = Peak Up
+    // CDO = Cagayan de Oro (branch location)
+    // YYYYMMDD = Current date
+    // XXXX = Sequential number for the day
+    
+    const currentDate = new Date();
+    const year = currentDate.getFullYear();
+    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+    const day = String(currentDate.getDate()).padStart(2, '0');
+    const dateCode = `${year}${month}${day}`;
+    
+    // Get the current counter for today's date
+    const orderCounterRef = doc(db, 'orderCounters', dateCode);
+    let orderCounter;
+    
+    try {
+      // Try to get the existing counter document
+      const counterDoc = await getDoc(orderCounterRef);
+      
+      if (counterDoc.exists()) {
+        // Update the counter atomically
+        const counterData = counterDoc.data();
+        orderCounter = counterData.count + 1;
+        await updateDoc(orderCounterRef, { count: orderCounter });
+      } else {
+        // Create a new counter for today starting at 1
+        orderCounter = 1;
+        await setDoc(orderCounterRef, { count: orderCounter, date: dateCode });
+      }
+    } catch (error) {
+      console.error('Error managing order counter:', error);
+      // Fallback to a timestamp-based counter if there's an error
+      orderCounter = Math.floor(Math.random() * 9000) + 1000;
+    }
+    
+    // Format the sequential number with leading zeros
+    const sequentialNumber = String(orderCounter).padStart(4, '0');
+    
+    // Create the structured order number
+    const structuredOrderNumber = `PUP-CDO-${dateCode}-${sequentialNumber}`;
+    
+    // Add the structured order number to the order data
+    orderData.orderNumber = structuredOrderNumber;
+    
+    // Add order to 'orders' collection
+    const orderRef = await addDoc(collection(db, 'orders'), orderData);
+    
+    // Get the database ID for internal reference
+    const dbOrderId = orderRef.id;
+    
+    // Use the structured order number for display
+    const orderNumber = structuredOrderNumber;
+    
+    // Update user's order history in 'users' collection
+    await setDoc(doc(db, 'users', currentUser.uid), {
+      name: userName,
+      email: currentUser.email,
+      orderHistory: arrayUnion({
+        orderId: orderNumber,
+        orderDate: new Date().toISOString(),
+        totalAmount: totalAmount,
+        paymentStatus: 'unpaid'
+      }),
+      lastUpdated: serverTimestamp()
+    }, { merge: true });
+    
+    // Clear cart
     cartItems = [];
+    await saveCartToStorage();
     updateCartDisplay();
+    
+    // Close cart modal
     toggleCart();
+    
+    // Reset checkout button
+    checkoutBtn.classList.remove('loading');
+    checkoutBtn.querySelector('.spinner-border').style.display = 'none';
+    checkoutBtn.disabled = false;
+    
+    // Show success modal with order number
+    const orderSuccessModal = document.getElementById('order-success-modal');
+    const orderNumberSpan = document.getElementById('order-number');
+    orderNumberSpan.textContent = orderNumber;
+    orderSuccessModal.classList.add('active');
+    
+    // Set up confirm button handler
+    const confirmOrderBtn = document.getElementById('confirm-order');
+    confirmOrderBtn.addEventListener('click', function() {
+      orderSuccessModal.classList.remove('active');
+    }, { once: true });
+    
+  } catch (error) {
+    console.error('Error processing order:', error);
+    
+    // Reset checkout button
+    const checkoutBtn = document.getElementById('checkout-btn');
+    checkoutBtn.classList.remove('loading');
+    checkoutBtn.querySelector('.spinner-border').style.display = 'none';
+    checkoutBtn.disabled = false;
+    
+    alert('There was an error processing your order. Please try again.');
   }
 }
 
@@ -645,60 +1296,80 @@ function updateCartUI() {
 function addScrollButtons(menuList) {
   const categoryBox = menuList.closest('.category-box');
   
+  // Check if buttons already exist to avoid duplicates
+  const existingLeftButton = categoryBox.querySelector('.menu-scroll-button.left');
+  const existingRightButton = categoryBox.querySelector('.menu-scroll-button.right');
+  
+  // Remove existing buttons if they exist
+  if (existingLeftButton) existingLeftButton.remove();
+  if (existingRightButton) existingRightButton.remove();
+  
   // Create buttons
   const leftButton = document.createElement('button');
   leftButton.className = 'menu-scroll-button left';
   leftButton.innerHTML = '<i class="fas fa-chevron-left"></i>';
+  leftButton.setAttribute('aria-label', 'Scroll left');
   
   const rightButton = document.createElement('button');
   rightButton.className = 'menu-scroll-button right';
   rightButton.innerHTML = '<i class="fas fa-chevron-right"></i>';
+  rightButton.setAttribute('aria-label', 'Scroll right');
   
   // Add buttons to category box
   categoryBox.appendChild(leftButton);
   categoryBox.appendChild(rightButton);
   
+  // Scroll amount - calculated based on container width
+  const getScrollAmount = () => Math.max(200, Math.floor(menuList.clientWidth * 0.75));
+  
   // Scroll handling
-  leftButton.addEventListener('click', () => {
-    // Hide button instantly
-    leftButton.classList.remove('visible');
+  leftButton.addEventListener('click', (e) => {
+    e.preventDefault(); // Prevent any other actions
+    e.stopPropagation(); // Don't bubble up to other handlers
     
-    menuList.scrollBy({ left: -200, behavior: 'smooth' }).then(() => {
-      // Check visibility after scroll completes
-      updateScrollButtons();
-    }).catch(() => {
-      // For browsers that don't support Promise-based scrolling
-      setTimeout(updateScrollButtons, 300);
-    });
+    // Calculate the scroll amount based on current width
+    const scrollAmount = getScrollAmount();
+    
+    // Smooth scroll to the left
+    menuList.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    
+    // Update buttons after animation completes
+    setTimeout(() => updateScrollButtons(), 300);
   });
   
-  rightButton.addEventListener('click', () => {
-    // Hide button instantly
-    rightButton.classList.remove('visible');
+  rightButton.addEventListener('click', (e) => {
+    e.preventDefault(); // Prevent any other actions
+    e.stopPropagation(); // Don't bubble up to other handlers
     
-    menuList.scrollBy({ left: 200, behavior: 'smooth' }).then(() => {
-      // Check visibility after scroll completes
-      updateScrollButtons();
-    }).catch(() => {
-      // For browsers that don't support Promise-based scrolling
-      setTimeout(updateScrollButtons, 300);
-    });
+    // Calculate the scroll amount based on current width
+    const scrollAmount = getScrollAmount();
+    
+    // Smooth scroll to the right
+    menuList.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    
+    // Update buttons after animation completes
+    setTimeout(() => updateScrollButtons(), 300);
   });
   
   // Update button visibility
   function updateScrollButtons() {
     // Don't show buttons if menu is collapsed
-    if (menuList.style.display === 'none') {
+    if (menuList.style.display === 'none' || menuList.classList.contains('collapsed')) {
       leftButton.classList.remove('visible');
       rightButton.classList.remove('visible');
       return;
     }
     
-    const hasScrollLeft = menuList.scrollLeft > 0;
-    const hasScrollRight = menuList.scrollLeft < (menuList.scrollWidth - menuList.clientWidth);
+    // Check if there's content to scroll
+    const hasScrollLeft = menuList.scrollLeft > 10; // Small threshold for better UX
+    const hasScrollRight = menuList.scrollLeft < (menuList.scrollWidth - menuList.clientWidth - 10);
     
-    leftButton.classList.toggle('visible', hasScrollLeft);
-    rightButton.classList.toggle('visible', hasScrollRight);
+    // Only show buttons if there's overflow content
+    const hasOverflow = checkOverflow(menuList);
+    
+    // Show/hide the buttons based on scroll position and overflow
+    leftButton.classList.toggle('visible', hasOverflow && hasScrollLeft);
+    rightButton.classList.toggle('visible', hasOverflow && hasScrollRight);
   }
   
   // Add scroll event listener
@@ -707,13 +1378,41 @@ function addScrollButtons(menuList) {
   // Update on resize
   window.addEventListener('resize', updateScrollButtons);
   
-  // Initial check
-  updateScrollButtons();
+  // Initial check after a short delay to ensure content is loaded
+  setTimeout(updateScrollButtons, 100);
   
   return { leftButton, rightButton, updateScrollButtons };
 }
 
 // Add drag scrolling to menu lists
+function setupHorizontalScrollers() {
+  const menuCategories = document.querySelectorAll('.menu-items');
+  
+  menuCategories.forEach(category => {
+    // Check if this category has overflow and needs scroll buttons
+    checkOverflow(category);
+    
+    // Add navigation buttons
+    addScrollButtons(category);
+    
+    // Listen for resize events to re-check overflow
+    window.addEventListener('resize', () => {
+      checkOverflow(category);
+    });
+  });
+}
+
+// Function to check if a menu category has overflow content
+function checkOverflow(element) {
+  // Check if content width exceeds container width
+  const hasOverflow = element.scrollWidth > element.clientWidth;
+  
+  // Add or remove the 'has-overflow' class based on whether there's overflow
+  element.classList.toggle('has-overflow', hasOverflow);
+  
+  return hasOverflow;
+}
+
 function initializeDragScroll() {
   const menuLists = document.querySelectorAll('.menu-items');
   
@@ -723,8 +1422,8 @@ function initializeDragScroll() {
     let scrollLeft;
     let isDragging = false;
     
-    // Add scroll buttons
-    const { updateScrollButtons } = addScrollButtons(menuList);
+    // Update overflow status
+    checkOverflow(menuList);
 
     menuList.addEventListener('mousedown', (e) => {
       isDown = true;
@@ -767,8 +1466,21 @@ function initializeDragScroll() {
       }
       menuList.scrollLeft = scrollLeft - walk;
       
-      // Update scroll buttons after drag
-      updateScrollButtons();
+      // Check overflow after scrolling
+      checkOverflow(menuList);
     });
+    
+    // Add touch support for mobile devices
+    menuList.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].pageX - menuList.offsetLeft;
+      scrollLeft = menuList.scrollLeft;
+    }, { passive: true });
+    
+    menuList.addEventListener('touchmove', (e) => {
+      const x = e.touches[0].pageX - menuList.offsetLeft;
+      const walk = (x - startX);
+      menuList.scrollLeft = scrollLeft - walk;
+      checkOverflow(menuList);
+    }, { passive: true });
   });
 }

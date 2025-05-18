@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders - Peak UP</title>
+  <link rel="stylesheet" href="StudentOrder.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Firebase App (the core Firebase SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <!-- Firebase Auth -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <!-- Firebase Firestore -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <div class="order-container">
+    <!-- Back button at top -->
+    <div class="back-header">
+      <a href="../StudentProfile/StudentProfile.html" class="back-link">
+        <i class="fas fa-chevron-left"></i> Back
+      </a>
+    </div>
+
+    <div class="order-layout">
+      <!-- Left sidebar navigation -->
+      <div class="order-sidebar">
+        <h2>My Orders</h2>
+        <div class="tab-buttons">
+          <button class="sidebar-button active" data-tab="to-pick-up">To Pick Up</button>
+          <button class="sidebar-button" data-tab="completed">Completed</button>
+          <button class="sidebar-button" data-tab="cancelled">Cancelled</button>
+        </div>
+      </div>
+
+      <!-- Main content area -->
+      <div class="order-main-content">
+        <!-- Tab header -->
+        <div class="tab-header">
+          <h2>To Pick Up</h2>
+        </div>
+
+        <!-- Orders list -->
+        <div class="tab-content active" id="to-pick-up-content">
+          <!-- Orders will be loaded here dynamically -->
+          <div class="loader-container">
+            <div class="loader"></div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="completed-content">
+          <!-- Completed orders will be loaded here -->
+        </div>
+
+        <div class="tab-content" id="cancelled-content">
+          <!-- Cancelled orders will be loaded here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Template for dynamic creation -->
+  <template id="order-template">
+    <div class="order-card">
+      <div class="order-card-header">
+        <div class="order-title">List of Orders</div>
+        <div class="order-number"></div>
+        <div class="order-date"></div>
+      </div>
+      <div class="order-items">
+        <!-- Items will be added dynamically -->
+      </div>
+      <div class="order-card-footer">
+        <div class="order-total">Total: <span class="total-amount"></span></div>
+        <div class="order-actions">
+          <button class="order-ready-btn">Order is Ready Pick Up</button>
+          <button class="order-picked-btn">Order Picked Up</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Item Template for order items -->
+  <template id="item-template">
+    <div class="order-item">
+      <div class="item-name"></div>
+      <div class="item-price"></div>
+    </div>
+  </template>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="StudentOrder.js"></script>
+</body>
+</html>

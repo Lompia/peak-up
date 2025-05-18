@@ -38,7 +38,7 @@ function formatDate(dateString) {
   try {
     const options = { year: 'numeric', month: 'long', day: 'numeric' };
     return new Date(dateString).toLocaleDateString(undefined, options);
-  } catch (error) {
+    } catch (error) {
     console.error("Error formatting date:", error);
     return 'Invalid date';
   }
@@ -74,8 +74,8 @@ async function loadUserData(user) {
       checkForSuccessMessage();
     } else {
       showErrorMessage("Profile data not found. Please contact support.");
-    }
-  } catch (error) {
+        }
+    } catch (error) {
     console.error("Error loading user data:", error);
     showErrorMessage("Failed to load profile. Please try again later.");
   } finally {
@@ -84,37 +84,50 @@ async function loadUserData(user) {
 }
 
 function updateAllProfileFields(user, userData) {
-
+  // Update profile name
   updateField('profile-name', 
     `${userData.personal?.givenName || ''} ${userData.personal?.familyName || ''}`.trim() || 'Student');
   
-  updateField('given-name', userData.personal?.givenName || 'Not specified');
-  updateField('middle-initial', userData.personal?.middleInitial || 'None');
-  updateField('family-name', userData.personal?.familyName || 'Not specified');
+  // Update student ID
+  updateField('student-id', `Student ID: ${userData.school?.id || '-'}`);
   
-  const birthDate = userData.personal?.birthDate;
-  updateField('birth-date', formatDate(birthDate));
-  updateField('age', calculateAge(birthDate));
+  // Update course & year
+  updateField('course-year', 
+    `${userData.school?.program || '-'} - ${userData.school?.yearLevel || '-'}`);
   
-  updateField('sex', 
-    userData.personal?.gender || userData.personal?.sex || 'Not specified');
-  updateField('contact-number', userData.personal?.contactNumber || 'Not specified');
-  updateField('address', userData.personal?.address || 'Not specified');
+  // Update email
+  updateField('email', `Email: ${userData.account?.email || user.email || '-'}`);
 
-  updateField('school-id', userData.school?.id || 'Not specified');
-  updateField('college', 
-    userData.school?.college || userData.school?.department || 'Not specified');
-  updateField('program', userData.school?.program || 'Not specified');
-  updateField('year-level', userData.school?.yearLevel || 'Not specified');
-  updateField('section', userData.school?.section || 'Not specified');
+  // Update profile pictures if available
+  const profilePicUrl = userData.profilePicture || 'https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4';
+  document.querySelectorAll('.profile-picture, .profile-picture-mini').forEach(img => {
+    img.src = profilePicUrl;
+    img.onerror = () => {
+      img.src = 'https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4';
+    };
+  });
 
-  updateField('email', userData.account?.email || user.email || 'Not specified');
-  
-  const passwordField = document.getElementById('password-field');
-  if (passwordField) {
-    passwordField.textContent = '********';
-    passwordField.dataset.actualPassword = userData.account?.password || '';
-  }
+  // Store data in sessionStorage for edit page
+  const editData = {
+    personal: {
+      familyName: userData.personal?.familyName || '',
+      givenName: userData.personal?.givenName || '',
+      middleInitial: userData.personal?.middleInitial || '',
+      age: userData.personal?.age || '',
+      birthDate: userData.personal?.birthDate || '',
+      sex: userData.personal?.sex || ''
+    },
+    school: {
+      id: userData.school?.id || '',
+      college: userData.school?.college || '',
+      program: userData.school?.program || '',
+      yearLevel: userData.school?.yearLevel || ''
+    },
+    account: {
+      email: userData.account?.email || user.email || ''
+    }
+  };
+  sessionStorage.setItem('studentEditData', JSON.stringify(editData));
 }
 
 function updateField(elementId, value) {
@@ -129,26 +142,6 @@ function updateField(elementId, value) {
   } else {
     element.textContent = value;
   }
-}
-
-function setupPasswordToggle() {
-  const passwordField = document.getElementById('password-field');
-  const toggleBtn = document.getElementById('toggle-password-btn');
-  const toggleIcon = document.getElementById('toggle-icon');
-  
-  if (!passwordField || !toggleBtn || !toggleIcon) {
-    console.warn("Password toggle elements not found");
-    return;
-  }
-  
-  toggleBtn.addEventListener('click', () => {
-    const isVisible = passwordField.textContent !== '********';
-    passwordField.textContent = isVisible 
-      ? '********' 
-      : (passwordField.dataset.actualPassword || 'Not specified');
-    toggleIcon.classList.toggle('fa-eye-slash', !isVisible);
-    toggleIcon.classList.toggle('fa-eye', isVisible);
-  });
 }
 
 function checkForSuccessMessage() {
@@ -190,86 +183,39 @@ function showErrorMessage(message) {
   }
 }
 
-function setupSignOut() {
-  if (signOutButton) {
-    signOutButton.addEventListener('click', async (e) => {
-      e.preventDefault();
-      try {
-        await signOut(auth);
-        window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
-      } catch (error) {
-        console.error("Sign out error:", error);
-        showErrorMessage("Failed to sign out. Please try again.");
-      }
-    });
-  }
-}
-
 function setupEditLink() {
-  const editLink = document.getElementById('edit-profile-link');
-  const editLoading = document.getElementById('edit-loading');
-  
-  if (editLink && editLoading) {
-    editLink.addEventListener('click', function(e) {
-      e.preventDefault();
-      
-      // Show loading indicator
-      editLoading.style.display = 'flex';
-      
-      // Store the href to navigate to
-      const href = this.getAttribute('href');
-      
-      // Get current user data and store in sessionStorage
-      const user = auth.currentUser;
-      if (user) {
-        loadUserDataForEdit(user.uid, href);
-      } else {
-        // Fallback if no user is found
-        setTimeout(() => {
-          window.location.href = href;
-        }, 2000);
-      }
-    });
-  }
-}
+  const editLink = document.querySelector('.edit-icon');
+  if (!editLink) return;
 
-async function loadUserDataForEdit(uid, redirectUrl) {
-  try {
-    const userDoc = await getDoc(doc(db, "students", uid));
+  editLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const href = editLink.getAttribute('href');
     
-    if (userDoc.exists()) {
-      // Store the user data in sessionStorage
-      sessionStorage.setItem('studentEditData', JSON.stringify(userDoc.data()));
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error('No authenticated user');
+
+      const userDoc = await getDoc(doc(db, "students", user.uid));
+      if (userDoc.exists()) {
+        sessionStorage.setItem('studentEditData', JSON.stringify(userDoc.data()));
+      }
       
-      // Wait a bit longer to show the loading animation (2 seconds)
-      setTimeout(() => {
-        window.location.href = redirectUrl;
-      }, 2000);
-    } else {
-      // If data doesn't exist, redirect anyway after showing loading for a while
-      setTimeout(() => {
-        window.location.href = redirectUrl;
-      }, 2000);
+      window.location.href = href;
+    } catch (error) {
+      console.error("Error preparing edit data:", error);
+      window.location.href = href; // Navigate anyway
     }
-  } catch (error) {
-    console.error("Error loading user data for edit:", error);
-    // On error, redirect anyway after showing loading for a while
-    setTimeout(() => {
-      window.location.href = redirectUrl;
-    }, 2000);
-  }
+  });
 }
 
+// Initialize
 document.addEventListener('DOMContentLoaded', () => {
-  setupPasswordToggle();
-  setupEditLink();
-  
   onAuthStateChanged(auth, (user) => {
     if (user) {
       loadUserData(user);
-      setupSignOut();
+      setupEditLink();
     } else {
-      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html";
+      window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
     }
   });
 
@@ -279,31 +225,43 @@ document.addEventListener('DOMContentLoaded', () => {
   const confirmSignoutBtn = document.getElementById('confirm-signout');
   const signoutBtn = document.querySelector('.sign-out-button');
 
-  // Show modal when sign out button is clicked
-  signoutBtn.addEventListener('click', (e) => {
+  if (signoutBtn && signoutModal) {
+    // Show modal when sign out button is clicked
+    signoutBtn.addEventListener('click', (e) => {
     e.preventDefault();
-    signoutModal.style.display = 'flex';
-  });
+      signoutModal.style.display = 'flex';
+    });
 
-  // Hide modal when cancel is clicked
-  cancelSignoutBtn.addEventListener('click', () => {
-    signoutModal.style.display = 'none';
-  });
-
-  // Handle sign out when confirm is clicked
-  confirmSignoutBtn.addEventListener('click', async () => {
-    try {
-      await signOut(auth);
-      window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
-    } catch (error) {
-      console.error('Error signing out:', error);
+    // Hide modal when cancel is clicked
+    if (cancelSignoutBtn) {
+      cancelSignoutBtn.addEventListener('click', () => {
+        signoutModal.style.display = 'none';
+      });
     }
-  });
 
-  // Close modal when clicking outside
-  window.addEventListener('click', (e) => {
-    if (e.target === signoutModal) {
-      signoutModal.style.display = 'none';
+    // Handle sign out when confirm is clicked
+    if (confirmSignoutBtn) {
+      confirmSignoutBtn.addEventListener('click', async () => {
+        try {
+          await signOut(auth);
+          window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
+            } catch (error) {
+          console.error('Error signing out:', error);
+          showErrorMessage("Failed to sign out. Please try again.");
+        }
+      });
     }
-  });
+
+    // Close modal when clicking outside
+    window.addEventListener('click', (e) => {
+      if (e.target === signoutModal) {
+        signoutModal.style.display = 'none';
+      }
+    });
+  }
+});
+
+// Handle edit button click
+document.querySelector('.edit-btn').addEventListener('click', () => {
+    window.location.href = 'AccountSettingsStudent.html';
 });
