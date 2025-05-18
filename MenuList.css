@@ -264,6 +264,7 @@ body {
   transform: rotate(180deg);
 }
 
+/* Update the menu-items class to handle the hiding/showing with a transition */
 .menu-items {
   display: flex;
   flex-wrap: nowrap;
@@ -279,6 +280,20 @@ body {
   -ms-user-select: none;
   max-height: 250px;
   opacity: 1;
+  transition: max-height 0.3s ease, opacity 0.3s ease, padding 0.3s ease;
+  scroll-behavior: smooth;
+}
+
+.menu-items:active {
+  cursor: grabbing;
+}
+
+/* Add this new style to hide menu items when category is closed */
+.category-box:not(.open) .menu-items {
+  max-height: 0;
+  opacity: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 /* Visual indicator to show scrollable content */

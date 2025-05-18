@@ -239,6 +239,18 @@ document.addEventListener("DOMContentLoaded", () => {
         container.appendChild(menuItem)
       })
     }
+
+    // Make sure all categories are open by default
+    document.querySelectorAll(".category-box").forEach((box) => {
+      box.classList.add("open")
+      const expandBtn = box.querySelector(".expand-btn i")
+      if (expandBtn) {
+        expandBtn.style.transform = "rotate(180deg)"
+      }
+    })
+
+    // Initialize drag-to-scroll for all menu item containers
+    initializeDragToScroll()
   }
 
   // Function to create a menu item element
@@ -282,23 +294,145 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initialize hamburger menu
     initializeHamburgerMenu()
+
+    // Initialize drag-to-scroll for all menu item containers
+    initializeDragToScroll()
+  }
+
+  // Function to initialize drag-to-scroll functionality
+  function initializeDragToScroll() {
+    const menuContainers = document.querySelectorAll(".menu-items")
+
+    menuContainers.forEach((container) => {
+      let isDown = false
+      let startX
+      let scrollLeft
+
+      // Mouse events
+      container.addEventListener("mousedown", (e) => {
+        // Prevent click events on menu items when starting to drag
+        if (e.target.closest(".menu-item")) {
+          e.target.closest(".menu-item").setAttribute("data-dragging", "true")
+        }
+
+        isDown = true
+        container.style.cursor = "grabbing"
+        startX = e.pageX - container.offsetLeft
+        scrollLeft = container.scrollLeft
+
+        // Prevent text selection during drag
+        e.preventDefault()
+      })
+
+      container.addEventListener("mouseleave", () => {
+        isDown = false
+        container.style.cursor = "grab"
+      })
+
+      container.addEventListener("mouseup", (e) => {
+        isDown = false
+        container.style.cursor = "grab"
+
+        // Handle click events on menu items
+        const menuItem = e.target.closest(".menu-item")
+        if (menuItem && menuItem.getAttribute("data-dragging") === "true") {
+          // If we've dragged more than a few pixels, prevent the click
+          const dragDistance = Math.abs(container.scrollLeft - scrollLeft)
+          if (dragDistance < 5) {
+            // This was more of a click than a drag, so trigger the item click
+            const itemData = {
+              id: menuItem.dataset.id,
+              name: menuItem.dataset.name,
+              price: Number.parseFloat(menuItem.dataset.price),
+              category: menuItem.dataset.category,
+              image: menuItem.querySelector("img").src,
+              description: menuItem.dataset.description || null,
+            }
+            showItemDetailsModal(itemData)
+          }
+          menuItem.removeAttribute("data-dragging")
+        }
+      })
+
+      container.addEventListener("mousemove", (e) => {
+        if (!isDown) return
+        e.preventDefault()
+        const x = e.pageX - container.offsetLeft
+        const walk = (x - startX) * 2 // Scroll speed multiplier
+        container.scrollLeft = scrollLeft - walk
+      })
+
+      // Touch events for mobile
+      container.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.target.closest(".menu-item")) {
+            e.target.closest(".menu-item").setAttribute("data-dragging", "true")
+          }
+
+          isDown = true
+          startX = e.touches[0].pageX - container.offsetLeft
+          scrollLeft = container.scrollLeft
+        },
+        { passive: true },
+      )
+
+      container.addEventListener("touchend", (e) => {
+        isDown = false
+
+        // Handle tap events on menu items
+        const menuItem = e.target.closest(".menu-item")
+        if (menuItem && menuItem.getAttribute("data-dragging") === "true") {
+          const dragDistance = Math.abs(container.scrollLeft - scrollLeft)
+          if (dragDistance < 5) {
+            const itemData = {
+              id: menuItem.dataset.id,
+              name: menuItem.dataset.name,
+              price: Number.parseFloat(menuItem.dataset.price),
+              category: menuItem.dataset.category,
+              image: menuItem.querySelector("img").src,
+              description: menuItem.dataset.description || null,
+            }
+            showItemDetailsModal(itemData)
+          }
+          menuItem.removeAttribute("data-dragging")
+        }
+      })
+
+      container.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!isDown) return
+          const x = e.touches[0].pageX - container.offsetLeft
+          const walk = (x - startX) * 2
+          container.scrollLeft = scrollLeft - walk
+        },
+        { passive: true },
+      )
+
+      // Set initial cursor style
+      container.style.cursor = "grab"
+    })
   }
 
   // Function to initialize menu item click handlers
   function initializeMenuItems() {
     const menuItems = document.querySelectorAll(".menu-item")
     menuItems.forEach((item) => {
-      item.addEventListener("click", () => {
-        const itemData = {
-          id: item.dataset.id,
-          name: item.dataset.name,
-          price: Number.parseFloat(item.dataset.price),
-          category: item.dataset.category,
-          image: item.querySelector("img").src,
-          description: item.dataset.description || null,
-        }
+      item.addEventListener("click", (e) => {
+        // Only handle click if we're not dragging
+        if (item.getAttribute("data-dragging") !== "true") {
+          const itemData = {
+            id: item.dataset.id,
+            name: item.dataset.name,
+            price: Number.parseFloat(item.dataset.price),
+            category: item.dataset.category,
+            image: item.querySelector("img").src,
+            description: item.dataset.description || null,
+          }
 
-        showItemDetailsModal(itemData)
+          showItemDetailsModal(itemData)
+        }
       })
     })
   }
