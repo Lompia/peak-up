@@ -5,16 +5,17 @@
 }
 
 :root {
-    --primary-color: #376c03;
-    --secondary-color: #396c03;
-    --accent-color: #2a5002;
-    --background-color: #f8f8f0;
+    --primary-color: #4CAF50;
+    --error-color: #f44336;
+    --success-color: #4CAF50;
     --text-color: #333;
-    --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    --border-color: #ddd;
+    --background-color: #f8f5e1;
+    --input-background: #fff;
 }
 
 body {
-    font-family: Inter, sans-serif;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background-color: var(--background-color);
     color: var(--text-color);
     line-height: 1.6;
@@ -23,30 +24,47 @@ body {
 .settings-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 2rem;
+    padding: 20px;
 }
 
 .settings-header {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    margin-bottom: 2rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid #ddd;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .back-button {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     text-decoration: none;
-    color: var(--primary-color);
+    color: var(--text-color);
     font-weight: 500;
-    transition: color 0.2s ease;
 }
 
-.back-button:hover {
-    color: var(--accent-color);
+.back-button i {
+    margin-right: 8px;
+}
+
+.sign-out-button {
+    padding: 10px 20px;
+    background-color: #f44336;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background-color 0.3s;
+}
+
+.sign-out-button:hover {
+    background-color: #d32f2f;
 }
 
 .settings-content {
@@ -56,10 +74,11 @@ body {
 }
 
 .settings-section {
-    background-color: white;
+    background: white;
+    padding: 25px;
+    margin-bottom: 20px;
     border-radius: 10px;
-    padding: 2rem;
-    box-shadow: var(--card-shadow);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .section-header {
@@ -104,27 +123,27 @@ body {
 .info-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
+    gap: 20px;
 }
 
 .info-item {
-    margin-bottom: 1.5rem;
+    margin-bottom: 20px;
 }
 
 .info-label {
     display: block;
     font-weight: 500;
-    margin-bottom: 0.5rem;
-    color: #666;
+    margin-bottom: 8px;
+    color: var(--text-color);
 }
 
 .info-input {
     width: 100%;
-    padding: 0.75rem;
-    border: 1px solid #ddd;
+    padding: 12px;
+    border: 1px solid var(--border-color);
     border-radius: 5px;
-    font-size: 1rem;
-    transition: border-color 0.2s ease;
+    background-color: var(--input-background);
+    font-size: 16px;
 }
 
 .info-input:disabled {
@@ -165,9 +184,8 @@ body {
     right: 10px;
     background: none;
     border: none;
-    color: #666;
     cursor: pointer;
-    padding: 0.5rem;
+    color: #666;
 }
 
 .password-toggle:hover {
@@ -177,16 +195,22 @@ body {
 /* Responsive Design */
 @media (max-width: 768px) {
     .settings-container {
-        padding: 1rem;
+        padding: 10px;
     }
 
-    .settings-section {
-        padding: 1.5rem;
+    .settings-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 15px;
     }
 
     .info-grid {
         grid-template-columns: 1fr;
-        gap: 1rem;
+    }
+
+    .modal-content {
+        width: 95%;
+        margin: 10px;
     }
 }
 

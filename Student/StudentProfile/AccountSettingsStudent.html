@@ -91,21 +91,50 @@
                         </div>
                         <div class="info-item">
                             <label class="info-label">College</label>
-                            <input type="text" id="college" class="info-input" disabled>
+                            <select id="college" class="info-input" disabled>
+                                <option value="">Select College</option>
+                                <option value="SHS">Senior High School</option>
+                                <option value="CAS">College of Arts and Sciences</option>
+                                <option value="COB">College of Business</option>
+                                <option value="COE">College of Engineering</option>
+                                <option value="CON">College of Nursing</option>
+                            </select>
                         </div>
                     </div>
                     <div class="info-column">
                         <div class="info-item">
                             <label class="info-label">Program</label>
-                            <input type="text" id="program" class="info-input" disabled>
+                            <select id="program" class="info-input" disabled>
+                                <option value="">Select Program</option>
+                                <!-- SHS Programs -->
+                                <option value="STEM" data-college="SHS">Science, Technology, Engineering, and Mathematics</option>
+                                <option value="HUMSS" data-college="SHS">Humanities and Social Sciences</option>
+                                <option value="ABM" data-college="SHS">Accountancy, Business, and Management</option>
+                                <!-- CAS Programs -->
+                                <option value="BS Psychology" data-college="CAS">BS Psychology</option>
+                                <option value="BA Communication" data-college="CAS">BA Communication</option>
+                                <!-- COB Programs -->
+                                <option value="BSBA" data-college="COB">BS Business Administration</option>
+                                <option value="BSA" data-college="COB">BS Accountancy</option>
+                                <!-- COE Programs -->
+                                <option value="BSCE" data-college="COE">BS Civil Engineering</option>
+                                <option value="BSEE" data-college="COE">BS Electrical Engineering</option>
+                                <!-- CON Programs -->
+                                <option value="BSN" data-college="CON">BS Nursing</option>
+                            </select>
                         </div>
                         <div class="info-item">
                             <label class="info-label">Year Level</label>
                             <select id="year-level" class="info-input" disabled>
-                                <option value="1">1st Year</option>
-                                <option value="2">2nd Year</option>
-                                <option value="3">3rd Year</option>
-                                <option value="4">4th Year</option>
+                                <option value="">Select Year Level</option>
+                                <!-- SHS Year Levels -->
+                                <option value="11" data-college="SHS">Grade 11</option>
+                                <option value="12" data-college="SHS">Grade 12</option>
+                                <!-- College Year Levels -->
+                                <option value="1" data-college="College">1st Year</option>
+                                <option value="2" data-college="College">2nd Year</option>
+                                <option value="3" data-college="College">3rd Year</option>
+                                <option value="4" data-college="College">4th Year</option>
                             </select>
                         </div>
                     </div>
