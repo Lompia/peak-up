@@ -39,6 +39,34 @@ function initializeOrderPage() {
     return
   }
 
+  // Initialize hamburger menu functionality
+  const hamburger = document.getElementById('hamburger');
+  const body = document.body;
+  const container = document.querySelector('.container');
+  const sideMenu = document.querySelector('.side-menu');
+
+  hamburger.addEventListener('click', () => {
+    body.classList.toggle('drawer-open');
+    // Store the menu state in localStorage
+    localStorage.setItem('menuOpen', body.classList.contains('drawer-open'));
+  });
+
+  // Restore menu state from localStorage on page load
+  const menuOpen = localStorage.getItem('menuOpen') === 'true';
+  if (menuOpen) {
+    body.classList.add('drawer-open');
+  }
+
+  // Close menu when clicking outside
+  container.addEventListener('click', (e) => {
+    if (body.classList.contains('drawer-open') && 
+        !sideMenu.contains(e.target) && 
+        !hamburger.contains(e.target)) {
+      body.classList.remove('drawer-open');
+      localStorage.setItem('menuOpen', 'false');
+    }
+  });
+
   const auth = window.firebase.auth()
   const db = window.firebase.firestore()
 

@@ -1,91 +1,62 @@
-document.addEventListener("DOMContentLoaded", async () => {
+document.addEventListener("DOMContentLoaded", () => {
   // Firebase configuration
   const firebaseConfig = {
     apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
     authDomain: "login-3350f.firebaseapp.com",
     projectId: "login-3350f",
-    storageBucket: "login-3350f.appspot.com",
+    storageBucket: "login-3350f.firebasestorage.app",
     messagingSenderId: "39316395839",
     appId: "1:39316395839:web:d685f27adbe81961d1658a",
   }
 
-  // Initialize Firebase
-  try {
-    // Check if Firebase is already initialized
-    if (!window.firebase || !window.firebase.apps || !window.firebase.apps.length) {
+  // Initialize Firebase if not already initialized
+  if (!window.firebase || !window.firebase.apps || !window.firebase.apps.length) {
+    try {
       window.firebase.initializeApp(firebaseConfig)
+      console.log("Firebase initialized successfully")
+    } catch (error) {
+      console.error("Error initializing Firebase:", error)
     }
-
-    const auth = window.firebase.auth()
-    const db = window.firebase.firestore()
-    console.log("Firebase initialized successfully in MenuList.js")
-
-    // Initialize the menu page functionality
-    initializeMenuPage()
-  } catch (error) {
-    console.error("Error initializing Firebase:", error)
-  }
-})
-
-// Function to initialize menu page functionality
-function initializeMenuPage() {
-  console.log("Initializing menu page functionality")
-
-  if (!window.firebase || !window.firebase.auth) {
-    console.error("Firebase not available")
-    return
   }
 
+  // Check if side menu should be open (persistent state) immediately
+  if (localStorage.getItem("sideMenuOpen") === "true") {
+    document.body.classList.add("drawer-open")
+  }
+
+  // Get Firebase services
   const auth = window.firebase.auth()
   const db = window.firebase.firestore()
 
-  // Set active class on the Menu item in the side menu
-  document.querySelectorAll(".dashboard-item").forEach((item) => {
-    if (item.getAttribute("data-page") === "menu") {
-      item.classList.add("active")
-    } else {
-      item.classList.remove("active")
-    }
-  })
+  // Global variables
+  let cartItems = JSON.parse(localStorage.getItem("cartItems") || "[]")
+  let isCartOpen = false
+  let currentItem = null
 
-  // Category buttons
-  const categoryButtons = document.querySelectorAll(".category-btn")
-
-  // Handle category switching
-  categoryButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      // Update active category button
-      categoryButtons.forEach((btn) => btn.classList.remove("active"))
-      button.classList.add("active")
-
-      // Get selected category
-      const category = button.getAttribute("data-category")
-
-      // Load menu items for the selected category
-      loadMenuItems(category)
-    })
-  })
-
-  // Check authentication status and load menu items
+  // Check authentication status
   auth.onAuthStateChanged(async (user) => {
     if (user) {
       console.log("User is authenticated:", user.uid)
       // Update user profile in side menu
-      updateUserProfile(user)
-      // Load all menu items initially
-      loadMenuItems("all")
+      await updateUserProfile(user)
+      // Load menu items from Firebase
+      await loadMenuItemsFromFirebase()
+      // Initialize UI interactions
+      initializeUIInteractions()
     } else {
       console.log("User is not authenticated")
       // Redirect to login page
-      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
+      window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
     }
   })
 
   // Function to update user profile in side menu
   async function updateUserProfile(user) {
     try {
+      // Try to get user data from students collection first
       let userDoc = await db.collection("students").doc(user.uid).get()
 
+      // If not found in students, try users collection
       if (!userDoc.exists) {
         userDoc = await db.collection("users").doc(user.uid).get()
       }
@@ -125,208 +96,294 @@ function initializeMenuPage() {
     }
   }
 
-  // Function to load menu items based on category
-  async function loadMenuItems(category) {
-    const menuGrid = document.querySelector(".menu-grid")
-    menuGrid.innerHTML = '<div class="loader-container"><div class="loader"></div></div>'
-
+  // Function to load menu items from Firebase
+  async function loadMenuItemsFromFirebase() {
     try {
-      // Try to fetch menu items from Firestore
-      let menuQuery
+      // Get menu items from Firestore
+      const menuItemsSnapshot = await db.collection("menuItems").get()
 
-      if (category === "all") {
-        menuQuery = await db.collection("menuItems").get()
-      } else {
-        menuQuery = await db.collection("menuItems").where("category", "==", category).get()
-      }
-
-      menuGrid.innerHTML = "" // Clear loading indicator
-
-      if (menuQuery.empty) {
-        // Display empty state
-        menuGrid.innerHTML = `
-          <div class="empty-menu-message" style="text-align: center; padding: 30px 0; grid-column: 1 / -1;">
-            <p>No menu items found for this category</p>
-          </div>
-        `
+      if (menuItemsSnapshot.empty) {
+        console.log("No menu items found in Firebase")
+        // Load fallback data if no items in Firebase
+        loadFallbackMenuItems()
         return
       }
 
-      // Create menu item cards for each item
-      menuQuery.forEach((doc) => {
-        const menuData = doc.data()
-        const menuCard = createMenuCard(doc.id, menuData)
-        menuGrid.appendChild(menuCard)
-      })
-    } catch (error) {
-      console.error("Error loading menu items:", error)
-      menuGrid.innerHTML = `
-        <div class="error-message" style="text-align: center; padding: 30px 0; grid-column: 1 / -1;">
-          <p>Error loading menu items. Please try again later.</p>
-          <p class="error-details">${error.message}</p>
-        </div>
-      `
+      // Group menu items by category
+      const menuItemsByCategory = {
+        dishes: [],
+        beverages: [],
+        desserts: [],
+        salads: [],
+      }
 
-      // For demonstration purposes, show dummy data
-      createDummyMenuItems(menuGrid, category)
+      menuItemsSnapshot.forEach((doc) => {
+        const item = { ...doc.data(), id: doc.id }
+
+        // Map Firebase categories to our UI categories
+        const category = (item.category || "").toLowerCase()
+
+        if (
+          category.includes("dish") ||
+          category.includes("meal") ||
+          category.includes("food") ||
+          category === "main"
+        ) {
+          menuItemsByCategory.dishes.push(item)
+        } else if (category.includes("beverage") || category.includes("drink")) {
+          menuItemsByCategory.beverages.push(item)
+        } else if (category.includes("dessert") || category.includes("sweet")) {
+          menuItemsByCategory.desserts.push(item)
+        } else if (category.includes("salad")) {
+          menuItemsByCategory.salads.push(item)
+        } else {
+          // Default to dishes for uncategorized items
+          menuItemsByCategory.dishes.push(item)
+        }
+      })
+
+      // Update the UI with the menu items
+      updateMenuUI(menuItemsByCategory)
+
+      console.log("Menu items loaded successfully from Firebase")
+    } catch (error) {
+      console.error("Error loading menu items from Firebase:", error)
+      // Load fallback data if there's an error
+      loadFallbackMenuItems()
     }
   }
 
-  // Function to create dummy menu items for demonstration
-  function createDummyMenuItems(container, category) {
-    // Clear previous content
-    container.innerHTML = ""
+  // Function to load fallback menu items if Firebase fails
+  function loadFallbackMenuItems() {
+    console.log("Loading fallback menu items")
 
-    // Create dummy menu items based on category
-    const dummyItems = []
-
-    if (category === "all" || category === "rice-meals") {
-      dummyItems.push(
+    const fallbackItems = {
+      dishes: [
+        { id: "d1", name: "Adobo", price: 150, image: "FinalAssets/Adobo.jpg", category: "dishes" },
+        { id: "d2", name: "Sinigang", price: 180, image: "FinalAssets/Sinigang.jpg", category: "dishes" },
+        { id: "d3", name: "Kare-Kare", price: 200, image: "FinalAssets/Kare-kare.jpg", category: "dishes" },
+        { id: "d4", name: "Lechon Kawali", price: 220, image: "FinalAssets/Lechon Kawali.jpg", category: "dishes" },
+        { id: "d5", name: "Pancit Canton", price: 150, image: "FinalAssets/Pancit Canton.jpg", category: "dishes" },
+      ],
+      beverages: [
+        { id: "b1", name: "Iced Tea", price: 50, image: "FinalAssets/iced Tea.jpg", category: "beverages" },
         {
-          id: "item1",
-          name: "Glutinang Kalay Cup of Rice",
-          price: 40.0,
-          description: "Delicious cup of rice",
-          image: "https://via.placeholder.com/150",
-          category: "rice-meals",
+          id: "b2",
+          name: "Calamansi Juice",
+          price: 60,
+          image: "FinalAssets/Calamansi Juice.jpg",
+          category: "beverages",
+        },
+        { id: "b3", name: "Sago't Gulaman", price: 70, image: "FinalAssets/Sago't Gulaman.jpg", category: "beverages" },
+        { id: "b4", name: "Buko Juice", price: 80, image: "FinalAssets/Buko Juice.jpg", category: "beverages" },
+        { id: "b5", name: "Coffee", price: 90, image: "FinalAssets/Coffee.jpg", category: "beverages" },
+      ],
+      desserts: [
+        { id: "ds1", name: "Leche Flan", price: 100, image: "FinalAssets/Leche Flan.jpg", category: "desserts" },
+        { id: "ds2", name: "Halo-Halo", price: 120, image: "FinalAssets/Halo-halo.jpg", category: "desserts" },
+        { id: "ds3", name: "Biko", price: 80, image: "FinalAssets/biko.jpg", category: "desserts" },
+        { id: "ds4", name: "Bibingka", price: 90, image: "FinalAssets/Bibingka.jpg", category: "desserts" },
+        { id: "ds5", name: "Puto", price: 60, image: "FinalAssets/puto.jpg", category: "desserts" },
+      ],
+      salads: [
+        { id: "s1", name: "Fruit Salad", price: 120, image: "FinalAssets/fruit salad.jpg", category: "salads" },
+        {
+          id: "s2",
+          name: "Ensaladang Talong",
+          price: 100,
+          image: "FinalAssets/Ensaladang talong.jpg",
+          category: "salads",
         },
         {
-          id: "item2",
-          name: "Chicken Adobo with Rice",
-          price: 85.0,
-          description: "Classic Filipino dish with rice",
-          image: "https://via.placeholder.com/150",
-          category: "rice-meals",
+          id: "s3",
+          name: "Green Mango Salad",
+          price: 110,
+          image: "FinalAssets/Green mango salad.jpg",
+          category: "salads",
         },
-      )
+        { id: "s4", name: "Cucumber Salad", price: 90, image: "FinalAssets/Cucumber Salad.jpg", category: "salads" },
+        { id: "s5", name: "Macaroni Salad", price: 130, image: "FinalAssets/Macaroni Salad.jpg", category: "salads" },
+      ],
     }
 
-    if (category === "all" || category === "drinks") {
-      dummyItems.push(
-        {
-          id: "item3",
-          name: "Iced Tea",
-          price: 30.0,
-          description: "Refreshing iced tea",
-          image: "https://via.placeholder.com/150",
-          category: "drinks",
-        },
-        {
-          id: "item4",
-          name: "Water",
-          price: 18.0,
-          description: "Bottled water",
-          image: "https://via.placeholder.com/150",
-          category: "drinks",
-        },
-      )
+    updateMenuUI(fallbackItems)
+  }
+
+  // Function to update the menu UI with items
+  function updateMenuUI(menuItemsByCategory) {
+    // Process each category
+    for (const [category, items] of Object.entries(menuItemsByCategory)) {
+      const containerID = `${category}-list`
+      const container = document.getElementById(containerID)
+
+      if (!container) {
+        console.log(`Container not found: ${containerID}`)
+        continue
+      }
+
+      // Clear existing placeholder items
+      container.innerHTML = ""
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div style="width: 100%; text-align: center; padding: 20px; color: #666;">
+            No items available in this category
+          </div>
+        `
+        continue
+      }
+
+      // Add items to the container
+      items.forEach((item) => {
+        const menuItem = createMenuItem(item)
+        container.appendChild(menuItem)
+      })
+    }
+  }
+
+  // Function to create a menu item element
+  function createMenuItem(item) {
+    const menuItem = document.createElement("div")
+    menuItem.className = "menu-item"
+    menuItem.setAttribute("data-id", item.id)
+    menuItem.setAttribute("data-name", item.name)
+    menuItem.setAttribute("data-price", item.price)
+    menuItem.setAttribute("data-category", item.category)
+
+    if (item.description) {
+      menuItem.setAttribute("data-description", item.description)
     }
 
-    if (category === "all" || category === "snacks") {
-      dummyItems.push(
-        {
-          id: "item5",
-          name: "Turon",
-          price: 25.0,
-          description: "Sweet banana spring roll",
-          image: "https://via.placeholder.com/150",
-          category: "snacks",
-        },
-        {
-          id: "item6",
-          name: "Siomai",
-          price: 35.0,
-          description: "Steamed dumplings",
-          image: "https://via.placeholder.com/150",
-          category: "snacks",
-        },
-      )
-    }
+    // Create the HTML structure
+    menuItem.innerHTML = `
+      <img src="${item.image || "FinalAssets/MainDish.png"}" alt="${item.name}" 
+           onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
+      <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+      <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+      <p>${item.name}</p>
+    `
 
-    // Add the dummy items to the container
-    dummyItems.forEach((item) => {
-      const menuCard = createMenuCard(item.id, item)
-      container.appendChild(menuCard)
+    return menuItem
+  }
+
+  // Function to initialize UI interactions
+  function initializeUIInteractions() {
+    // Initialize menu item click handlers
+    initializeMenuItems()
+
+    // Initialize category toggles
+    initializeCategoryToggles()
+
+    // Initialize cart
+    initializeCart()
+
+    // Initialize modals
+    initializeModals()
+
+    // Initialize hamburger menu
+    initializeHamburgerMenu()
+  }
+
+  // Function to initialize menu item click handlers
+  function initializeMenuItems() {
+    const menuItems = document.querySelectorAll(".menu-item")
+    menuItems.forEach((item) => {
+      item.addEventListener("click", () => {
+        const itemData = {
+          id: item.dataset.id,
+          name: item.dataset.name,
+          price: Number.parseFloat(item.dataset.price),
+          category: item.dataset.category,
+          image: item.querySelector("img").src,
+          description: item.dataset.description || null,
+        }
+
+        showItemDetailsModal(itemData)
+      })
     })
   }
 
-  // Function to create a menu item card
-  function createMenuCard(itemId, itemData) {
-    const menuCard = document.createElement("div")
-    menuCard.className = "menu-item"
-    menuCard.setAttribute("data-id", itemId)
+  // Function to initialize category toggles
+  function initializeCategoryToggles() {
+    const categoryToggles = document.querySelectorAll(".category-header h2")
+    const expandButtons = document.querySelectorAll(".expand-btn")
 
-    const image = itemData.image || "https://via.placeholder.com/150"
-    const name = itemData.name || "Menu Item"
-    const price = itemData.price || 0
-    const description = itemData.description || "No description available"
-
-    menuCard.innerHTML = `
-      <div class="menu-item-image">
-        <img src="${image}" alt="${name}">
-      </div>
-      <div class="menu-item-details">
-        <h3>${name}</h3>
-        <p class="menu-item-description">${description}</p>
-        <div class="menu-item-footer">
-          <span class="menu-item-price">₱${price.toFixed(2)}</span>
-          <button class="add-to-cart-btn">
-            <i class="fas fa-plus"></i> Add to Cart
-          </button>
-        </div>
-      </div>
-    `
-
-    // Add event listener to add to cart button
-    const addToCartBtn = menuCard.querySelector(".add-to-cart-btn")
-    if (addToCartBtn) {
-      addToCartBtn.addEventListener("click", () => {
-        addToCart(itemId, itemData)
+    categoryToggles.forEach((toggle) => {
+      toggle.addEventListener("click", (e) => {
+        e.stopPropagation()
+        const categoryId = toggle.id.split("-")[0]
+        toggleCategory(categoryId)
       })
-    }
+    })
 
-    return menuCard
+    expandButtons.forEach((button) => {
+      button.addEventListener("click", (e) => {
+        e.stopPropagation()
+        const categoryHeader = button.closest(".category-header")
+        const categoryId = categoryHeader.querySelector("h2").id.split("-")[0]
+        toggleCategory(categoryId)
+      })
+    })
+
+    // Open all categories by default
+    document.querySelectorAll(".category-box").forEach((box) => {
+      box.classList.add("open")
+      const expandBtn = box.querySelector(".expand-btn i")
+      if (expandBtn) {
+        expandBtn.style.transform = "rotate(180deg)"
+      }
+    })
   }
 
-  // Function to add item to cart
-  function addToCart(itemId, itemData) {
-    // Get current cart from localStorage or initialize empty array
-    const cart = JSON.parse(localStorage.getItem("cart") || "[]")
+  // Function to toggle category display
+  function toggleCategory(category) {
+    const categoryList = document.getElementById(`${category}-list`)
+    const categoryBox = categoryList.closest(".category-box")
+    const expandBtn = categoryBox.querySelector(".expand-btn i")
 
-    // Check if item already exists in cart
-    const existingItemIndex = cart.findIndex((item) => item.id === itemId)
-
-    if (existingItemIndex >= 0) {
-      // Item exists, increment quantity
-      cart[existingItemIndex].quantity += 1
+    if (categoryBox.classList.contains("open")) {
+      // Close the category
+      categoryBox.classList.remove("open")
+      expandBtn.style.transform = "rotate(0deg)"
     } else {
-      // Item doesn't exist, add to cart with quantity 1
-      cart.push({
-        id: itemId,
-        name: itemData.name,
-        price: itemData.price,
-        image: itemData.image,
-        quantity: 1,
-      })
+      // Open the category
+      categoryBox.classList.add("open")
+      expandBtn.style.transform = "rotate(180deg)"
     }
+  }
 
-    // Save updated cart to localStorage
-    localStorage.setItem("cart", JSON.stringify(cart))
+  // Function to initialize cart
+  function initializeCart() {
+    const cartIcon = document.getElementById("cart-icon")
+    const cartModal = document.getElementById("cart-modal")
+    const closeCart = document.getElementById("close-cart")
+    const checkoutBtn = document.getElementById("checkout-btn")
 
     // Update cart count
     updateCartCount()
 
-    // Show success message
-    showMessage(`Added ${itemData.name} to cart!`)
+    // Set up cart icon click handler
+    if (cartIcon) {
+      cartIcon.addEventListener("click", toggleCart)
+    }
+
+    // Set up close cart button
+    if (closeCart) {
+      closeCart.addEventListener("click", toggleCart)
+    }
+
+    // Set up checkout button
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener("click", handleCheckout)
+    }
   }
 
   // Function to update cart count
   function updateCartCount() {
-    const cart = JSON.parse(localStorage.getItem("cart") || "[]")
     const cartCount = document.getElementById("cart-count")
 
     if (cartCount) {
-      const totalItems = cart.reduce((total, item) => total + item.quantity, 0)
+      const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0)
       cartCount.textContent = totalItems.toString()
 
       if (totalItems > 0) {
@@ -337,7 +394,393 @@ function initializeMenuPage() {
     }
   }
 
-  // Function to show message
+  // Function to toggle cart modal
+  function toggleCart() {
+    const cartModal = document.getElementById("cart-modal")
+
+    isCartOpen = !isCartOpen
+
+    if (isCartOpen) {
+      // First make it display block, then add the active class for animation
+      cartModal.style.display = "block"
+      // Give the browser a moment to register the display change
+      setTimeout(() => {
+        cartModal.classList.add("active")
+        updateCartDisplay()
+      }, 10)
+    } else {
+      // Remove the active class first (for animation)
+      cartModal.classList.remove("active")
+      // Then hide it after the transition completes
+      setTimeout(() => {
+        cartModal.style.display = "none"
+      }, 300) // Match this to your CSS transition time
+    }
+  }
+
+  // Function to update cart display
+  function updateCartDisplay() {
+    const cartItemsContainer = document.getElementById("cart-items")
+    const cartTotalPrice = document.getElementById("cart-total-price")
+    const checkoutBtn = document.getElementById("checkout-btn")
+
+    // Update cart items
+    if (cartItems.length === 0) {
+      cartItemsContainer.innerHTML = `
+        <div class="cart-empty">
+          <i class="fas fa-shopping-cart"></i>
+          <p>Your cart is empty</p>
+        </div>
+      `
+      checkoutBtn.disabled = true
+    } else {
+      cartItemsContainer.innerHTML = cartItems
+        .map(
+          (item) => `
+        <div class="cart-item">
+          <img src="${item.image || "FinalAssets/MainDish.png"}" alt="${item.name}" onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
+          <div class="cart-item-details">
+            <div class="cart-item-name">${item.name}</div>
+            <div class="cart-item-price">₱${item.price.toFixed(2)}</div>
+          </div>
+          <div class="cart-item-quantity">
+            <button class="quantity-btn minus" data-item-id="${item.id}">
+              <i class="fas fa-minus"></i>
+            </button>
+            <span>${item.quantity}</span>
+            <button class="quantity-btn plus" data-item-id="${item.id}">
+              <i class="fas fa-plus"></i>
+            </button>
+          </div>
+        </div>
+      `,
+        )
+        .join("")
+
+      // Add event listeners to quantity buttons
+      const minusButtons = cartItemsContainer.querySelectorAll(".quantity-btn.minus")
+      const plusButtons = cartItemsContainer.querySelectorAll(".quantity-btn.plus")
+
+      minusButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const itemId = button.dataset.itemId
+          removeFromCart(itemId)
+        })
+      })
+
+      plusButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const itemId = button.dataset.itemId
+          addToCart(itemId)
+        })
+      })
+
+      checkoutBtn.disabled = false
+    }
+
+    // Update total price
+    const totalPrice = cartItems.reduce((total, item) => total + item.price * item.quantity, 0)
+    cartTotalPrice.textContent = `₱${totalPrice.toFixed(2)}`
+  }
+
+  // Function to add item to cart
+  function addToCart(itemId) {
+    const existingItemIndex = cartItems.findIndex((item) => item.id === itemId)
+
+    if (existingItemIndex !== -1) {
+      // If item exists, increase quantity
+      cartItems[existingItemIndex].quantity += 1
+    } else {
+      // Find the item in the menu
+      const menuItem = document.querySelector(`.menu-item[data-id="${itemId}"]`)
+      if (menuItem) {
+        // Add new item with quantity 1
+        cartItems.push({
+          id: itemId,
+          name: menuItem.dataset.name,
+          price: Number.parseFloat(menuItem.dataset.price),
+          image: menuItem.querySelector("img").src,
+          quantity: 1,
+        })
+      }
+    }
+
+    // Save to localStorage
+    localStorage.setItem("cartItems", JSON.stringify(cartItems))
+
+    // Update UI
+    updateCartCount()
+    if (isCartOpen) {
+      updateCartDisplay()
+    }
+
+    // Show success message
+    showMessage(`Added item to cart!`)
+  }
+
+  // Function to remove item from cart
+  function removeFromCart(itemId) {
+    const existingItemIndex = cartItems.findIndex((item) => item.id === itemId)
+
+    if (existingItemIndex !== -1) {
+      if (cartItems[existingItemIndex].quantity > 1) {
+        // If quantity > 1, decrease quantity
+        cartItems[existingItemIndex].quantity -= 1
+      } else {
+        // Otherwise remove item completely
+        cartItems.splice(existingItemIndex, 1)
+      }
+
+      // Save to localStorage
+      localStorage.setItem("cartItems", JSON.stringify(cartItems))
+
+      // Update UI
+      updateCartCount()
+      updateCartDisplay()
+    }
+  }
+
+  // Function to handle checkout
+  function handleCheckout() {
+    if (cartItems.length === 0) {
+      showMessage("Your cart is empty!", "error")
+      return
+    }
+
+    // Show loading state
+    const checkoutBtn = document.getElementById("checkout-btn")
+    checkoutBtn.classList.add("loading")
+    checkoutBtn.disabled = true
+
+    // Simulate processing (would be replaced with actual API call)
+    setTimeout(() => {
+      // Show success modal with order number
+      const orderSuccessModal = document.getElementById("order-success-modal")
+      const orderNumberSpan = document.getElementById("order-number")
+      const randomOrderNumber =
+        "PUP-CDO-" +
+        new Date().toISOString().slice(0, 10).replace(/-/g, "") +
+        "-" +
+        Math.floor(1000 + Math.random() * 9000)
+      orderNumberSpan.textContent = randomOrderNumber
+
+      // Clear cart
+      cartItems = []
+      localStorage.setItem("cartItems", JSON.stringify(cartItems))
+      updateCartCount()
+
+      // Reset checkout button
+      checkoutBtn.classList.remove("loading")
+      checkoutBtn.disabled = false
+
+      // Close cart modal
+      toggleCart()
+
+      // Show success modal
+      orderSuccessModal.classList.add("active")
+
+      // Set up confirm button handler
+      const confirmOrderBtn = document.getElementById("confirm-order")
+      confirmOrderBtn.addEventListener(
+        "click",
+        () => {
+          orderSuccessModal.classList.remove("active")
+        },
+        { once: true },
+      )
+    }, 1500)
+  }
+
+  // Function to initialize modals
+  function initializeModals() {
+    // Item details modal
+    const itemDetailsModal = document.getElementById("item-details-modal")
+    const closeItemDetails = document.getElementById("close-item-details")
+    const decreaseQuantity = document.getElementById("decrease-quantity")
+    const increaseQuantity = document.getElementById("increase-quantity")
+    const itemQuantityInput = document.getElementById("item-quantity")
+    const cancelAddToCart = document.getElementById("cancel-add-to-cart")
+    const confirmAddToCart = document.getElementById("confirm-add-to-cart")
+
+    // Close item details modal
+    if (closeItemDetails) {
+      closeItemDetails.addEventListener("click", hideItemDetailsModal)
+    }
+
+    // Quantity controls
+    if (decreaseQuantity) {
+      decreaseQuantity.addEventListener("click", () => {
+        const currentValue = Number.parseInt(itemQuantityInput.value)
+        if (currentValue > 1) {
+          itemQuantityInput.value = currentValue - 1
+        }
+      })
+    }
+
+    if (increaseQuantity) {
+      increaseQuantity.addEventListener("click", () => {
+        const currentValue = Number.parseInt(itemQuantityInput.value)
+        if (currentValue < 99) {
+          itemQuantityInput.value = currentValue + 1
+        }
+      })
+    }
+
+    // Cancel add to cart
+    if (cancelAddToCart) {
+      cancelAddToCart.addEventListener("click", hideItemDetailsModal)
+    }
+
+    // Confirm add to cart
+    if (confirmAddToCart) {
+      confirmAddToCart.addEventListener("click", () => {
+        if (currentItem) {
+          const quantity = Number.parseInt(itemQuantityInput.value)
+          const existingItemIndex = cartItems.findIndex((item) => item.id === currentItem.id)
+
+          if (existingItemIndex !== -1) {
+            // If item already exists, increase quantity
+            cartItems[existingItemIndex].quantity += quantity
+          } else {
+            // Otherwise add new item with specified quantity
+            cartItems.push({
+              ...currentItem,
+              quantity: quantity,
+            })
+          }
+
+          // Save cart to localStorage
+          localStorage.setItem("cartItems", JSON.stringify(cartItems))
+          updateCartCount()
+
+          // Hide modal
+          hideItemDetailsModal()
+
+          // Show success message
+          showMessage(`Added ${currentItem.name} to cart!`)
+        }
+      })
+    }
+
+    // Sign out modal
+    const signoutModal = document.getElementById("signout-modal")
+    const cancelSignoutBtn = document.getElementById("cancel-signout")
+    const confirmSignoutBtn = document.getElementById("confirm-signout")
+    const sideMenuSignoutBtn = document.getElementById("side-menu-signout")
+
+    if (sideMenuSignoutBtn) {
+      sideMenuSignoutBtn.addEventListener("click", (e) => {
+        e.preventDefault()
+        signoutModal.style.display = "flex"
+      })
+    }
+
+    if (cancelSignoutBtn) {
+      cancelSignoutBtn.addEventListener("click", () => {
+        signoutModal.style.display = "none"
+      })
+    }
+
+    if (confirmSignoutBtn) {
+      confirmSignoutBtn.addEventListener("click", async () => {
+        try {
+          await auth.signOut()
+          window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
+        } catch (error) {
+          console.error("Error signing out:", error)
+        }
+      })
+    }
+
+    // Close modals when clicking outside
+    window.addEventListener("click", (e) => {
+      if (e.target === signoutModal) {
+        signoutModal.style.display = "none"
+      }
+      if (e.target === itemDetailsModal) {
+        hideItemDetailsModal()
+      }
+    })
+  }
+
+  // Function to show item details modal
+  function showItemDetailsModal(itemData) {
+    const itemDetailsModal = document.getElementById("item-details-modal")
+    const modalItemImage = document.getElementById("modal-item-image")
+    const modalItemName = document.getElementById("modal-item-name")
+    const modalItemPrice = document.getElementById("modal-item-price")
+    const modalItemDescription = document.getElementById("modal-item-description")
+    const itemQuantityInput = document.getElementById("item-quantity")
+
+    // Set current item for the modal
+    currentItem = itemData
+
+    // Set modal content
+    modalItemImage.src = itemData.image || "FinalAssets/MainDish.png"
+    modalItemImage.onerror = function () {
+      this.onerror = null
+      this.src = "FinalAssets/MainDish.png"
+    }
+    modalItemName.textContent = itemData.name
+    modalItemPrice.textContent = itemData.price.toFixed(2)
+
+    // Set description from item data or fetch from Firebase
+    if (itemData.description) {
+      modalItemDescription.textContent = itemData.description
+    } else {
+      modalItemDescription.textContent = "Loading description..."
+      getItemDescription(itemData.id).then((description) => {
+        modalItemDescription.textContent = description || "A delicious addition to our menu."
+      })
+    }
+
+    itemQuantityInput.value = "1"
+
+    // Show modal
+    itemDetailsModal.classList.add("active")
+  }
+
+  // Function to hide item details modal
+  function hideItemDetailsModal() {
+    const itemDetailsModal = document.getElementById("item-details-modal")
+    itemDetailsModal.classList.remove("active")
+    currentItem = null
+  }
+
+  // Function to get item description from Firebase
+  async function getItemDescription(itemId) {
+    try {
+      const itemDoc = await db.collection("menuItems").doc(itemId).get()
+      if (itemDoc.exists) {
+        const itemData = itemDoc.data()
+        return itemData.description || null
+      }
+      return null
+    } catch (error) {
+      console.error("Error getting item description:", error)
+      return null
+    }
+  }
+
+  // Function to initialize hamburger menu
+  function initializeHamburgerMenu() {
+    const hamburger = document.getElementById("hamburger")
+
+    if (hamburger) {
+      hamburger.addEventListener("click", () => {
+        document.body.classList.toggle("drawer-open")
+        // Store the state in localStorage
+        localStorage.setItem("sideMenuOpen", document.body.classList.contains("drawer-open"))
+      })
+    }
+
+    // Check if side menu should be open (persistent state)
+    if (localStorage.getItem("sideMenuOpen") === "true") {
+      document.body.classList.add("drawer-open")
+    }
+  }
+
+  // Function to show message toast
   function showMessage(text, type = "success") {
     // Remove any existing messages
     const existingMessages = document.querySelectorAll(".message-toast")
@@ -348,69 +791,36 @@ function initializeMenuPage() {
     message.className = `message-toast ${type}-toast`
     message.textContent = text
 
+    // Add styles if not already in CSS
+    message.style.position = "fixed"
+    message.style.bottom = "20px"
+    message.style.right = "20px"
+    message.style.padding = "12px 20px"
+    message.style.borderRadius = "4px"
+    message.style.backgroundColor = type === "success" ? "#4caf50" : "#f44336"
+    message.style.color = "white"
+    message.style.boxShadow = "0 2px 10px rgba(0, 0, 0, 0.2)"
+    message.style.zIndex = "1000"
+    message.style.opacity = "0"
+    message.style.transform = "translateY(20px)"
+    message.style.transition = "opacity 0.3s ease, transform 0.3s ease"
+
     // Add to document
     document.body.appendChild(message)
 
     // Show message
     setTimeout(() => {
-      message.classList.add("show")
+      message.style.opacity = "1"
+      message.style.transform = "translateY(0)"
     }, 10)
 
     // Hide and remove after delay
     setTimeout(() => {
-      message.classList.remove("show")
+      message.style.opacity = "0"
+      message.style.transform = "translateY(20px)"
       setTimeout(() => {
         message.remove()
       }, 300)
     }, 3000)
   }
-
-  // Initialize cart count on page load
-  updateCartCount()
-
-  // Set up hamburger menu toggle
-  const hamburger = document.getElementById("hamburger")
-  if (hamburger) {
-    hamburger.addEventListener("click", () => {
-      document.body.classList.toggle("drawer-open")
-      // Store the state in localStorage
-      localStorage.setItem("sideMenuOpen", document.body.classList.contains("drawer-open"))
-    })
-  }
-
-  // Set up sign out functionality
-  const signoutModal = document.getElementById("signout-modal")
-  const cancelSignoutBtn = document.getElementById("cancel-signout")
-  const confirmSignoutBtn = document.getElementById("confirm-signout")
-  const sideMenuSignoutBtn = document.getElementById("side-menu-signout")
-
-  if (sideMenuSignoutBtn) {
-    sideMenuSignoutBtn.addEventListener("click", (e) => {
-      e.preventDefault()
-      signoutModal.style.display = "flex"
-    })
-  }
-
-  if (cancelSignoutBtn) {
-    cancelSignoutBtn.addEventListener("click", () => {
-      signoutModal.style.display = "none"
-    })
-  }
-
-  if (confirmSignoutBtn) {
-    confirmSignoutBtn.addEventListener("click", async () => {
-      try {
-        await auth.signOut()
-        window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
-      } catch (error) {
-        console.error("Error signing out:", error)
-      }
-    })
-  }
-
-  window.addEventListener("click", (e) => {
-    if (e.target === signoutModal) {
-      signoutModal.style.display = "none"
-    }
-  })
-}
+})
