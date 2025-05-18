@@ -36,9 +36,14 @@
             <section class="settings-section">
                 <div class="section-header">
                     <h2>Personal Information</h2>
-                    <button class="edit-btn" data-section="personal">
-                        <i class="fas fa-edit"></i> Edit
-                    </button>
+                    <div class="button-group">
+                        <button class="edit-btn" data-section="personal">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="save-btn" data-section="personal" style="display: none;">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
                 </div>
                 <div class="info-grid">
                     <div class="info-column">
@@ -79,9 +84,14 @@
             <section class="settings-section">
                 <div class="section-header">
                     <h2>School Information</h2>
-                    <button class="edit-btn" data-section="school">
-                        <i class="fas fa-edit"></i> Edit
-                    </button>
+                    <div class="button-group">
+                        <button class="edit-btn" data-section="school">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="save-btn" data-section="school" style="display: none;">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
                 </div>
                 <div class="info-grid">
                     <div class="info-column">
@@ -92,12 +102,12 @@
                         <div class="info-item">
                             <label class="info-label">College</label>
                             <select id="college" class="info-input" disabled>
-                                <option value="">Select College</option>
-                                <option value="SHS">Senior High School</option>
-                                <option value="CAS">College of Arts and Sciences</option>
-                                <option value="COB">College of Business</option>
-                                <option value="COE">College of Engineering</option>
-                                <option value="CON">College of Nursing</option>
+                                <option value="">Select College/School</option>
+                                <option value="SHS">SHS</option>
+                                <option value="CEA">CEA</option>
+                                <option value="CSM">CSM</option>
+                                <option value="CITC">CITC</option>
+                                <option value="CSTE">CSTE</option>
                             </select>
                         </div>
                     </div>
@@ -107,20 +117,36 @@
                             <select id="program" class="info-input" disabled>
                                 <option value="">Select Program</option>
                                 <!-- SHS Programs -->
-                                <option value="STEM" data-college="SHS">Science, Technology, Engineering, and Mathematics</option>
-                                <option value="HUMSS" data-college="SHS">Humanities and Social Sciences</option>
-                                <option value="ABM" data-college="SHS">Accountancy, Business, and Management</option>
-                                <!-- CAS Programs -->
-                                <option value="BS Psychology" data-college="CAS">BS Psychology</option>
-                                <option value="BA Communication" data-college="CAS">BA Communication</option>
-                                <!-- COB Programs -->
-                                <option value="BSBA" data-college="COB">BS Business Administration</option>
-                                <option value="BSA" data-college="COB">BS Accountancy</option>
-                                <!-- COE Programs -->
-                                <option value="BSCE" data-college="COE">BS Civil Engineering</option>
-                                <option value="BSEE" data-college="COE">BS Electrical Engineering</option>
-                                <!-- CON Programs -->
-                                <option value="BSN" data-college="CON">BS Nursing</option>
+                                <option value="STEM" data-college="SHS">STEM</option>
+
+                                <!-- CEA Programs -->
+                                <option value="BSCE" data-college="CEA">BSCE</option>
+                                <option value="BSArch" data-college="CEA">BSArch</option>
+                                <option value="BSME" data-college="CEA">BSME</option>
+                                <option value="BSCpE" data-college="CEA">BSCpE</option>
+                                <option value="BSGE" data-college="CEA">BSGE</option>
+                                <option value="BSEE" data-college="CEA">BSEE</option>
+                                <option value="BSECE" data-college="CEA">BSECE</option>
+
+                                <!-- CSM Programs -->
+                                <option value="BSAM" data-college="CSM">BSAM</option>
+                                <option value="BSAP" data-college="CSM">BSAP</option>
+                                <option value="BSC" data-college="CSM">BSC</option>
+                                <option value="BSES" data-college="CSM">BSES</option>
+                                <option value="BSFT" data-college="CSM">BSFT</option>
+
+                                <!-- CITC Programs -->
+                                <option value="BSCS" data-college="CITC">BSCS</option>
+                                <option value="BSIT" data-college="CITC">BSIT</option>
+                                <option value="BSTCM" data-college="CITC">BSTCM</option>
+                                <option value="BSDS" data-college="CITC">BSDS</option>
+                                <option value="ESU" data-college="CITC">ESU</option>
+
+                                <!-- CSTE Programs -->
+                                <option value="BSED" data-college="CSTE">BSED</option>
+                                <option value="BS Math Ed" data-college="CSTE">BS Math Ed</option>
+                                <option value="BTLED" data-college="CSTE">BTLED</option>
+                                <option value="BTVTEd" data-college="CSTE">BTVTEd</option>
                             </select>
                         </div>
                         <div class="info-item">
@@ -128,13 +154,16 @@
                             <select id="year-level" class="info-input" disabled>
                                 <option value="">Select Year Level</option>
                                 <!-- SHS Year Levels -->
-                                <option value="11" data-college="SHS">Grade 11</option>
-                                <option value="12" data-college="SHS">Grade 12</option>
+                                <option value="Grade 11" data-college="SHS">Grade 11</option>
+                                <option value="Grade 12" data-college="SHS">Grade 12</option>
                                 <!-- College Year Levels -->
-                                <option value="1" data-college="College">1st Year</option>
-                                <option value="2" data-college="College">2nd Year</option>
-                                <option value="3" data-college="College">3rd Year</option>
-                                <option value="4" data-college="College">4th Year</option>
+                                <option value="1st Year" data-college="College">1st Year</option>
+                                <option value="2nd Year" data-college="College">2nd Year</option>
+                                <option value="3rd Year" data-college="College">3rd Year</option>
+                                <option value="4th Year" data-college="College">4th Year</option>
+                                <option value="5th Year" data-college="College">5th Year</option>
+                                <option value="6th Year" data-college="College">6th Year</option>
+                                <option value="Others" data-college="College">Others</option>
                             </select>
                         </div>
                     </div>
@@ -145,9 +174,14 @@
             <section class="settings-section">
                 <div class="section-header">
                     <h2>Account Information</h2>
-                    <button class="edit-btn" data-section="account">
-                        <i class="fas fa-edit"></i> Edit
-                    </button>
+                    <div class="button-group">
+                        <button class="edit-btn" data-section="account">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="save-btn" data-section="account" style="display: none;">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+                    </div>
                 </div>
                 <div class="info-grid">
                     <div class="info-column">
@@ -155,13 +189,41 @@
                             <label class="info-label">Email</label>
                             <input type="email" id="email" class="info-input" disabled>
                         </div>
-                    </div>
-                    <div class="info-column">
-                        <div class="info-item">
-                            <label class="info-label">Password</label>
+                        <div class="info-item password-item">
+                            <label class="info-label">Current Password</label>
                             <div class="password-input-container">
-                                <input type="password" id="password" class="info-input" disabled>
-                                <button class="password-toggle" id="toggle-password">
+                                <input type="password" id="current-password" class="info-input" placeholder="Enter current password" disabled>
+                                <button type="button" class="password-toggle" data-target="current-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="info-column password-change-fields" style="display: none;">
+                        <div class="info-item">
+                            <label class="info-label">New Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="new-password" class="info-input" placeholder="Enter new password" disabled>
+                                <button type="button" class="password-toggle" data-target="new-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                            <div class="password-strength-container">
+                                <div id="password-strength"></div>
+                                <div id="password-rules">
+                                    <p id="rule-length">• At least 8 characters</p>
+                                    <p id="rule-uppercase">• At least 1 uppercase letter</p>
+                                    <p id="rule-lowercase">• At least 1 lowercase letter</p>
+                                    <p id="rule-number">• At least 1 number</p>
+                                    <p id="rule-special">• At least 1 special character</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <label class="info-label">Confirm New Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="confirm-password" class="info-input" placeholder="Confirm new password" disabled>
+                                <button type="button" class="password-toggle" data-target="confirm-password">
                                     <i class="fas fa-eye-slash"></i>
                                 </button>
                             </div>
@@ -174,4 +236,4 @@
 
     <script type="module" src="AccountSettingsStudent.js"></script>
 </body>
-</html> 
+</html>

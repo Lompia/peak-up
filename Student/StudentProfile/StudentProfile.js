@@ -38,7 +38,7 @@ function formatDate(dateString) {
   try {
     const options = { year: 'numeric', month: 'long', day: 'numeric' };
     return new Date(dateString).toLocaleDateString(undefined, options);
-  } catch (error) {
+    } catch (error) {
     console.error("Error formatting date:", error);
     return 'Invalid date';
   }
@@ -74,8 +74,8 @@ async function loadUserData(user) {
       checkForSuccessMessage();
     } else {
       showErrorMessage("Profile data not found. Please contact support.");
-    }
-  } catch (error) {
+        }
+    } catch (error) {
     console.error("Error loading user data:", error);
     showErrorMessage("Failed to load profile. Please try again later.");
   } finally {
@@ -228,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (signoutBtn && signoutModal) {
     // Show modal when sign out button is clicked
     signoutBtn.addEventListener('click', (e) => {
-      e.preventDefault();
+    e.preventDefault();
       signoutModal.style.display = 'flex';
     });
 
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
           await signOut(auth);
           window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
-        } catch (error) {
+            } catch (error) {
           console.error('Error signing out:', error);
           showErrorMessage("Failed to sign out. Please try again.");
         }
