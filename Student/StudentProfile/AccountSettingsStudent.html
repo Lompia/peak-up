@@ -235,5 +235,13 @@
     </div>
 
     <script type="module" src="AccountSettingsStudent.js"></script>
+
+    <script>
+        document.querySelectorAll('.edit-btn').forEach(button => {
+    button.addEventListener('click', () => {
+        window.location.href = '../StudentEdit/StudentEdit.html';
+    });
+});
+    </script>
 </body>
 </html>

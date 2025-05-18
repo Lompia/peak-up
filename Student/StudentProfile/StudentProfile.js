@@ -261,4 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-
+// Handle edit button click
+document.querySelector('.edit-btn').addEventListener('click', () => {
+    window.location.href = 'AccountSettingsStudent.html';
+});
