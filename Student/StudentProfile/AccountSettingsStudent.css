@@ -2,32 +2,101 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-}
-
-:root {
-    --primary-color: #4CAF50;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  
+  :root {
+    --primary-color: #4caf50;
     --error-color: #f44336;
-    --success-color: #4CAF50;
+    --success-color: #4caf50;
     --text-color: #333;
     --border-color: #ddd;
     --background-color: #f8f5e1;
     --input-background: #fff;
-}
-
-body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--background-color);
     color: var(--text-color);
     line-height: 1.6;
-}
-
-.settings-container {
+  }
+  
+  /* Header */
+  .header {
+    width: 100%;
+    background-color: #376c03;
+    height: 64px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 999;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .header-left a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    transition: transform 0.2s ease;
+  }
+  
+  .header-left a:hover {
+    transform: scale(1.05);
+  }
+  
+  .logo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    border-radius: 50%;
+    background-color: #376c03;
+  }
+  
+  .header-right {
+    display: flex;
+    gap: 10px;
+  }
+  
+  .edit-button,
+  .sign-out-button,
+  .home-button {
+    background-color: #396c03;
+    border: none;
+    border-radius: 0.375rem;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    text-decoration: none;
+    color: white;
+    white-space: nowrap;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  
+  .edit-button:hover,
+  .sign-out-button:hover,
+  .home-button:hover {
+    background-color: #2a5002;
+  }
+  
+  /* Content wrapper to adjust for header */
+  .content-wrapper {
+    padding-top: 20px;
+  }
+  
+  .settings-container {
     max-width: 1200px;
     margin: 0 auto;
     padding: 20px;
-}
-
-.settings-header {
+  }
+  
+  .settings-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -35,75 +104,58 @@ body {
     padding: 20px;
     background: white;
     border-radius: 10px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.back-button {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .back-button {
     display: flex;
     align-items: center;
     text-decoration: none;
     color: var(--text-color);
     font-weight: 500;
-}
-
-.back-button i {
+  }
+  
+  .back-button i {
     margin-right: 8px;
-}
-
-.sign-out-button {
-    padding: 10px 20px;
-    background-color: #f44336;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: background-color 0.3s;
-}
-
-.sign-out-button:hover {
-    background-color: #d32f2f;
-}
-
-.settings-content {
+  }
+  
+  .settings-content {
     display: flex;
     flex-direction: column;
     gap: 2rem;
-}
-
-.settings-section {
+  }
+  
+  .settings-section {
     background: white;
     padding: 25px;
     margin-bottom: 20px;
     border-radius: 10px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.section-header {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 1.5rem;
-}
-
-.profile-upload {
+  }
+  
+  .profile-upload {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1rem;
-}
-
-.settings-profile-picture {
+  }
+  
+  .settings-profile-picture {
     width: 150px;
     height: 150px;
     border-radius: 50%;
     object-fit: cover;
     border: 4px solid var(--primary-color);
-}
-
-.upload-btn {
+  }
+  
+  .upload-btn {
     background-color: var(--primary-color);
     color: white;
     border: none;
@@ -114,49 +166,50 @@ body {
     align-items: center;
     gap: 0.5rem;
     transition: background-color 0.2s ease;
-}
-
-.upload-btn:hover {
+  }
+  
+  .upload-btn:hover {
     background-color: var(--accent-color);
-}
-
-.info-grid {
+  }
+  
+  .info-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 20px;
-}
-
-.info-item {
+  }
+  
+  .info-item {
     margin-bottom: 20px;
-}
-
-.info-label {
+    position: relative;
+  }
+  
+  .info-label {
     display: block;
     font-weight: 500;
     margin-bottom: 8px;
     color: var(--text-color);
-}
-
-.info-input {
+  }
+  
+  .info-input {
     width: 100%;
     padding: 12px;
     border: 1px solid var(--border-color);
     border-radius: 5px;
     background-color: var(--input-background);
     font-size: 16px;
-}
-
-.info-input:disabled {
+  }
+  
+  .info-input:disabled {
     background-color: #f5f5f5;
     cursor: not-allowed;
-}
-
-.info-input:not(:disabled):focus {
+  }
+  
+  .info-input:not(:disabled):focus {
     outline: none;
     border-color: var(--primary-color);
-}
-
-.edit-btn {
+  }
+  
+  .edit-btn {
     background-color: var(--primary-color);
     color: white;
     border: none;
@@ -167,18 +220,18 @@ body {
     align-items: center;
     gap: 0.5rem;
     transition: background-color 0.2s ease;
-}
-
-.edit-btn:hover {
+  }
+  
+  .edit-btn:hover {
     background-color: var(--accent-color);
-}
-
-.password-input-container {
+  }
+  
+  .password-input-container {
     position: relative;
     width: 100%;
-}
-
-.password-toggle {
+  }
+  
+  .password-toggle {
     position: absolute;
     right: 10px;
     top: 50%;
@@ -191,56 +244,56 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.edit-btn[data-section="account"]:not(.editing) ~ .info-grid .password-toggle {
+  }
+  
+  .edit-btn[data-section="account"]:not(.editing) ~ .info-grid .password-toggle {
     opacity: 0.5;
     cursor: not-allowed;
-}
-
-.password-toggle:hover {
+  }
+  
+  .password-toggle:hover {
     color: #333;
-}
-
-.edit-btn[data-section="account"]:not(.editing) ~ .info-grid .password-toggle:hover {
+  }
+  
+  .edit-btn[data-section="account"]:not(.editing) ~ .info-grid .password-toggle:hover {
     color: #666;
-}
-
-.password-strength-container {
+  }
+  
+  .password-strength-container {
     margin-top: 8px;
     font-size: 0.9em;
-}
-
-#password-strength {
+  }
+  
+  #password-strength {
     margin-bottom: 4px;
     font-weight: 500;
-}
-
-#password-rules {
+  }
+  
+  #password-rules {
     font-size: 0.85em;
     color: #666;
-}
-
-#password-rules p {
+  }
+  
+  #password-rules p {
     margin: 2px 0;
     transition: color 0.3s ease;
-}
-
-.password-change-fields {
+  }
+  
+  .password-change-fields {
     transition: all 0.3s ease;
-}
-
-.info-input[type="password"] {
+  }
+  
+  .info-input[type="password"] {
     padding-right: 35px;
-}
-
-/* Add styles for the save button and validation messages */
-.button-group {
+  }
+  
+  /* Add styles for the save button and validation messages */
+  .button-group {
     display: flex;
     gap: 10px;
-}
-
-.save-btn {
+  }
+  
+  .save-btn {
     background-color: var(--success-color);
     color: white;
     border: none;
@@ -251,96 +304,331 @@ body {
     align-items: center;
     gap: 0.5rem;
     transition: background-color 0.2s ease;
-}
-
-.save-btn:hover {
+  }
+  
+  .save-btn:hover {
     background-color: #3d8b40;
-}
-
-.error-message {
-    color: var(--error-color);
-    font-size: 0.8rem;
-    margin-top: 4px;
+  }
+  
+  .error-message {
+    color: red;
+    font-size: 0.85rem;
     display: none;
-}
-
-.info-input.error {
-    border-color: var(--error-color);
-}
-
-/* Add styles for validation feedback */
-.validation-feedback {
+    margin-top: 4px;
+    padding-left: 15px;
+    position: relative;
+  }
+  
+  .error-message::before {
+    content: "•";
+    position: absolute;
+    left: 5px;
+    color: red;
+  }
+  
+  .error-message.show {
+    display: flex;
+    align-items: center;
+    padding: 1px;
+  }
+  
+  .error-message i {
+    margin-right: 5px;
+  }
+  
+  .error-container {
+    width: 100%;
+    margin-top: 2px;
+  }
+  
+  input.error {
+    border-color: #ff4444;
+    background-color: #fff0f0;
+  }
+  
+  input.error {
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  
+  .save-btn .loading-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s ease-in-out infinite;
+    margin-right: 8px;
+  }
+  
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  
+  /* Add styles for validation feedback */
+  .validation-feedback {
     margin-top: 5px;
     font-size: 0.85em;
-}
-
-.validation-error {
+  }
+  
+  .validation-error {
     color: var(--error-color);
-}
-
-.validation-success {
+  }
+  
+  .validation-success {
     color: var(--success-color);
-}
-
-/* Loading overlay styles */
-#loading-overlay {
+  }
+  
+  /* Loading overlay styles */
+  #loading-overlay {
     position: fixed;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0,0,0,0.3);
+    background-color: rgba(0, 0, 0, 0.3);
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 9999;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-.spinner {
+  }
+  
+  @keyframes spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+  
+  .spinner {
     width: 50px;
     height: 50px;
     border: 5px solid #f3f3f3;
     border-top: 5px solid var(--primary-color);
     border-radius: 50%;
     animation: spin 1s linear infinite;
-}
-
-/* Responsive Design */
-@media (max-width: 768px) {
+  }
+  
+  /* Responsive Design */
+  @media (max-width: 768px) {
     .settings-container {
-        padding: 10px;
+      padding: 10px;
     }
-
+  
     .settings-header {
-        flex-direction: column;
-        text-align: center;
-        gap: 15px;
+      flex-direction: column;
+      text-align: center;
+      gap: 15px;
     }
-
+  
     .info-grid {
-        grid-template-columns: 1fr;
+      grid-template-columns: 1fr;
     }
-
+  
     .modal-content {
-        width: 95%;
-        margin: 10px;
+      width: 95%;
+      margin: 10px;
     }
-}
-
-@media (max-width: 480px) {
+  
+    .header {
+      padding: 12px 15px;
+    }
+  
+    .edit-button,
+    .sign-out-button,
+    .home-button {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+  }
+  
+  @media (max-width: 576px) {
     .settings-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1rem;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
     }
-
+  
     .settings-profile-picture {
-        width: 120px;
-        height: 120px;
+      width: 120px;
+      height: 120px;
     }
-}
+  
+    .header {
+      flex-direction: column;
+      padding: 10px;
+      gap: 8px;
+      height: auto;
+      min-height: 90px;
+    }
+  
+    .header-right {
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+  }
+  
+  @media (max-width: 375px) {
+    .header {
+      min-height: 110px;
+    }
+  
+    .header-right {
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+  
+    .edit-button,
+    .sign-out-button,
+    .home-button {
+      width: 100%;
+      text-align: center;
+    }
+  }
+  
+  .info-input.permanent-disabled {
+    background-color: #e9ecef;
+    border-color: #ced4da;
+    color: #495057;
+    cursor: not-allowed;
+    opacity: 0.8;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  
+  .info-input.permanent-disabled:hover,
+  .info-input.permanent-disabled:focus {
+    border-color: #ced4da;
+    outline: none;
+    box-shadow: none;
+  }
+  
+  /* Add a small info icon and tooltip */
+  .info-item.student-id-field {
+    position: relative;
+  }
+  
+  .info-item.student-id-field::after {
+    content: "Student ID cannot be changed";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.8em;
+    color: #6c757d;
+    font-style: italic;
+  }
+  
+  /* Add tooltip for age field */
+  .info-item.age-field {
+    position: relative;
+  }
+  
+  .info-item.age-field::after {
+    content: "Age is calculated from birth date";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.8em;
+    color: #6c757d;
+    font-style: italic;
+  }
+  
+  /* Field tooltip */
+  .field-tooltip {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.8em;
+    color: #6c757d;
+    font-style: italic;
+  }
+  
+  /* Modal Styles */
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .modal-content {
+    background-color: white;
+    padding: 24px;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 400px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  }
+  
+  .modal-header h3 {
+    margin: 0;
+    color: #333;
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  
+  .modal-body {
+    margin-bottom: 24px;
+  }
+  
+  .modal-body p {
+    margin: 0;
+    color: #666;
+    font-size: 16px;
+  }
+  
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  
+  .cancel-button {
+    padding: 8px 16px;
+    border: none;
+    background-color: #f5f5f5;
+    color: #333;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+  }
+  
+  .cancel-button:hover {
+    background-color: #e8e8e8;
+  }
+  
+  .confirm-button {
+    padding: 8px 16px;
+    border: none;
+    background-color: #376c03;
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+  }
+  
+  .confirm-button:hover {
+    background-color: #2a5002;
+  }
+  

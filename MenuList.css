@@ -6,7 +6,7 @@
 
 body {
   margin: 0;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   background-color: #f8f9fa;
   transition: transform 0.3s ease;
   overflow-x: hidden;
@@ -79,8 +79,8 @@ body {
   align-items: center;
   height: 64px;
   padding: 22px 30px;
-  background-color: #376C03;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  background-color: #376c03;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   position: relative;
   z-index: 999;
 }
@@ -109,7 +109,7 @@ body {
   height: 32px;
   object-fit: contain;
   border-radius: 50%;
-  background-color: #376C03;
+  background-color: #376c03;
   margin-left: 20px;
 }
 
@@ -264,6 +264,7 @@ body {
   transform: rotate(180deg);
 }
 
+/* Update the menu-items class to handle the hiding/showing with a transition */
 .menu-items {
   display: flex;
   flex-wrap: nowrap;
@@ -279,11 +280,25 @@ body {
   -ms-user-select: none;
   max-height: 250px;
   opacity: 1;
+  transition: max-height 0.3s ease, opacity 0.3s ease, padding 0.3s ease;
+  scroll-behavior: smooth;
+}
+
+.menu-items:active {
+  cursor: grabbing;
+}
+
+/* Add this new style to hide menu items when category is closed */
+.category-box:not(.open) .menu-items {
+  max-height: 0;
+  opacity: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 /* Visual indicator to show scrollable content */
 .menu-items::after {
-  content: '';
+  content: "";
   position: absolute;
   right: 0;
   top: 0;
@@ -439,7 +454,7 @@ body {
 }
 
 .dashboard-item.active {
-  background-color: #376C03;
+  background-color: #376c03;
 }
 
 .dashboard-item.active i,
@@ -500,7 +515,7 @@ body {
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #376C03;
+  color: #376c03;
   cursor: pointer;
   font-size: 20px;
   transition: color 0.2s ease;
@@ -531,7 +546,9 @@ body {
 }
 
 @keyframes spinner-border {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Success Modal Styles */
@@ -624,8 +641,14 @@ body {
 }
 
 @keyframes modalFadeIn {
-  from { opacity: 0; transform: translateY(-20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Cart Modal Styles */
@@ -822,38 +845,38 @@ body {
   .main {
     padding: 20px;
   }
-  
+
   .cart-modal {
     width: 100%;
     right: -100%;
   }
-  
+
   .main h1 {
     font-size: 32px;
   }
-  
+
   .utensil {
     font-size: 28px;
   }
-  
+
   .category-box {
     padding: 15px;
   }
-  
+
   .menu-items {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 15px;
   }
-  
+
   .cart-modal-footer {
     padding: 15px;
   }
-  
+
   .cart-total {
     padding: 12px;
     margin-bottom: 15px;
   }
-  
+
   .checkout-btn {
     padding: 12px;
     font-size: 15px;
@@ -865,29 +888,29 @@ body {
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 10px;
   }
-  
+
   .menu-item img {
     height: 120px;
   }
-  
+
   .menu-item p {
     font-size: 14px;
     padding: 8px;
   }
-  
+
   .cart-modal-footer {
     padding: 12px;
   }
-  
+
   .cart-total {
     padding: 10px;
     margin-bottom: 12px;
   }
-  
+
   .cart-total span {
     font-size: 15px;
   }
-  
+
   .checkout-btn {
     padding: 10px;
     font-size: 14px;
@@ -1370,7 +1393,7 @@ body.drawer-open {
   height: 32px;
   object-fit: contain;
   border-radius: 50%;
-  background-color: #376C03;
+  background-color: #376c03;
   margin-left: 20px;
 }
 
@@ -1404,4 +1427,45 @@ body.drawer-open {
 
 .profile-link:hover .user-avatar {
   transform: scale(1.05);
+}
+
+/* Message Toast */
+.message-toast {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  padding: 12px 20px;
+  border-radius: 4px;
+  background-color: #4caf50;
+  color: white;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.message-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.success-toast {
+  background-color: #4caf50;
+}
+
+.error-toast {
+  background-color: #f44336;
+}
+
+/* Animation for cart items */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
