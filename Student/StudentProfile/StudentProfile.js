@@ -77,30 +77,37 @@ async function loadUserData(user) {
 
 function updateAllProfileFields(user, userData) {
   // Update profile name
-  updateField(
-    "profile-name",
-    `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Student",
-  )
+  const firstName = userData.personal?.givenName || "";
+  const lastName = userData.personal?.familyName || "";
+  const fullName = `${firstName} ${lastName}`.trim();
+  updateField("profile-name", fullName || "Student");
+
+  // Determine and update student type based on college
+  let studentType = "College Student";
+  if (userData.school?.college === "SHS") {
+    studentType = "Senior High School Student";
+  }
+  updateField("student-type", studentType);
 
   // Update student ID
-  updateField("student-id", `Student ID: ${userData.school?.id || "-"}`)
+  updateField("student-id", `Student ID: ${userData.school?.id || "-"}`);
 
   // Update course & year
-  updateField("course-year", `${userData.school?.program || "-"} - ${userData.school?.yearLevel || "-"}`)
+  updateField("course-year", `${userData.school?.program || "-"} - ${userData.school?.yearLevel || "-"}`);
 
   // Update email
-  updateField("email", `Email: ${userData.account?.email || user.email || "-"}`)
+  updateField("email", `Email: ${userData.account?.email || user.email || "-"}`);
 
   // Update profile pictures if available
   const profilePicUrl =
     userData.profilePicture ||
-    "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4"
+    "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4";
   document.querySelectorAll(".profile-picture, .profile-picture-mini").forEach((img) => {
-    img.src = profilePicUrl
+    img.src = profilePicUrl;
     img.onerror = () => {
-      img.src = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4"
-    }
-  })
+      img.src = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4";
+    };
+  });
 
   // Store data in sessionStorage for edit page
   const editData = {
@@ -121,8 +128,8 @@ function updateAllProfileFields(user, userData) {
     account: {
       email: userData.account?.email || user.email || "",
     },
-  }
-  sessionStorage.setItem("studentEditData", JSON.stringify(editData))
+  };
+  sessionStorage.setItem("studentEditData", JSON.stringify(editData));
 }
 
 function updateField(elementId, value) {

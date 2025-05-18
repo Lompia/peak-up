@@ -446,321 +446,185 @@ async function loadUserData(user) {
   }
 }
 
-// Add this function to initialize the save buttons
-function initializeSaveButtons() {
-  const editButtons = document.querySelectorAll(".edit-btn")
-  const saveButtons = document.querySelectorAll(".save-btn")
+// Add event listeners for edit and save buttons after DOM content is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    // Load user data initially
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            await loadUserData(user);
+            initializeEditingFunctionality();
+        } else {
+            window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
+        }
+    });
+});
 
-  editButtons.forEach((button) => {
-    button.addEventListener("click", function () {
-      const section = this.dataset.section
-      const saveButton = document.querySelector(`.save-btn[data-section="${section}"]`)
+function initializeEditingFunctionality() {
+    // Handle edit buttons
+    document.querySelectorAll('.edit-btn').forEach(button => {
+        button.addEventListener('click', () => {
+            const section = button.dataset.section;
+            enableEditing(section);
+        });
+    });
 
-      // Show save button and hide edit button
-      this.style.display = "none"
-      saveButton.style.display = "flex"
-
-      // Enable inputs in this section
-      enableSection(section)
-    })
-  })
-
-  saveButtons.forEach((button) => {
-    button.addEventListener("click", function () {
-      const section = this.dataset.section
-      updateUserSettings(section)
-    })
-  })
+    // Handle save buttons
+    document.querySelectorAll('.save-btn').forEach(button => {
+        button.addEventListener('click', async () => {
+            const section = button.dataset.section;
+            await saveChanges(section);
+        });
+    });
 }
 
-// Modify the updateUserSettings function to accept a section parameter
-async function updateUserSettings(sectionParam) {
-  // If called from a form submit event, prevent default and get section from editing button
-  let section
-  if (typeof sectionParam === "object" && sectionParam.preventDefault) {
-    sectionParam.preventDefault()
-    const editingSection = document.querySelector(".edit-btn.editing")
-    if (!editingSection) return
-    section = editingSection.dataset.section
-  } else {
-    // Called directly with section name
-    section = sectionParam
-  }
+function enableEditing(section) {
+    const editBtn = document.querySelector(`.edit-btn[data-section="${section}"]`);
+    const saveBtn = document.querySelector(`.save-btn[data-section="${section}"]`);
+    const inputs = document.querySelectorAll(`.info-input[data-section="${section}"]`);
+    
+    // Toggle buttons
+    editBtn.style.display = 'none';
+    saveBtn.style.display = 'inline-flex';
+    
+    // Enable inputs
+    inputs.forEach(input => {
+        input.disabled = false;
+    });
 
-  try {
-    const user = auth.currentUser
-    if (!user) throw new Error("Not authenticated")
-
-    const updatedData = {}
-    let hasValidationErrors = false
-
-    // Function to validate required fields
-    const validateField = (input, fieldName) => {
-      if (!input.value.trim()) {
-        showError(input, `${fieldName} is required`)
-        hasValidationErrors = true
-        return false
-      }
-      clearError(input)
-      return true
+    // Special handling for account section
+    if (section === 'account') {
+        const passwordFields = document.querySelector('.password-change-fields');
+        if (passwordFields) {
+            passwordFields.style.display = 'block';
+        }
     }
-
-    // Show loading state
-    showLoadingState(true)
-
-    // Get the save button for this section
-    const saveButton = document.querySelector(`.save-btn[data-section="${section}"]`)
-    const originalSaveButtonHTML = saveButton.innerHTML
-    saveButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...'
-    saveButton.disabled = true
-
-    // Validate fields based on section
-    switch (section) {
-      case "personal":
-        // Validate required personal fields
-        validateField(familyNameInput, "Family Name")
-        validateField(givenNameInput, "Given Name")
-        validateField(birthDateInput, "Birth Date")
-        validateField(sexInput, "Sex")
-
-        if (hasValidationErrors) {
-          saveButton.innerHTML = originalSaveButtonHTML
-          saveButton.disabled = false
-          showLoadingState(false)
-          return
-        }
-
-        updatedData.personal = {
-          familyName: familyNameInput.value.trim(),
-          givenName: givenNameInput.value.trim(),
-          middleInitial: middleInitialInput.value.trim(),
-          age: Number.parseInt(ageInput.value) || null,
-          birthDate: birthDateInput.value,
-          sex: sexInput.value,
-          lastUpdated: new Date().toISOString(),
-        }
-        break
-
-      case "school":
-        // Validate required school fields
-        validateField(studentIdInput, "Student ID")
-        validateField(collegeInput, "College")
-        validateField(programInput, "Program")
-        validateField(yearLevelInput, "Year Level")
-
-        if (hasValidationErrors) {
-          saveButton.innerHTML = originalSaveButtonHTML
-          saveButton.disabled = false
-          showLoadingState(false)
-          return
-        }
-
-        updatedData.school = {
-          id: studentIdInput.value.trim(),
-          college: collegeInput.value,
-          program: programInput.value,
-          yearLevel: yearLevelInput.value,
-          lastUpdated: new Date().toISOString(),
-        }
-        break
-
-      case "account":
-        // Validate email
-        if (!validateField(emailInput, "Email")) {
-          saveButton.innerHTML = originalSaveButtonHTML
-          saveButton.disabled = false
-          showLoadingState(false)
-          return
-        }
-
-        // Email format validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-        if (!emailRegex.test(emailInput.value.trim())) {
-          showError(emailInput, "Please enter a valid email address")
-          saveButton.innerHTML = originalSaveButtonHTML
-          saveButton.disabled = false
-          showLoadingState(false)
-          return
-        }
-
-        const newPassword = newPasswordInput.value
-        const currentPassword = currentPasswordInput.value
-
-        if (newPassword) {
-          // Validate current password if changing password
-          if (!validateField(currentPasswordInput, "Current Password")) {
-            saveButton.innerHTML = originalSaveButtonHTML
-            saveButton.disabled = false
-            showLoadingState(false)
-            return
-          }
-
-          // Verify password strength
-          const strength = checkPasswordStrength(newPassword)
-          if (!strength.isValid) {
-            showError(newPasswordInput, "Password does not meet requirements")
-            saveButton.innerHTML = originalSaveButtonHTML
-            saveButton.disabled = false
-            showLoadingState(false)
-            return
-          }
-
-          // Verify passwords match
-          if (newPassword !== confirmPasswordInput.value) {
-            showError(confirmPasswordInput, "Passwords do not match")
-            saveButton.innerHTML = originalSaveButtonHTML
-            saveButton.disabled = false
-            showLoadingState(false)
-            return
-          }
-
-          // Reauthenticate before password change
-          try {
-            const credential = EmailAuthProvider.credential(user.email, currentPassword)
-            await reauthenticateWithCredential(user, credential)
-          } catch (error) {
-            showError(currentPasswordInput, "Current password is incorrect")
-            saveButton.innerHTML = originalSaveButtonHTML
-            saveButton.disabled = false
-            showLoadingState(false)
-            return
-          }
-
-          // Update password in Firebase Auth
-          try {
-            await updatePassword(user, newPassword)
-          } catch (error) {
-            console.error("Error updating password:", error)
-            showMessage("Failed to update password. Please try again.", "error")
-            saveButton.innerHTML = originalSaveButtonHTML
-            saveButton.disabled = false
-            showLoadingState(false)
-            return
-          }
-
-          // Update password metadata
-          updatedData.account = {
-            passwordLastChanged: new Date().toISOString(),
-            passwordStrength: strength.score,
-          }
-        }
-
-        // Update email if it's been changed
-        if (emailInput.value.trim() !== user.email) {
-          updatedData.account = {
-            ...updatedData.account,
-            email: emailInput.value.trim(),
-          }
-        }
-        break
-    }
-
-    // Update Firestore if there are changes
-    if (Object.keys(updatedData).length > 0) {
-      const userDocRef = doc(db, "students", user.uid)
-
-      try {
-        console.log(`Updating ${section} in Firestore:`, updatedData)
-
-        // Update the document
-        await updateDoc(userDocRef, updatedData)
-
-        // Verify the update was successful by fetching the document
-        const updatedDoc = await getDoc(userDocRef)
-        if (!updatedDoc.exists()) {
-          throw new Error("Failed to verify update")
-        }
-
-        console.log(`${section} information updated successfully`)
-        showMessage(`${section.charAt(0).toUpperCase() + section.slice(1)} information updated successfully`, "success")
-
-        // Clear password fields if in account section
-        if (section === "account") {
-          currentPasswordInput.value = ""
-          newPasswordInput.value = ""
-          confirmPasswordInput.value = ""
-          document.querySelector(".password-change-fields").style.display = "none"
-        }
-
-        // Reset UI
-        const editButton = document.querySelector(`.edit-btn[data-section="${section}"]`)
-        saveButton.style.display = "none"
-        editButton.style.display = "flex"
-
-        // Disable the section after successful update
-        disableSection(section)
-
-        // Refresh user data to show updated values
-        loadUserData(user)
-      } catch (error) {
-        console.error(`Error updating ${section} information:`, error)
-        showMessage(`Failed to update ${section} information: ${error.message}`, "error")
-      }
-    } else {
-      // No changes were made
-      const editButton = document.querySelector(`.edit-btn[data-section="${section}"]`)
-      saveButton.style.display = "none"
-      editButton.style.display = "flex"
-      disableSection(section)
-      showMessage("No changes were made", "success")
-    }
-  } catch (error) {
-    console.error("Error updating settings:", error)
-    showMessage(`Failed to update information: ${error.message}`, "error")
-  } finally {
-    // Reset save button
-    const saveButton = document.querySelector(`.save-btn[data-section="${section}"]`)
-    if (saveButton) {
-      saveButton.innerHTML = '<i class="fas fa-save"></i> Save'
-      saveButton.disabled = false
-    }
-    showLoadingState(false)
-  }
 }
 
-// Add a new function to directly update a specific field for testing/fixing
-window.updateSpecificField = async (fieldPath, value) => {
-  try {
-    const user = auth.currentUser
-    if (!user) {
-      console.error("User not authenticated")
-      return false
+async function saveChanges(section) {
+    try {
+        showLoadingState(true);
+
+        const user = auth.currentUser;
+        if (!user) {
+            throw new Error('No user logged in');
+        }
+
+        const userDocRef = doc(db, 'students', user.uid);
+        const inputs = document.querySelectorAll(`.info-input[data-section="${section}"]`);
+        const updates = {};
+
+        // Create the appropriate update structure based on section
+        const sectionData = {};
+        inputs.forEach(input => {
+            if (input.id && input.value) {
+                // Skip password fields for the account section
+                if (section === 'account' && ['current-password', 'new-password', 'confirm-password'].includes(input.id)) {
+                    return;
+                }
+                sectionData[input.id.replace(/-/g, '_')] = input.value;
+            }
+        });
+        updates[section] = sectionData;
+
+        // Special handling for password change
+        if (section === 'account') {
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (newPassword) {
+                if (newPassword !== confirmPassword) {
+                    throw new Error('New passwords do not match');
+                }
+
+                // Validate password strength
+                const passwordStrength = checkPasswordStrength(newPassword);
+                if (!passwordStrength.isValid) {
+                    throw new Error('Password does not meet requirements');
+                }
+
+                // Reauthenticate user before password change
+                const credential = EmailAuthProvider.credential(user.email, currentPassword);
+                await reauthenticateWithCredential(user, credential);
+                
+                // Update password
+                await updatePassword(user, newPassword);
+
+                // Add password change metadata to updates
+                updates[section].passwordLastChanged = new Date().toISOString();
+            }
+
+            // Clear password fields
+            document.getElementById('current-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+        }
+
+        // Update Firestore document
+        await updateDoc(userDocRef, updates);
+
+        // Disable editing and show success message
+        disableEditing(section);
+        showMessage('Changes saved successfully');
+
+        // Reload user data to show updated values
+        await loadUserData(user);
+    } catch (error) {
+        console.error('Error saving changes:', error);
+        showMessage(error.message, 'error');
+    } finally {
+        showLoadingState(false);
+    }
+}
+
+function disableEditing(section) {
+    const editBtn = document.querySelector(`.edit-btn[data-section="${section}"]`);
+    const saveBtn = document.querySelector(`.save-btn[data-section="${section}"]`);
+    const inputs = document.querySelectorAll(`.info-input[data-section="${section}"]`);
+    
+    // Toggle buttons
+    editBtn.style.display = 'inline-flex';
+    saveBtn.style.display = 'none';
+    
+    // Disable inputs
+    inputs.forEach(input => {
+        input.disabled = true;
+        clearError(input); // Clear any error states
+    });
+
+    // Special handling for account section
+    if (section === 'account') {
+        const passwordFields = document.querySelector('.password-change-fields');
+        if (passwordFields) {
+            passwordFields.style.display = 'none';
+        }
+        // Clear password fields
+        document.getElementById('current-password').value = '';
+        document.getElementById('new-password').value = '';
+        document.getElementById('confirm-password').value = '';
+        // Reset password strength indicators
+        const passwordStrengthIndicator = document.getElementById('password-strength');
+        const passwordRules = document.getElementById('password-rules');
+        if (passwordStrengthIndicator) {
+            passwordStrengthIndicator.textContent = '';
+        }
+        if (passwordRules) {
+            document.getElementById('rule-length').style.color = '';
+            document.getElementById('rule-uppercase').style.color = '';
+            document.getElementById('rule-lowercase').style.color = '';
+            document.getElementById('rule-number').style.color = '';
+            document.getElementById('rule-special').style.color = '';
+        }
     }
 
-    console.log(`Attempting to update ${fieldPath} to ${value}`)
-
-    // Create the update object with the nested path
-    const updateObj = {}
-    updateObj[fieldPath] = value
-
-    const userDocRef = doc(db, "students", user.uid)
-    await updateDoc(userDocRef, updateObj)
-
-    // Verify the update
-    const updatedDoc = await getDoc(userDocRef)
-    const updatedData = updatedDoc.data()
-
-    // Check if the path exists and was updated correctly
-    const pathParts = fieldPath.split(".")
-    let currentObj = updatedData
-
-    for (const part of pathParts) {
-      if (currentObj && currentObj[part] !== undefined) {
-        currentObj = currentObj[part]
-      } else {
-        console.error(`Path ${fieldPath} not found in updated document`)
-        return false
-      }
+    // Special handling for school section
+    if (section === 'school') {
+        // Ensure program and year level are properly disabled
+        const programSelect = document.getElementById('program');
+        const yearSelect = document.getElementById('year-level');
+        if (programSelect) programSelect.disabled = true;
+        if (yearSelect) yearSelect.disabled = true;
     }
-
-    console.log(`Field ${fieldPath} updated to:`, currentObj)
-    console.log("Full updated document:", updatedData)
-
-    return currentObj === value
-  } catch (error) {
-    console.error("Error in direct field update:", error)
-    return false
-  }
 }
 
 // Password strength indicator

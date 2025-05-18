@@ -18,306 +18,77 @@ const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
 const db = getFirestore(app)
 
-// User type constants
-const USER_TYPES = {
-  STUDENT: "student",
-  FACULTY: "faculty",
-  VENDOR: "vendor",
-}
-
-// Profile paths for different user types
-const PROFILE_PATHS = {
-  [USER_TYPES.STUDENT]: {
-    profile: "Student/StudentProfile/StudentProfile.html",
-    orders: "Student/StudentOrder/StudentOrder.html",
-    settings: "Student/StudentProfile/AccountSettings.html",
-  },
-  [USER_TYPES.FACULTY]: {
-    profile: "Faculty/FacultyProfile/FacultyProfile.html",
-    orders: "Faculty/FacultyOrder/FacultyOrder.html",
-    settings: "Faculty/FacultyEdit/FacultyEdit.html",
-  },
-  [USER_TYPES.VENDOR]: {
-    profile: "Vendor/VendorProfile/VendorProfile.html",
-    orders: "Vendor/VendorOrder/VendorOrder.html",
-    settings: "Vendor/VendorEdit/VendorEdit.html",
-  },
-}
-
 document.addEventListener("DOMContentLoaded", () => {
-  // Check authentication state and determine user type
+  // Function to update profile UI with student data
+  function updateProfileUI(studentData) {
+    // Update profile button with student name
+    const profileButtonText = document.querySelector(".profile-button span")
+    if (profileButtonText && studentData.personal) {
+      const fullName = `${studentData.personal.givenName} ${studentData.personal.familyName}`
+      profileButtonText.textContent = fullName
+    }
+  }
+
+  // Function to load cached data and update UI immediately
+  function loadCachedData() {
+    // Try to get data from sessionStorage first (current session)
+    let cachedData = sessionStorage.getItem("studentData")
+
+    // If not in sessionStorage, try localStorage (persists across sessions)
+    if (!cachedData) {
+      cachedData = localStorage.getItem("studentData")
+    }
+
+    if (cachedData) {
+      try {
+        const studentData = JSON.parse(cachedData)
+        // Update UI immediately with cached data
+        updateProfileUI(studentData)
+        return true
+      } catch (error) {
+        console.error("Error parsing cached data:", error)
+        return false
+      }
+    }
+    return false
+  }
+
+  // Check authentication state and fetch student data
   onAuthStateChanged(auth, async (user) => {
     if (user) {
+      // First try to load and display cached data for immediate response
+      const hasCachedData = loadCachedData()
+
       try {
-        // Determine user type by checking different collections
-        const userType = await determineUserType(user.uid)
-        console.log("Detected user type:", userType)
+        // Get student data from Firestore (in background)
+        const studentRef = doc(db, "students", user.uid)
+        const studentSnap = await getDoc(studentRef)
 
-        // Log data structure to help debug
-        if (userType) {
-          await logUserDataStructure(user.uid, userType)
-        }
+        if (studentSnap.exists()) {
+          const studentData = studentSnap.data()
 
-        if (userType) {
-          // Store user type in session storage for other pages
-          sessionStorage.setItem("userType", userType)
-
-          // Fetch user data based on user type
-          const userData = await fetchUserData(user.uid, userType)
-
-          if (userData) {
-            console.log(`${userType} data loaded:`, userData)
-
-            // Update profile button with user name
-            updateProfileButton(userData, userType)
-
-            // Store user data in sessionStorage for other pages
-            sessionStorage.setItem(`${userType}Data`, JSON.stringify(userData))
-
-            // Set up profile dropdown with correct paths
-            setupProfileDropdown(userType)
-          } else {
-            console.log(`No ${userType} data found!`)
+          // Only update UI if we didn't have cached data or if data has changed
+          if (!hasCachedData) {
+            updateProfileUI(studentData)
           }
+
+          // Store student data in both sessionStorage and localStorage
+          const dataToStore = JSON.stringify(studentData)
+          sessionStorage.setItem("studentData", dataToStore)
+          localStorage.setItem("studentData", dataToStore)
         } else {
-          console.log("User type could not be determined!")
-          // Redirect to login as fallback
-          window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
+          console.log("No student data found!")
         }
       } catch (error) {
-        console.error("Error fetching user data:", error)
+        console.error("Error fetching student data:", error)
+        // If we have cached data, at least the UI is already updated
+        // If not, we can't do much here except log the error
       }
     } else {
       // If not authenticated, redirect to login page
       window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
     }
   })
-
-  // Determine user type by checking collections
-  async function determineUserType(uid) {
-    try {
-      console.log("Determining user type for UID:", uid)
-
-      // Check faculty collection first (changed order to prioritize faculty)
-      const facultyRef = doc(db, "faculty", uid)
-      const facultySnap = await getDoc(facultyRef)
-      console.log("Faculty check result:", facultySnap.exists())
-      if (facultySnap.exists()) {
-        return USER_TYPES.FACULTY
-      }
-
-      // Check student collection
-      const studentRef = doc(db, "students", uid)
-      const studentSnap = await getDoc(studentRef)
-      console.log("Student check result:", studentSnap.exists())
-      if (studentSnap.exists()) {
-        return USER_TYPES.STUDENT
-      }
-
-      // Check vendor collection
-      const vendorRef = doc(db, "vendors", uid)
-      const vendorSnap = await getDoc(vendorRef)
-      console.log("Vendor check result:", vendorSnap.exists())
-      if (vendorSnap.exists()) {
-        return USER_TYPES.VENDOR
-      }
-
-      // No matching user type found
-      return null
-    } catch (error) {
-      console.error("Error determining user type:", error)
-      return null
-    }
-  }
-
-  // Fetch user data based on user type
-  async function fetchUserData(uid, userType) {
-    try {
-      console.log(`Fetching ${userType} data for UID:`, uid)
-
-      // Handle collection name correctly (faculty doesn't need 's' at the end)
-      const collectionName = userType === USER_TYPES.FACULTY ? "faculty" : `${userType}s`
-      const userRef = doc(db, collectionName, uid)
-      const userSnap = await getDoc(userRef)
-
-      if (userSnap.exists()) {
-        const userData = userSnap.data()
-
-        // Normalize data structure for all user types
-        if (!userData.personal) {
-          userData.personal = {}
-
-          // Copy name fields to personal object for consistency
-          if (userData.givenName) userData.personal.givenName = userData.givenName
-          if (userData.familyName) userData.personal.familyName = userData.familyName
-          if (userData.name) userData.personal.name = userData.name
-
-          // Also handle firstName/lastName fields for backward compatibility
-          if (userData.firstName) userData.personal.firstName = userData.firstName
-          if (userData.lastName) userData.personal.lastName = userData.lastName
-        }
-
-        return userData
-      }
-      return null
-    } catch (error) {
-      console.error(`Error fetching ${userType} data:`, error)
-      return null
-    }
-  }
-
-  // Log user data structure to help debug
-  async function logUserDataStructure(uid, userType) {
-    try {
-      // Handle collection name correctly
-      const collectionName = userType === USER_TYPES.FACULTY ? "faculty" : `${userType}s`
-      const userRef = doc(db, collectionName, uid)
-      const userSnap = await getDoc(userRef)
-
-      if (userSnap.exists()) {
-        const data = userSnap.data()
-        console.log(`${userType} data structure:`, JSON.stringify(data, null, 2))
-
-        // Log all possible name fields to help identify the correct one
-        console.log("Possible name fields:")
-        console.log("- name:", data.name)
-        console.log("- firstName:", data.firstName)
-        console.log("- lastName:", data.lastName)
-        console.log("- givenName:", data.givenName)
-        console.log("- familyName:", data.familyName)
-        console.log("- personal.name:", data.personal?.name)
-        console.log("- personal.firstName:", data.personal?.firstName)
-        console.log("- personal.lastName:", data.personal?.lastName)
-        console.log("- personal.givenName:", data.personal?.givenName)
-        console.log("- personal.familyName:", data.personal?.familyName)
-      }
-    } catch (error) {
-      console.error(`Error logging ${userType} data structure:`, error)
-    }
-  }
-
-  // Get first name from user data with consistent field handling
-  function getFirstName(userData) {
-    // Check all possible first name fields in order of preference
-    return (
-      userData.personal?.givenName ||
-      userData.givenName ||
-      userData.personal?.firstName ||
-      userData.firstName ||
-      (userData.personal?.name ? userData.personal.name.split(" ")[0] : null) ||
-      (userData.name ? userData.name.split(" ")[0] : null) ||
-      null
-    )
-  }
-
-  // Update profile button with user name
-  function updateProfileButton(userData, userType) {
-    const profileButtonText = document.querySelector(".profile-button span")
-    if (profileButtonText) {
-      // Get first name using the common function
-      let firstName = getFirstName(userData)
-
-      // If no name was found, use a default based on user type
-      if (!firstName) {
-        if (userType === USER_TYPES.FACULTY) {
-          firstName = "Faculty"
-        } else if (userType === USER_TYPES.STUDENT) {
-          firstName = "Student"
-        } else if (userType === USER_TYPES.VENDOR) {
-          // For vendors, try business name first
-          firstName = userData.businessName || "Vendor"
-        }
-      }
-
-      console.log("Setting profile button text to:", firstName)
-      profileButtonText.textContent = firstName
-    }
-  }
-
-  // Set up profile dropdown with correct paths
-  function setupProfileDropdown(userType) {
-    const profileButton = document.querySelector(".profile-button")
-    if (!profileButton) return
-
-    // Clear existing dropdown if any
-    const existingDropdown = document.querySelector(".profile-dropdown-content")
-    if (existingDropdown) {
-      existingDropdown.innerHTML = ""
-    }
-
-    // Get paths for the user type
-    const paths = PROFILE_PATHS[userType]
-    console.log(`Setting up dropdown for ${userType} with paths:`, paths)
-
-    // Create dropdown options
-    const options = [
-      { text: "View Profile", href: paths.profile },
-      { text: "My Orders", href: paths.orders },
-      { text: "Account Settings", href: paths.settings },
-    ]
-
-    // Create or get dropdown content
-    let dropdownContent = existingDropdown
-    if (!dropdownContent) {
-      // Create dropdown container if it doesn't exist
-      const dropdownContainer = document.createElement("div")
-      dropdownContainer.className = "profile-dropdown-container"
-      dropdownContainer.style.position = "relative"
-      dropdownContainer.style.display = "inline-block"
-
-      // Create dropdown content
-      dropdownContent = document.createElement("div")
-      dropdownContent.className = "profile-dropdown-content"
-      dropdownContent.style.display = "none"
-      dropdownContent.style.position = "absolute"
-      dropdownContent.style.backgroundColor = "#fff"
-      dropdownContent.style.minWidth = "200px"
-      dropdownContent.style.boxShadow = "0 2px 5px rgba(0,0,0,0.2)"
-      dropdownContent.style.zIndex = "1000"
-      dropdownContent.style.borderRadius = "8px"
-      dropdownContent.style.top = "calc(100% + 5px)"
-      dropdownContent.style.right = "0"
-
-      // Wrap the profile button in the dropdown container
-      profileButton.parentNode.insertBefore(dropdownContainer, profileButton)
-      dropdownContainer.appendChild(profileButton)
-      dropdownContainer.appendChild(dropdownContent)
-
-      // Toggle dropdown on profile button click
-      profileButton.addEventListener("click", (e) => {
-        e.stopPropagation()
-        const isDisplayed = dropdownContent.style.display === "block"
-        dropdownContent.style.display = isDisplayed ? "none" : "block"
-      })
-
-      // Close dropdown when clicking outside
-      document.addEventListener("click", () => {
-        dropdownContent.style.display = "none"
-      })
-    }
-
-    // Add options to dropdown
-    options.forEach((option) => {
-      const link = document.createElement("a")
-      link.href = option.href
-      link.textContent = option.text
-      link.style.padding = "12px 16px"
-      link.style.display = "block"
-      link.style.textDecoration = "none"
-      link.style.color = "#333"
-      link.style.transition = "background-color 0.2s"
-
-      link.addEventListener("mouseover", () => {
-        link.style.backgroundColor = "#f5f5f5"
-      })
-
-      link.addEventListener("mouseout", () => {
-        link.style.backgroundColor = "transparent"
-      })
-
-      dropdownContent.appendChild(link)
-    })
-  }
 
   // Mobile menu toggle
   const createMobileMenu = () => {
@@ -424,6 +195,73 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   }
 
+  // Transform profile button into dropdown
+  const profileButton = document.querySelector(".profile-button")
+  if (profileButton) {
+    const dropdownContainer = document.createElement("div")
+    dropdownContainer.className = "profile-dropdown-container"
+    dropdownContainer.style.position = "relative"
+    dropdownContainer.style.display = "inline-block"
+
+    // Create dropdown content
+    const dropdownContent = document.createElement("div")
+    dropdownContent.className = "profile-dropdown-content"
+    dropdownContent.style.display = "none"
+    dropdownContent.style.position = "absolute"
+    dropdownContent.style.backgroundColor = "#fff"
+    dropdownContent.style.minWidth = "200px"
+    dropdownContent.style.boxShadow = "0 2px 5px rgba(0,0,0,0.2)"
+    dropdownContent.style.zIndex = "1000"
+    dropdownContent.style.borderRadius = "8px"
+    dropdownContent.style.top = "calc(100% + 5px)"
+    dropdownContent.style.right = "0"
+
+    // Create dropdown options
+    const options = [
+      { text: "View Profile", href: "Student/StudentProfile/StudentProfile.html" },
+      { text: "My Orders", href: "OrderHistory.html" },
+      { text: "Account Settings", href: "Student/StudentEdit/StudentEdit.html" },
+    ]
+
+    options.forEach((option) => {
+      const link = document.createElement("a")
+      link.href = option.href
+      link.textContent = option.text
+      link.style.padding = "12px 16px"
+      link.style.display = "block"
+      link.style.textDecoration = "none"
+      link.style.color = "#333"
+      link.style.transition = "background-color 0.2s"
+
+      link.addEventListener("mouseover", () => {
+        link.style.backgroundColor = "#f5f5f5"
+      })
+
+      link.addEventListener("mouseout", () => {
+        link.style.backgroundColor = "transparent"
+      })
+
+      dropdownContent.appendChild(link)
+    })
+
+    // Wrap the profile button in the dropdown container
+    profileButton.parentNode.insertBefore(dropdownContainer, profileButton)
+    dropdownContainer.appendChild(profileButton)
+    dropdownContainer.appendChild(dropdownContent)
+
+    // Toggle dropdown on profile button click
+    profileButton.addEventListener("click", (e) => {
+      e.stopPropagation()
+      const isDisplayed = dropdownContent.style.display === "block"
+      dropdownContent.style.display = isDisplayed ? "none" : "block"
+    })
+
+    // Close dropdown when clicking outside
+    document.addEventListener("click", () => {
+      dropdownContent.style.display = "none"
+    })
+  }
+
   // Navigation links
   const aboutUsLinks = document.querySelectorAll('a[href="#"]')
   const orderNowBtn = document.querySelector(".primary-button")
@@ -498,10 +336,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Add transition style to main food image
-  if (mainFoodImg) {
-    mainFoodImg.style.transition = "opacity 0.3s ease-in-out"
+  mainFoodImg.style.transition = "opacity 0.3s ease-in-out"
 
-    // Start the rotation
-    setInterval(rotateDishes, 3000)
-  }
+  // Start the rotation
+  setInterval(rotateDishes, 3000)
 })

@@ -366,8 +366,15 @@ body {
 }
 
 .profile-details h2 {
-  font-size: 1.8rem;
-  margin-bottom: 0.5rem;
+  font-size: 1.75rem;
+  margin-bottom: 4px;
+}
+
+.student-type {
+  font-size: 1rem;
+  color: #666;
+  margin: 4px 0 12px;
+  font-weight: 500;
 }
 
 .student-details {
@@ -1049,8 +1056,8 @@ body {
 }
 
 .logo {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
   border-radius: 50%;
   background-color: #376c03;

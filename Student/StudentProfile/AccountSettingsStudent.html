@@ -49,29 +49,29 @@
                     <div class="info-column">
                         <div class="info-item">
                             <label class="info-label">Family Name</label>
-                            <input type="text" id="family-name" class="info-input" disabled>
+                            <input type="text" id="family-name" class="info-input" data-section="personal" disabled>
                         </div>
                         <div class="info-item">
                             <label class="info-label">Given Name</label>
-                            <input type="text" id="given-name" class="info-input" disabled>
+                            <input type="text" id="given-name" class="info-input" data-section="personal" disabled>
                         </div>
                         <div class="info-item">
                             <label class="info-label">Middle Initial</label>
-                            <input type="text" id="middle-initial" class="info-input" disabled>
+                            <input type="text" id="middle-initial" class="info-input" data-section="personal" disabled>
                         </div>
                     </div>
                     <div class="info-column">
                         <div class="info-item">
                             <label class="info-label">Age</label>
-                            <input type="number" id="age" class="info-input" disabled>
+                            <input type="number" id="age" class="info-input" data-section="personal" disabled>
                         </div>
                         <div class="info-item">
                             <label class="info-label">Birth Date</label>
-                            <input type="date" id="birth-date" class="info-input" disabled>
+                            <input type="date" id="birth-date" class="info-input" data-section="personal" disabled>
                         </div>
                         <div class="info-item">
                             <label class="info-label">Sex</label>
-                            <select id="sex" class="info-input" disabled>
+                            <select id="sex" class="info-input" data-section="personal" disabled>
                                 <option value="male">Male</option>
                                 <option value="female">Female</option>
                             </select>
@@ -97,11 +97,11 @@
                     <div class="info-column">
                         <div class="info-item">
                             <label class="info-label">School ID Number</label>
-                            <input type="text" id="student-id" class="info-input" disabled>
+                            <input type="text" id="student-id" class="info-input" data-section="school" disabled>
                         </div>
                         <div class="info-item">
                             <label class="info-label">College</label>
-                            <select id="college" class="info-input" disabled>
+                            <select id="college" class="info-input" data-section="school" disabled>
                                 <option value="">Select College/School</option>
                                 <option value="SHS">SHS</option>
                                 <option value="CEA">CEA</option>
@@ -114,7 +114,7 @@
                     <div class="info-column">
                         <div class="info-item">
                             <label class="info-label">Program</label>
-                            <select id="program" class="info-input" disabled>
+                            <select id="program" class="info-input" data-section="school" disabled>
                                 <option value="">Select Program</option>
                                 <!-- SHS Programs -->
                                 <option value="STEM" data-college="SHS">STEM</option>
@@ -151,7 +151,7 @@
                         </div>
                         <div class="info-item">
                             <label class="info-label">Year Level</label>
-                            <select id="year-level" class="info-input" disabled>
+                            <select id="year-level" class="info-input" data-section="school" disabled>
                                 <option value="">Select Year Level</option>
                                 <!-- SHS Year Levels -->
                                 <option value="Grade 11" data-college="SHS">Grade 11</option>
@@ -187,12 +187,12 @@
                     <div class="info-column">
                         <div class="info-item">
                             <label class="info-label">Email</label>
-                            <input type="email" id="email" class="info-input" disabled>
+                            <input type="email" id="email" class="info-input" data-section="account" disabled>
                         </div>
                         <div class="info-item password-item">
                             <label class="info-label">Current Password</label>
                             <div class="password-input-container">
-                                <input type="password" id="current-password" class="info-input" placeholder="Enter current password" disabled>
+                                <input type="password" id="current-password" class="info-input" data-section="account" placeholder="Enter current password" disabled>
                                 <button type="button" class="password-toggle" data-target="current-password">
                                     <i class="fas fa-eye-slash"></i>
                                 </button>
@@ -203,7 +203,7 @@
                         <div class="info-item">
                             <label class="info-label">New Password</label>
                             <div class="password-input-container">
-                                <input type="password" id="new-password" class="info-input" placeholder="Enter new password" disabled>
+                                <input type="password" id="new-password" class="info-input" data-section="account" placeholder="Enter new password" disabled>
                                 <button type="button" class="password-toggle" data-target="new-password">
                                     <i class="fas fa-eye-slash"></i>
                                 </button>
@@ -222,7 +222,7 @@
                         <div class="info-item">
                             <label class="info-label">Confirm New Password</label>
                             <div class="password-input-container">
-                                <input type="password" id="confirm-password" class="info-input" placeholder="Confirm new password" disabled>
+                                <input type="password" id="confirm-password" class="info-input" data-section="account" placeholder="Confirm new password" disabled>
                                 <button type="button" class="password-toggle" data-target="confirm-password">
                                     <i class="fas fa-eye-slash"></i>
                                 </button>
@@ -237,11 +237,22 @@
     <script type="module" src="AccountSettingsStudent.js"></script>
 
     <script>
-        document.querySelectorAll('.edit-btn').forEach(button => {
-    button.addEventListener('click', () => {
-        window.location.href = '../StudentEdit/StudentEdit.html';
-    });
-});
+        // Handle password toggles
+        document.querySelectorAll('.password-toggle').forEach(button => {
+            button.addEventListener('click', () => {
+                const targetId = button.dataset.target;
+                const input = document.getElementById(targetId);
+                const icon = button.querySelector('i');
+                
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.classList.replace('fa-eye-slash', 'fa-eye');
+                } else {
+                    input.type = 'password';
+                    icon.classList.replace('fa-eye', 'fa-eye-slash');
+                }
+            });
+        });
     </script>
 </body>
 </html>
