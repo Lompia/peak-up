@@ -1,4 +1,27 @@
+// Function to show loading screen
+function showLoadingScreen() {
+  const loadingScreen = document.querySelector('.loading-screen');
+  if (loadingScreen) {
+    loadingScreen.style.display = 'flex';
+    loadingScreen.style.opacity = '1';
+  }
+}
+
+// Function to hide loading screen
+function hideLoadingScreen() {
+  const loadingScreen = document.querySelector('.loading-screen');
+  if (loadingScreen) {
+    loadingScreen.style.opacity = '0';
+    setTimeout(() => {
+      loadingScreen.style.display = 'none';
+    }, 300);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
+  // Show loading screen when starting to load
+  showLoadingScreen();
+  
   // Firebase configuration
   const firebaseConfig = {
     apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
@@ -24,9 +47,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.log("Firebase initialized successfully in StudentOrder.js")
 
     // Initialize the order page functionality
-    initializeOrderPage()
+    await initializeOrderPage()
   } catch (error) {
     console.error("Error initializing Firebase:", error)
+  } finally {
+    // Hide loading screen when done initializing
+    setTimeout(hideLoadingScreen, 500);
   }
 })
 
@@ -418,8 +444,17 @@ window.loadOrders = (status) => {
   })
 
   if (targetButton) {
+    // Show loading screen
+    const loadingScreen = document.getElementById("loading-screen")
+    loadingScreen.style.display = "block"
+
     // Simulate a click on the target button
     targetButton.click()
+
+    // Hide loading screen after 1 second
+    setTimeout(() => {
+      loadingScreen.style.display = "none"
+    }, 1000)
   } else {
     console.warn(`No tab found with id: ${status}`)
   }

@@ -170,58 +170,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Function to load menu items from Firebase
   async function loadMenuItemsFromFirebase() {
+    console.log("Loading menu items from Firebase...")
+    // Show loading screen when starting to load data
+    if (typeof window.showLoadingScreen === 'function') {
+      window.showLoadingScreen()
+    }
+    
     try {
-      // Get menu items from Firestore
-      const menuItemsSnapshot = await db.collection("menuItems").get()
-
-      if (menuItemsSnapshot.empty) {
-        console.log("No menu items found in Firebase")
-        // Load fallback data if no items in Firebase
+      // Try to get menu items from Firestore
+      const menuItemsRef = db.collection("menuItems")
+      const snapshot = await menuItemsRef.get()
+      
+      if (snapshot.empty) {
+        console.log("No menu items found in Firestore. Loading fallback data.")
         loadFallbackMenuItems()
         return
       }
-
-      // Group menu items by category
-      const menuItemsByCategory = {
-        dishes: [],
-        beverages: [],
-        desserts: [],
-        salads: [],
-      }
-
-      menuItemsSnapshot.forEach((doc) => {
-        const item = { ...doc.data(), id: doc.id }
-
-        // Map Firebase categories to our UI categories
-        const category = (item.category || "").toLowerCase()
-
-        if (
-          category.includes("dish") ||
-          category.includes("meal") ||
-          category.includes("food") ||
-          category === "main"
-        ) {
-          menuItemsByCategory.dishes.push(item)
-        } else if (category.includes("beverage") || category.includes("drink")) {
-          menuItemsByCategory.beverages.push(item)
-        } else if (category.includes("dessert") || category.includes("sweet")) {
-          menuItemsByCategory.desserts.push(item)
-        } else if (category.includes("salad")) {
-          menuItemsByCategory.salads.push(item)
-        } else {
-          // Default to dishes for uncategorized items
-          menuItemsByCategory.dishes.push(item)
+      
+      const menuItemsByCategory = {}
+      snapshot.forEach((doc) => {
+        const item = { id: doc.id, ...doc.data() }
+        if (!menuItemsByCategory[item.category]) {
+          menuItemsByCategory[item.category] = []
         }
+        menuItemsByCategory[item.category].push(item)
       })
 
       // Update the UI with the menu items
       updateMenuUI(menuItemsByCategory)
-
       console.log("Menu items loaded successfully from Firebase")
     } catch (error) {
       console.error("Error loading menu items from Firebase:", error)
       // Load fallback data if there's an error
       loadFallbackMenuItems()
+    } finally {
+      // Hide loading screen when data is loaded or if there's an error
+      if (typeof window.hideLoadingScreen === 'function') {
+        // Add a small delay to ensure smooth transition
+        setTimeout(window.hideLoadingScreen, 500);
+      }
     }
   }
 
