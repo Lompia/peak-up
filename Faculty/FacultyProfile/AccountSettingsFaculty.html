@@ -4,146 +4,319 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Account Settings</title>
-    <link rel="stylesheet" href="AccountSettingsFaculty.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="AccountSettingsFaculty.css">
 </head>
 <body>
-    <div class="settings-container">
-        <header class="settings-header">
-            <div class="header-left">
+    <!-- Top Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="../../LandingPage-loggedin.html" class="logo-link">
+                    <img src="../../FinalAssets/PeakUpLogo.png" alt="PeakUp Logo" class="logo">
+                </a>
+                <nav class="nav-links">
+                    <a href="../../LandingPage-loggedin.html" class="nav-link">Home</a>
+                    <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="nav-button">Sign Out</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <div class="page-header">
                 <a href="FacultyProfile.html" class="back-button">
                     <i class="fas fa-arrow-left"></i>
                     <span>Back to Dashboard</span>
                 </a>
+                <h1>Account Settings</h1>
             </div>
-            <h1>Account Settings</h1>
-        </header>
-
-        <main class="settings-content">
-            <!-- Profile Picture Section -->
-            <section class="settings-section">
-                <h2>Profile Picture</h2>
-                <div class="profile-upload">
-                    <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="settings-profile-picture" id="profile-picture">
-                    <button class="upload-btn" id="upload-picture">
-                        <i class="fas fa-camera"></i>
-                        Change Picture
-                    </button>
-                </div>
-            </section>
-
+            
+            <!-- Message Container -->
+            <div id="message-container" class="message-container">
+                <div id="message" class="message"></div>
+            </div>
+            
+            <div class="settings-container">
+                <main class="settings-content">
             <!-- Personal Information -->
             <section class="settings-section">
                 <div class="section-header">
                     <h2>Personal Information</h2>
-                    <button class="edit-btn" data-section="personal">
-                        <i class="fas fa-edit"></i> Edit
-                    </button>
-                </div>
-                <div class="info-grid">
-                    <div class="info-column">
-                        <div class="info-item">
-                            <label class="info-label">Family Name</label>
-                            <input type="text" id="family-name" class="info-input" disabled>
-                        </div>
-                        <div class="info-item">
-                            <label class="info-label">Given Name</label>
-                            <input type="text" id="given-name" class="info-input" disabled>
-                        </div>
-                        <div class="info-item">
-                            <label class="info-label">Middle Initial</label>
-                            <input type="text" id="middle-initial" class="info-input" disabled>
-                        </div>
+                    <div class="section-actions">
+                        <button type="button" class="btn btn-edit" data-section="personal">
+                            <i class="fas fa-edit"></i>
+                            <span>Edit</span>
+                        </button>
+                        <button type="button" class="btn btn-save" data-section="personal" style="display: none;">
+                            <i class="fas fa-save"></i>
+                            <span>Save</span>
+                        </button>
                     </div>
-                    <div class="info-column">
-                        <div class="info-item">
-                            <label class="info-label">Age</label>
-                            <input type="number" id="age" class="info-input" disabled>
-                        </div>
-                        <div class="info-item">
-                            <label class="info-label">Birth Date</label>
-                            <input type="date" id="birth-date" class="info-input" disabled>
-                        </div>
-                        <div class="info-item">
-                            <label class="info-label">Sex</label>
-                            <select id="sex" class="info-input" disabled>
-                                <option value="male">Male</option>
-                                <option value="female">Female</option>
-                            </select>
-                        </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="family-name" class="form-label">Family Name</label>
+                        <input type="text" id="family-name" class="form-control" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="given-name" class="form-label">Given Name</label>
+                        <input type="text" id="given-name" class="form-control" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="middle-initial" class="form-label">Middle Initial</label>
+                        <input type="text" id="middle-initial" class="form-control" maxlength="1" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="age" class="form-label">Age</label>
+                        <input type="number" id="age" class="form-control" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="birth-date" class="form-label">Birth Date</label>
+                        <input type="date" id="birth-date" class="form-control" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="sex" class="form-label">Sex</label>
+                        <select id="sex" class="form-control" disabled>
+                            <option value="">Select Sex</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
                     </div>
                 </div>
             </section>
 
+            </section>
+
             <!-- School Information -->
-            <section class="settings-section">
+            <section class="settings-section" id="school">
                 <div class="section-header">
                     <h2>School Information</h2>
-                    <button class="edit-btn" data-section="school">
-                        <i class="fas fa-edit"></i> Edit
-                    </button>
-                </div>
-                <div class="info-grid">
-                    <div class="info-column">
-                        <div class="info-item">
-                            <label class="info-label">Faculty ID Number</label>
-                            <input type="text" id="student-id" class="info-input" disabled>
-                        </div>
-
-                        <div class="info-item">
-                            <label class="info-label">College</label>
-                            <input type="text" id="college" class="info-input" disabled>
-                        </div>
-                    </div>
-                    <div class="info-column">
-                        <div class="info-item">
-                            <label class="info-label">Program</label>
-                            <input type="text" id="program" class="info-input" disabled>
-                        </div>
-
+                    <div class="section-actions">
+                        <button type="button" class="btn btn-edit" data-section="school">
+                            <i class="fas fa-edit"></i>
+                            <span>Edit</span>
+                        </button>
+                        <button type="button" class="btn btn-save" data-section="school" style="display: none;">
+                            <i class="fas fa-save"></i>
+                            <span>Save</span>
+                        </button>
                     </div>
                 </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="faculty-id" class="form-label">Faculty ID Number</label>
+                        <input type="text" id="faculty-id" class="form-control" disabled>
+                    </div>
+                </div>
+            </section>
+
             </section>
 
             <!-- Account Information -->
             <section class="settings-section">
                 <div class="section-header">
                     <h2>Account Information</h2>
-                    <button class="edit-btn" data-section="account">
-                        <i class="fas fa-edit"></i> Edit
-                    </button>
+                    <div class="section-actions">
+                        <button type="button" class="btn btn-edit" data-section="account">
+                            <i class="fas fa-edit"></i>
+                            <span>Edit</span>
+                        </button>
+                        <button type="button" class="btn btn-save" data-section="account" style="display: none;">
+                            <i class="fas fa-save"></i>
+                            <span>Save</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="info-grid">
-                    <div class="info-column">
-                        <div class="info-item">
-                            <label class="info-label">Email</label>
-                            <input type="email" id="email" class="info-input" disabled>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" id="email" class="form-control" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="input-group">
+                            <input type="password" id="password" class="form-control" disabled>
+                            <button type="button" class="btn btn-icon" id="toggle-password">
+                                <i class="fas fa-eye-slash"></i>
+                            </button>
                         </div>
                     </div>
-                    <div class="info-column">
-                        <div class="info-item">
-                            <label class="info-label">Password</label>
-                            <div class="password-input-container">
-                                <input type="password" id="password" class="info-input" disabled>
-                                <button class="password-toggle" id="toggle-password">
+                </div>
+
+                <!-- Password Change Fields -->
+                <div id="password-change-fields" class="password-change-container" style="display: none;">
+                    <h3 class="password-change-title">Change Password</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="current-password" class="form-label">Current Password</label>
+                            <div class="input-group">
+                                <input type="password" id="current-password" class="form-control">
+                                <button type="button" class="btn btn-icon toggle-password" data-target="current-password">
                                     <i class="fas fa-eye-slash"></i>
                                 </button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="new-password" class="form-label">New Password</label>
+                            <div class="input-group">
+                                <input type="password" id="new-password" class="form-control">
+                                <button type="button" class="btn btn-icon toggle-password" data-target="new-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Password Strength Meter -->
+                            <div class="password-strength">
+                                <div class="strength-meter">
+                                    <div class="strength-meter-fill" data-strength="0"></div>
+                                </div>
+                                <div class="strength-label">Password Strength: <span>Weak</span></div>
+                            </div>
+                            
+                            <!-- Password Requirements -->
+                            <div class="password-requirements">
+                                <p class="requirements-title">Password must contain:</p>
+                                <ul class="requirements-list">
+                                    <li class="requirement-item" data-requirement="uppercase">
+                                        <i class="fas fa-check requirement-icon"></i>
+                                        <span>At least one uppercase letter (A-Z)</span>
+                                    </li>
+                                    <li class="requirement-item" data-requirement="lowercase">
+                                        <i class="fas fa-check requirement-icon"></i>
+                                        <span>At least one lowercase letter (a-z)</span>
+                                    </li>
+                                    <li class="requirement-item" data-requirement="number">
+                                        <i class="fas fa-check requirement-icon"></i>
+                                        <span>At least one number (0-9)</span>
+                                    </li>
+                                    <li class="requirement-item" data-requirement="special">
+                                        <i class="fas fa-check requirement-icon"></i>
+                                        <span>At least one special character (!@#$%^&*)</span>
+                                    </li>
+                                    <li class="requirement-item" data-requirement="length">
+                                        <i class="fas fa-check requirement-icon"></i>
+                                        <span>At least 8 characters long</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirm-password" class="form-label">Confirm New Password</label>
+                            <div class="input-group">
+                                <input type="password" id="confirm-password" class="form-control">
+                                <button type="button" class="btn btn-icon toggle-password" data-target="confirm-password">
+                                    <i class="fas fa-eye-slash"></i>
+                                </button>
+                            </div>
+                            <div class="password-match">
+                                <i class="fas fa-check-circle match-icon"></i>
+                                <span class="match-text">Passwords match</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
-        </main>
+            </main>
+        </div>
+    </div>
+
+    <!-- Sign Out Confirmation Modal -->
+    <div id="signout-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Sign Out</h3>
+                <button type="button" class="btn-close" id="close-signout-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to sign out?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancel-signout">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirm-signout">Sign Out</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Success!</h3>
+                <button type="button" class="btn-close" id="close-success-modal">&times;</button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="modal-icon success">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <p id="success-message">Your changes have been saved successfully.</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-primary" id="success-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Modal -->
+    <div id="error-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Error</h3>
+                <button type="button" class="btn-close" id="close-error-modal">&times;</button>
+            </div>
+            <div class="modal-body text-center">
+                <div class="modal-icon error">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <p id="error-message">An error occurred while saving your changes. Please try again.</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-primary" id="error-ok">OK</button>
+            </div>
+        </div>
     </div>
 
     <script type="module" src="AccountSettingsFaculty.js"></script>
-
     <script>
-        document.querySelectorAll('.edit-btn').forEach(button => {
-    button.addEventListener('click', () => {
-        window.location.href = '../FacultyEdit/FacultyEdit.html';
-    });
-});
+        // Toggle password visibility
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.password-toggle')) {
+                const button = e.target.closest('.password-toggle');
+                const targetId = button.getAttribute('data-target') || 'password';
+                const input = document.getElementById(targetId);
+                const icon = button.querySelector('i');
+                
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                } else {
+                    input.type = 'password';
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+            }
+        });
+
+        // Sign out functionality
+        document.querySelector('.sign-out-button')?.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.getElementById('signout-modal').style.display = 'flex';
+        });
+
+        document.getElementById('cancel-signout')?.addEventListener('click', function() {
+            document.getElementById('signout-modal').style.display = 'none';
+        });
+
+        document.getElementById('confirm-signout')?.addEventListener('click', function() {
+            // Handle sign out logic here
+            window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
+        });
     </script>
 </body>
 </html>

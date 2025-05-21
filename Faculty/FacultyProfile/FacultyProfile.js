@@ -17,6 +17,7 @@ import {
   orderBy,
   limit,
   getDocs,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
 
 // Firebase configuration
@@ -60,6 +61,8 @@ console.log("Firebase initialized with config:", {
 })
 
 // DOM Elements
+const profilePictureUpload = document.getElementById('profilePictureUpload');
+const profilePictureDisplay = document.getElementById('profilePictureDisplay');
 const menuToggle = document.querySelector(".hamburger")
 const sidebar = document.querySelector(".sidebar")
 const mainContent = document.querySelector(".main-content")
@@ -90,19 +93,25 @@ placeholderImage.src = defaultProfilePic
 placeholderImage.crossOrigin = "anonymous"
 
 // Show/hide loading indicator
-function setLoading(isLoading) {
-  isDataLoading = isLoading
+function setLoading(isLoading, caller) {
+  if (DEBUG) {
+    console.log(`setLoading called by: ${caller}, setting to: ${isLoading}, current isDataLoading: ${isDataLoading}`);
+  }
+  isDataLoading = isLoading;
   if (isLoading) {
-    loadingIndicator.style.display = "flex"
+    loadingIndicator.style.display = "flex";
   } else {
-    loadingIndicator.style.display = "none"
+    loadingIndicator.style.display = "none";
+  }
+  if (DEBUG) {
+    console.log(`setLoading finished for: ${caller}, new isDataLoading: ${isDataLoading}, indicator display: ${loadingIndicator.style.display}`);
   }
 }
 
 // Initialize profile data
 document.addEventListener("DOMContentLoaded", () => {
   debugLog("DOM Content Loaded")
-  setLoading(true)
+  setLoading(true, 'DOMContentLoaded')
 
   // Check authentication status
   onAuthStateChanged(auth, async (user) => {
@@ -131,11 +140,11 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error("Error in auth state change:", error)
         showMessage("Error loading profile data", "error")
       } finally {
-        setLoading(false)
+        setLoading(false, 'AUTH_STATE_CHANGE_FINALLY')
       }
     } else {
       debugLog("No user logged in, redirecting")
-      setLoading(false)
+      setLoading(false, 'AUTH_NO_USER_REDIRECT')
       window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
     }
   })
@@ -148,7 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
 async function loadAllData() {
   try {
     debugLog("Starting loadAllData")
-    setLoading(true)
+    setLoading(true, 'loadAllData_start')
 
     // Load profile first
     const profileData = await loadUserProfile()
@@ -174,7 +183,11 @@ async function loadAllData() {
     console.error("Error in loadAllData:", error)
     showMessage("Some data failed to load", "error")
   } finally {
-    setLoading(false)
+    setLoading(false, 'loadAllData_finally');
+    if (loadingIndicator) { // Direct hide for robustness
+        loadingIndicator.style.display = 'none';
+        debugLog("Forcing loadingIndicator display to none in loadAllData finally.");
+    }
   }
 }
 
@@ -262,11 +275,13 @@ async function loadUserProfile() {
         // Add a loading class
         img.classList.add("loading")
 
-        // Set initial image source
-        if (userData.profilePicture) {
-          img.src = userData.profilePicture
+        // Set initial image source from Base64 or default
+        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+          img.src = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+          debugLog(`Profile picture for ${img.id || 'img'} set from Base64`);
         } else {
-          img.src = defaultProfilePic
+          img.src = defaultProfilePic; // Fallback to default
+          debugLog(`No Base64 profile picture found for ${img.id || 'img'}, using default`);
         }
 
         // Handle successful load
@@ -871,103 +886,112 @@ document.addEventListener("click", (e) => {
   }
 })
 
-// Modify profile picture handling to check for storage
-async function updateProfilePicture(file) {
-  if (!storage) {
-    showMessage("Profile picture upload is not available", "error")
-    return null
+async function handleProfilePictureUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (!currentUser) {
+    showMessage("User not authenticated. Please refresh.", "error");
+    return;
   }
 
-  try {
-    const imageRef = storageRef(storage, `profile-pictures/${currentUser.uid}`)
-    const metadata = {
-      contentType: file.type,
-      customMetadata: {
-        "Access-Control-Allow-Origin": "*",
-      },
-    }
-    await uploadBytes(imageRef, file, metadata)
-    const downloadURL = await getDownloadURL(imageRef)
-    const cacheBustedURL = `${downloadURL}?t=${new Date().getTime()}`
-    return cacheBustedURL
-  } catch (error) {
-    console.error("Error uploading profile picture:", error)
-    showMessage("Failed to upload profile picture", "error")
-    return null
+  // Validate file type and size
+  const allowedTypes = ["image/jpeg", "image/png", "image/gif"];
+  if (!allowedTypes.includes(file.type)) {
+    showMessage("Invalid file type. Please select a JPG, PNG, or GIF.", "error");
+    if(profilePictureUpload) profilePictureUpload.value = ''; // Clear the input
+    return;
   }
-}
+  const maxSize = 1 * 1024 * 1024; // 1MB
+  if (file.size > maxSize) {
+    showMessage("File is too large. Maximum size is 5MB.", "error");
+    if(profilePictureUpload) profilePictureUpload.value = ''; // Clear the input
+    return;
+  }
 
-// Update the edit icon click handler
-const editIcon = document.querySelector(".edit-icon")
-if (editIcon) {
-  editIcon.addEventListener("click", async (e) => {
-    e.preventDefault()
-    if (!storage) {
-      showMessage("Profile picture upload is not available", "error")
-      return
-    }
+  // --- Immediately display the selected image locally (AFTER ALL VALIDATIONS) ---
+  if (profilePictureDisplay && file) { 
+    const localImageUrl = URL.createObjectURL(file);
+    profilePictureDisplay.src = localImageUrl;
+    // Consider revoking URL.revokeObjectURL(localImageUrl) when appropriate 
+    // (e.g., after successful upload, or if a new image is selected, or on component unmount)
+    // For now, keeping it simple as requested.
+  }
+  // --- End of immediate display code ---
 
-    const input = document.createElement("input")
-    input.type = "file"
-    input.accept = "image/*"
-    input.onchange = async (e) => {
-      const file = e.target.files[0]
-      if (file) {
-        try {
-          setLoading(true)
-          const downloadURL = await updateProfilePicture(file)
+  setLoading(true, 'handleProfilePic_base64_start');
 
-          if (downloadURL) {
-            const userRef = doc(db, "faculty", currentUser.uid)
-            await updateDoc(userRef, {
-              profilePicture: downloadURL,
-            })
+  const reader = new FileReader();
+  reader.readAsDataURL(file);
 
-            const profilePictures = document.querySelectorAll(".profile-picture, .profile-picture-mini")
-            profilePictures.forEach((img) => {
-              let hasErrored = false
-              img.classList.add("loading")
-              img.crossOrigin = "anonymous"
-              img.src = downloadURL
+  reader.onload = async () => {
+    try {
+      const base64DataWithPrefix = reader.result;
+      const parts = base64DataWithPrefix.split(',');
+      if (parts.length !== 2) {
+          throw new Error("Invalid Base64 string format");
+      }
+      const mimeType = parts[0].substring(parts[0].indexOf(':') + 1, parts[0].indexOf(';'));
+      const base64Data = parts[1];
 
-              img.onload = () => {
-                img.classList.remove("loading")
-                debugLog("Updated profile picture loaded successfully")
-              }
+      const userDocRef = doc(db, "faculty", currentUser.uid);
+      await updateDoc(userDocRef, {
+        profilePictureBase64: base64Data,
+        profilePictureMimeType: mimeType,
+        profilePictureLastUpdated: serverTimestamp()
+      });
 
-              img.onerror = () => {
-                if (!hasErrored) {
-                  debugLog("Updated profile picture load error, using default")
-                  hasErrored = true
-                  img.src = defaultProfilePic
+      showMessage("Profile picture updated.", "success");
+      debugLog("Profile picture saved to Firestore as Base64.");
 
-                  img.onerror = () => {
-                    debugLog("Default profile picture failed, using data URI")
-                    img.src =
-                      "data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3e%3crect width='150' height='150' fill='%23e0e0e0'/%3e%3ctext x='75' y='75' font-size='20' text-anchor='middle' dominant-baseline='middle' fill='%23858585'%3eProfile%3c/text%3e%3c/svg%3e"
-                  }
-                }
-              }
-            })
+      // Update the display with the Base64 version from Firestore
+      const dataUrl = `data:${mimeType};base64,${base64Data}`;
+      if (profilePictureDisplay) {
+          profilePictureDisplay.src = dataUrl;
+      }
+      const allProfilePics = document.querySelectorAll(".profile-picture, .profile-picture-mini");
+      allProfilePics.forEach(img => {
+          img.src = dataUrl;
+      });
 
-            showMessage("Profile picture updated successfully!", "success")
-          }
-        } catch (error) {
-          console.error("Error updating profile picture:", error)
-          showMessage("Error updating profile picture", "error")
-        } finally {
-          setLoading(false)
-        }
+    } catch (error) {
+      console.error("Error updating profile picture in Firestore:", error);
+      showMessage("Failed to save profile picture. " + error.message, "error");
+    } finally {
+      setLoading(false, 'handleProfilePic_base64_firestore_complete');
+      if(profilePictureUpload) profilePictureUpload.value = ''; 
+      // Ensure loading indicator is hidden by setLoading or direct style if still needed
+      if (loadingIndicator && loadingIndicator.style.display !== 'none') {
+        loadingIndicator.style.display = 'none';
+        debugLog("Forcing loadingIndicator display to none in handleProfilePictureUpload reader.onload.finally.");
       }
     }
-    input.click()
-  })
+  };
+
+  reader.onerror = (error) => {
+    console.error("FileReader error:", error);
+    showMessage("Error reading file.", "error");
+    setLoading(false, 'handleProfilePic_filereader_error');
+    if(profilePictureUpload) profilePictureUpload.value = '';
+    // Ensure loading indicator is hidden by setLoading or direct style if still needed
+      if (loadingIndicator && loadingIndicator.style.display !== 'none') {
+        loadingIndicator.style.display = 'none';
+        debugLog("Forcing loadingIndicator display to none in handleProfilePictureUpload reader.onerror.");
+      }
+  };
+}
+
+if (profilePictureUpload) {
+  profilePictureUpload.addEventListener('change', handleProfilePictureUpload);
 }
 
 // Handle edit button click
-document.querySelector('.edit-btn').addEventListener('click', () => {
+const generalEditButton = document.querySelector('.edit-btn');
+if (generalEditButton) {
+  generalEditButton.addEventListener('click', () => {
     window.location.href = 'AccountSettingsFaculty.html';
-});
+  });
+}
 
 // Search functionality
 if (searchInput) {

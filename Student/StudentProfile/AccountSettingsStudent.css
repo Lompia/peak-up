@@ -113,10 +113,19 @@
     text-decoration: none;
     color: var(--text-color);
     font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 4px;
+    background-color: white;
+    transition: background-color 0.2s;
   }
   
   .back-button i {
     margin-right: 8px;
+  }
+
+  .back-button:hover {
+    background-color: rgba(0, 0, 0, 0.1);
+    text-decoration: none;
   }
   
   .settings-content {
@@ -210,7 +219,7 @@
   }
   
   .edit-btn {
-    background-color: var(--primary-color);
+    background-color: #376C03;
     color: white;
     border: none;
     padding: 0.5rem 1rem;
@@ -223,7 +232,8 @@
   }
   
   .edit-btn:hover {
-    background-color: var(--accent-color);
+    background-color: #3d8b40;
+    transform: translateY(-1px);
   }
   
   .password-input-container {
@@ -294,7 +304,7 @@
   }
   
   .save-btn {
-    background-color: var(--success-color);
+    background-color: #376C03;
     color: white;
     border: none;
     padding: 0.5rem 1rem;
