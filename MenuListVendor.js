@@ -1,0 +1,578 @@
+document.addEventListener("DOMContentLoaded", () => {
+  // Firebase configuration (ensure this is correct and secure)
+  const firebaseConfig = {
+    apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM", // Replace with your actual API key
+    authDomain: "login-3350f.firebaseapp.com",
+    projectId: "login-3350f",
+    storageBucket: "login-3350f.firebasestorage.app",
+    messagingSenderId: "39316395839",
+    appId: "1:39316395839:web:d685f27adbe81961d1658a",
+  };
+
+  // Initialize Firebase if not already initialized
+  if (!window.firebase || !window.firebase.apps || !window.firebase.apps.length) {
+    try {
+      window.firebase.initializeApp(firebaseConfig);
+      console.log("Firebase initialized successfully for Vendor Menu");
+    } catch (error) {
+      console.error("Error initializing Firebase:", error);
+      return; // Stop if Firebase fails to initialize
+    }
+  }
+
+  const auth = window.firebase.auth();
+  const db = window.firebase.firestore();
+  const storage = window.firebase.storage(); // Initialize Firebase Storage
+
+  // DOM Elements
+  const ordersLinkVendor = document.getElementById("orders-link-vendor");
+  // const addNewDishBtn = document.getElementById("add-new-dish-btn"); // Old button
+  const addNewDishBtnHeader = document.getElementById("add-new-dish-btn-header"); // New button in header
+  const hamburger = document.getElementById('hamburger');
+  const addEditDishModal = document.getElementById("add-edit-dish-modal");
+  const closeAddEditDishModalBtn = document.getElementById("close-add-edit-dish-modal");
+  const cancelSaveDishBtn = document.getElementById("cancel-save-dish");
+  const confirmSaveDishBtn = document.getElementById("confirm-save-dish");
+  const dishForm = document.getElementById("dish-form");
+  const modalTitle = document.getElementById("modal-title");
+  const dishIdInput = document.getElementById("dish-id");
+  const dishNameInput = document.getElementById("dish-name");
+  const dishPriceInput = document.getElementById("dish-price");
+  const dishDescriptionInput = document.getElementById("dish-description");
+  const dishImageUrlInput = document.getElementById("dish-image-url");
+  const dishCategoryInput = document.getElementById("dish-category");
+  const loadingScreen = document.getElementById('loading-screen');
+
+  // Image source elements for modal
+  const imageSourceRadios = document.querySelectorAll('input[name="imageSource"]');
+  const dishImageUrlGroup = document.getElementById("dish-image-url-group");
+  const dishImageUploadGroup = document.getElementById("dish-image-upload-group");
+  // const dishImageUrlInput = document.getElementById("dish-image-url"); // Already declared above with other dish form inputs
+  const dishImageUploadInput = document.getElementById("dish-image-upload");
+
+  // Sign out elements
+  const sideMenuSignoutBtn = document.getElementById("side-menu-signout");
+  const signoutModal = document.getElementById("signout-modal");
+  const closeSignoutModalBtn = document.getElementById("close-signout-modal"); // Ensure this ID exists in HTML
+  const cancelSignoutBtn = document.getElementById("cancel-signout");
+  const confirmSignoutBtn = document.getElementById("confirm-signout");
+
+  let currentEditingDishId = null;
+
+  // --- Loading Screen Functions ---
+  function showLoadingScreen() {
+    if (loadingScreen) loadingScreen.style.display = 'flex';
+  }
+  function hideLoadingScreen() {
+    if (loadingScreen) loadingScreen.style.display = 'none';
+  }
+
+  // --- Authentication --- 
+  auth.onAuthStateChanged(async (user) => {
+    showLoadingScreen();
+    if (user) {
+      // Attempt to verify if the user is a vendor
+      const isVendor = await checkVendorRole(user.uid);
+      if (isVendor) {
+        console.log("Vendor is authenticated:", user.uid);
+        await updateUserProfile(user);
+        await loadMenuItemsFromFirebase();
+        initSideMenu(); // Initialize side menu interactions
+        initializeUIInteractions();
+      } else {
+        console.log("User is not authorized as a vendor. Redirecting...");
+        auth.signOut(); // Sign out non-vendors
+        window.location.href = "CustomerLogin/UserLogin/UserLogin.html";
+      }
+    } else {
+      console.log("Vendor is not authenticated. Redirecting to login...");
+      window.location.href = "CustomerLogin/UserLogin/UserLogin.html";
+    }
+    hideLoadingScreen();
+  });
+
+  // --- Check Vendor Role ---
+  async function checkVendorRole(userId) {
+    try {
+        // Check in 'vendors' collection first
+        const vendorDocRef = db.collection('vendors').doc(userId);
+        const vendorDoc = await vendorDocRef.get();
+        if (vendorDoc.exists) {
+            console.log("User confirmed as vendor from 'vendors' collection.");
+            return true; // User is in the 'vendors' collection
+        }
+
+        // Fallback: Check in 'faculty' collection with a 'role' field or similar indicator
+        // This part depends on how faculty who are also vendors are identified.
+        // For this example, let's assume faculty who can vend have a specific field `isVendor: true`
+        const facultyDocRef = db.collection('faculty').doc(userId);
+        const facultyDoc = await facultyDocRef.get();
+        if (facultyDoc.exists && facultyDoc.data().isVendor === true) {
+            console.log("User confirmed as vendor from 'faculty' collection (isVendor flag).");
+            return true; // User is in 'faculty' and marked as a vendor
+        }
+        
+        console.log("User not found in 'vendors' or as a designated vendor in 'faculty'.");
+        return false; // User is not a recognized vendor
+    } catch (error) {
+        console.error("Error checking vendor role:", error);
+        return false; // Default to not vendor on error
+    }
+  }
+
+  // --- User Profile Update ---
+  async function updateUserProfile(user) {
+    try {
+      let userDoc;
+      let userData;
+      // Prioritize 'vendors' collection
+      const vendorDocRef = db.collection("vendors").doc(user.uid);
+      userDoc = await vendorDocRef.get();
+
+      if (userDoc.exists) {
+        userData = userDoc.data();
+        console.log("Displaying profile from 'vendors' collection.");
+      } else {
+        // Fallback to 'faculty' if marked as vendor (logic in checkVendorRole handles authorization)
+        const facultyDocRef = db.collection("faculty").doc(user.uid);
+        userDoc = await facultyDocRef.get();
+        if (userDoc.exists && userDoc.data().isVendor === true) {
+            userData = userDoc.data();
+            console.log("Displaying profile from 'faculty' collection (as vendor).");
+        } else {
+            console.log("User data not found for profile display.");
+            // Set defaults or handle error
+            document.querySelector(".user-name").textContent = "Vendor";
+            document.querySelector(".user-email").textContent = user.email || "No email";
+            return;
+        }
+      }
+      
+      const userNameEl = document.querySelector(".user-name");
+      const userEmailEl = document.querySelector(".user-email");
+      const userAvatar = document.querySelector(".user-avatar");
+      const profileImg = document.querySelector(".profile-img");
+
+      if (userNameEl) {
+        userNameEl.textContent = userData.companyName || `${userData.personalInfo?.firstName || ''} ${userData.personalInfo?.lastName || ''}`.trim() || userData.name || "Vendor Name";
+      }
+      if (userEmailEl) {
+        userEmailEl.textContent = userData.email || userData.account?.email || user.email || "vendor@example.com";
+      }
+      if (userAvatar && userData.profilePicture) userAvatar.src = userData.profilePicture;
+      if (profileImg && userData.profilePicture) profileImg.src = userData.profilePicture;
+      
+      if (ordersLinkVendor) {
+        ordersLinkVendor.addEventListener("click", () => {
+          window.location.href = "Vendor/VendorOrder/VendorOrder.html"; 
+        });
+      }
+
+    } catch (error) {
+      console.error("Error fetching vendor data:", error);
+      document.querySelector(".user-name").textContent = "Vendor";
+      document.querySelector(".user-email").textContent = user.email || "No email";
+    }
+  }
+
+  // --- Menu Item Management ---
+  async function loadMenuItemsFromFirebase() {
+    console.log("Loading menu items for vendor...");
+    showLoadingScreen();
+    try {
+      // Only load items belonging to the current vendor
+      // Assuming menuItems have a 'vendorId' field
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        console.log("No current user found for loading items.");
+        hideLoadingScreen();
+        return;
+      }
+
+      const menuItemsRef = db.collection("menuItems").where("vendorId", "==", currentUser.uid);
+      const snapshot = await menuItemsRef.orderBy("category").orderBy("name").get();
+
+      if (snapshot.empty) {
+        console.log("No menu items found for this vendor.");
+        clearMenuLists(true); // Pass true to show vendor-specific empty message
+        hideLoadingScreen();
+        return;
+      }
+
+      const menuItemsByCategory = {};
+      snapshot.forEach((doc) => {
+        const item = { id: doc.id, ...doc.data() };
+        if (!menuItemsByCategory[item.category]) {
+          menuItemsByCategory[item.category] = [];
+        }
+        menuItemsByCategory[item.category].push(item);
+      });
+
+      updateMenuUI(menuItemsByCategory);
+      console.log("Menu items loaded successfully for vendor.");
+    } catch (error) {
+      console.error("Error loading menu items:", error);
+      clearMenuLists();
+      // Display error message to user if appropriate
+    }
+    hideLoadingScreen();
+  }
+
+  function clearMenuLists(vendorSpecific = false) {
+    const message = vendorSpecific 
+        ? "You haven't added any items yet. Click 'Add New Dish' to start!"
+        : "No items found in this category.";
+    document.getElementById("dishes-list").innerHTML = `<p class='empty-category-msg'>${message}</p>`;
+    document.getElementById("beverages-list").innerHTML = `<p class='empty-category-msg'>${message}</p>`;
+    document.getElementById("desserts-list").innerHTML = `<p class='empty-category-msg'>${message}</p>`;
+    document.getElementById("salads-list").innerHTML = `<p class='empty-category-msg'>${message}</p>`;
+  }
+  
+  function updateMenuUI(menuItemsByCategory) {
+    // Clear previous items and loaders first, respecting if categories might be empty
+    document.getElementById("dishes-list").innerHTML = '';
+    document.getElementById("beverages-list").innerHTML = '';
+    document.getElementById("desserts-list").innerHTML = '';
+    document.getElementById("salads-list").innerHTML = '';
+
+    let hasItems = false;
+    for (const category in menuItemsByCategory) {
+      const listId = `${category.toLowerCase().replace(/\s+/g, '')}-list`; // Handle spaces in category names for ID
+      const listElement = document.getElementById(listId);
+      if (listElement) {
+        if (menuItemsByCategory[category].length > 0) {
+            hasItems = true;
+            menuItemsByCategory[category].forEach(item => {
+              const menuItemElement = createMenuItemElement(item);
+              listElement.appendChild(menuItemElement);
+            });
+        } 
+      } else {
+        console.warn(`Element with ID ${listId} not found for category ${category}`);
+      }
+    }
+    // If no items were added to any category list, show general empty message for vendor
+    if (!hasItems) {
+        clearMenuLists(true);
+    }
+    // Ensure sections without items show a message
+    ['dishes', 'beverages', 'desserts', 'salads'].forEach(cat => {
+        const listElement = document.getElementById(`${cat}-list`);
+        if (listElement && listElement.children.length === 0) {
+            listElement.innerHTML = `<p class='empty-category-msg'>No items in this category yet.</p>`;
+        }
+    });
+
+    initializeMenuItemActions(); // Re-initialize actions for new items
+  }
+
+  function createMenuItemElement(item) {
+    const div = document.createElement("div");
+    div.classList.add("menu-item");
+    div.setAttribute('data-id', item.id);
+
+    div.innerHTML = `
+      <img src="${item.imageUrl || 'FinalAssets/placeholder.png'}" alt="${item.name}" class="menu-item-image">
+      <div class="menu-item-content">
+        <h3 class="menu-item-name">${item.name}</h3>
+        <p class="menu-item-description">${item.description || 'No description available.'}</p>
+        <p class="menu-item-price">₱${parseFloat(item.price).toFixed(2)}</p>
+        <div class="menu-item-actions">
+          <button class="btn edit-btn" data-id="${item.id}"><i class="fas fa-edit"></i> Edit</button>
+          <button class="btn remove-btn" data-id="${item.id}"><i class="fas fa-trash-alt"></i> Remove</button>
+        </div>
+      </div>
+    `;
+    return div;
+  }
+  
+  function initializeMenuItemActions() {
+    document.querySelectorAll('.edit-btn').forEach(button => {
+      button.addEventListener('click', handleEditDish);
+    });
+    document.querySelectorAll('.btn-remove-item').forEach(button => {
+      button.addEventListener('click', handleRemoveDish);
+    });
+  }
+
+  // --- Add/Edit Dish Modal & Actions ---
+  function openAddEditModal(dishData = null) {
+    dishForm.reset(); // Reset form fields
+    currentEditingDishId = null;
+    dishIdInput.value = '';
+
+    // Image source handling
+    imageSourceRadios.forEach(radio => {
+      if (radio.value === 'url') {
+        radio.checked = true;
+      }
+    });
+    dishImageUrlGroup.style.display = 'block';
+    dishImageUploadGroup.style.display = 'none';
+    dishImageUrlInput.required = true;
+    dishImageUploadInput.value = ''; // Clear file input
+    dishImageUploadInput.required = false;
+
+    if (dishData) {
+      modalTitle.textContent = "Edit Dish";
+      currentEditingDishId = dishData.id;
+      dishIdInput.value = dishData.id;
+      dishNameInput.value = dishData.name || '';
+      dishPriceInput.value = dishData.price || '';
+      dishDescriptionInput.value = dishData.description || '';
+      dishCategoryInput.value = dishData.category || 'Dishes';
+      // If editing and an imageUrl exists, populate it and keep 'url' selected
+      if (dishData.imageUrl) {
+        dishImageUrlInput.value = dishData.imageUrl;
+      } else {
+        dishImageUrlInput.value = ''; // Clear if no existing URL
+      }
+    } else {
+      modalTitle.textContent = "Add New Dish";
+      dishImageUrlInput.value = ''; // Clear for new dish
+    }
+    addEditDishModal.style.display = "block";
+  }
+
+  function closeAddEditModal() {
+    addEditDishModal.style.display = "none";
+    currentEditingDishId = null;
+  }
+
+  function handleImageSourceChange() {
+    const selectedSource = document.querySelector('input[name="imageSource"]:checked').value;
+    if (selectedSource === 'url') {
+      dishImageUrlGroup.style.display = 'block';
+      dishImageUploadGroup.style.display = 'none';
+      dishImageUrlInput.required = true;
+      dishImageUploadInput.required = false;
+      dishImageUploadInput.value = ''; // Clear file input if user switches back to URL
+    } else if (selectedSource === 'upload') {
+      dishImageUrlGroup.style.display = 'none';
+      dishImageUploadGroup.style.display = 'block';
+      dishImageUrlInput.required = false;
+      dishImageUrlInput.value = ''; // Clear URL input
+      // HTML5 'required' for file input is tricky; validate in handleSaveDish
+      dishImageUploadInput.required = false; 
+    } else { // Generate
+      dishImageUrlGroup.style.display = 'none';
+      dishImageUploadGroup.style.display = 'none';
+      dishImageUrlInput.required = false;
+      dishImageUploadInput.required = false;
+      dishImageUrlInput.value = ''; 
+      dishImageUploadInput.value = ''; 
+    }
+  }
+
+  async function handleSaveDish(event) {
+    event.preventDefault();
+    showLoadingScreen();
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      alert("Authentication error. Please sign in again.");
+      hideLoadingScreen();
+      return;
+    }
+
+    const name = dishNameInput.value.trim();
+    const price = parseFloat(dishPriceInput.value);
+    const description = dishDescriptionInput.value.trim();
+    const category = dishCategoryInput.value;
+
+    if (!name || isNaN(price) || price <= 0 || !description || !category) {
+      alert("Please fill all required fields (Name, valid Price, Description, Category) with valid data.");
+      hideLoadingScreen();
+      return;
+    }
+
+    const selectedImageSource = document.querySelector('input[name="imageSource"]:checked').value;
+    let finalImageUrl = '';
+
+    const itemData = {
+      name: name,
+      price: price,
+      description: description,
+      category: category,
+      vendorId: currentUser.uid,
+      updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    try {
+      if (selectedImageSource === 'url') {
+        if (!dishImageUrlInput.value.trim()) {
+          alert("Please enter an image URL or choose another source.");
+          hideLoadingScreen();
+          return;
+        }
+        finalImageUrl = dishImageUrlInput.value.trim();
+      } else if (selectedImageSource === 'generate') {
+        finalImageUrl = `https://via.placeholder.com/300x200.png?text=${encodeURIComponent(name || 'New Dish')}`;
+      } else if (selectedImageSource === 'upload') {
+        const file = dishImageUploadInput.files[0];
+        if (file) {
+          const imageName = `${currentUser.uid}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
+          const imageRef = storage.ref(`menuItems_images/${imageName}`);
+          const snapshot = await imageRef.put(file);
+          finalImageUrl = await snapshot.ref.getDownloadURL();
+        } else if (currentEditingDishId) { // Editing, upload selected, no new file chosen
+          // Try to retain the old image URL
+          const docRef = db.collection("menuItems").doc(currentEditingDishId);
+          const docSnap = await docRef.get();
+          if (docSnap.exists()) {
+            finalImageUrl = docSnap.data().imageUrl || ''; // Keep existing or set to empty if none was there
+          } else {
+            console.warn("Attempted to edit a dish that no longer exists in DB for image retention.");
+            finalImageUrl = ''; // Fallback if doc is gone
+          }
+        } else { // New dish, upload selected, but no file provided
+          alert("Please select an image to upload or choose another image source.");
+          hideLoadingScreen();
+          return;
+        }
+      }
+      
+      itemData.imageUrl = finalImageUrl;
+
+      if (currentEditingDishId) {
+        await db.collection("menuItems").doc(currentEditingDishId).update(itemData);
+        console.log("Dish updated successfully:", currentEditingDishId);
+      } else {
+        itemData.createdAt = window.firebase.firestore.FieldValue.serverTimestamp();
+        const docRef = await db.collection("menuItems").add(itemData);
+        console.log("Dish added successfully with ID:", docRef.id);
+      }
+      closeAddEditModal();
+      await loadMenuItemsFromFirebase();
+    } catch (error) {
+      console.error("Error saving dish: ", error);
+      let errorMessage = "Failed to save dish. Please try again.";
+      if (error.code === 'storage/unauthorized') {
+        errorMessage = "Image upload failed: Permission denied. Check Firebase Storage rules.";
+      } else if (error.code === 'storage/object-not-found') {
+        errorMessage = "Image upload failed: File not found. Please try re-uploading.";
+      } else if (error.message) {
+        errorMessage = "Failed to save dish: " + error.message;
+      }
+      alert(errorMessage);
+    }
+    hideLoadingScreen();
+  }
+
+  async function handleEditDish(event) {
+    const dishId = event.target.closest('.btn-edit-item').dataset.id;
+    showLoadingScreen();
+    try {
+      const doc = await db.collection("menuItems").doc(dishId).get();
+      if (doc.exists) {
+        openAddEditModal({ id: doc.id, ...doc.data() });
+      } else {
+        console.error("Dish not found for editing");
+        alert("Error: Dish not found.");
+      }
+    } catch (error) {
+      console.error("Error fetching dish for edit:", error);
+      alert("Error fetching dish details.");
+    }
+    hideLoadingScreen();
+  }
+
+  async function handleRemoveDish(event) {
+    const dishId = event.target.closest('.remove-btn').dataset.id;
+    if (confirm("Are you sure you want to remove this dish? This action cannot be undone.")) {
+      showLoadingScreen();
+      try {
+        await db.collection("menuItems").doc(dishId).delete();
+        console.log("Dish removed successfully:", dishId);
+        // Optionally show success message
+        await loadMenuItemsFromFirebase(); // Refresh list
+      } catch (error) {
+        console.error("Error removing dish:", error);
+        alert("Error removing dish. Please try again.");
+      }
+      hideLoadingScreen();
+    }
+  }
+  
+  // --- UI Interactions (Category Toggles, Modals, Sign Out) ---
+  function initializeUIInteractions() {
+    // Category toggles
+    document.querySelectorAll('.category-header').forEach(header => {
+      header.addEventListener('click', () => {
+        const categoryBox = header.closest('.category-box');
+        categoryBox.classList.toggle('open');
+      });
+    });
+    // Initially open all categories for vendor view
+    document.querySelectorAll('.category-box').forEach(box => box.classList.add('open'));
+
+    // Add New Dish button
+    if (addNewDishBtnHeader) { 
+      addNewDishBtnHeader.addEventListener("click", () => openAddEditModal());
+    }
+    // Modal close buttons
+    if(closeAddEditDishModalBtn) closeAddEditDishModalBtn.addEventListener("click", closeAddEditModal);
+    if(cancelSaveDishBtn) cancelSaveDishBtn.addEventListener("click", closeAddEditModal);
+    if(dishForm) dishForm.addEventListener("submit", handleSaveDish);
+
+    // Sign Out Modal Listeners
+    if (sideMenuSignoutBtn) {
+      sideMenuSignoutBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (signoutModal) signoutModal.style.display = "flex";
+      });
+    }
+    if (closeSignoutModalBtn) { // Check if element exists
+        closeSignoutModalBtn.addEventListener("click", () => {
+            if (signoutModal) signoutModal.style.display = "none";
+        });
+    }
+    if (cancelSignoutBtn) {
+        cancelSignoutBtn.addEventListener("click", () => {
+            if (signoutModal) signoutModal.style.display = "none";
+        });
+    }
+    if (confirmSignoutBtn) {
+      confirmSignoutBtn.addEventListener("click", async () => {
+        try {
+          await auth.signOut();
+          console.log("User signed out successfully");
+          if (signoutModal) signoutModal.style.display = "none";
+          window.location.href = "CustomerLogin/UserLogin/UserLogin.html"; // Redirect to login page
+        } catch (error) {
+          console.error("Error signing out:", error);
+          // Handle error (e.g., show a message to the user)
+        }
+      });
+    }
+
+    // Clicking outside modal to close
+    window.addEventListener('click', (event) => {
+      if (event.target === addEditDishModal) closeAddEditModal();
+      if (event.target === signoutModal) signoutModal.style.display = "none";
+    });
+  }
+
+  // --- Side Menu Functionality ---
+  function toggleSideMenu() {
+    document.body.classList.toggle('drawer-open');
+    if (document.body.classList.contains('drawer-open')) {
+      localStorage.setItem('sideMenuOpen', 'true');
+    } else {
+      localStorage.removeItem('sideMenuOpen');
+    }
+  }
+
+  function initSideMenu() {
+    if (hamburger) {
+      hamburger.addEventListener('click', toggleSideMenu);
+    }
+    // Initialize side menu state on page load
+    if (localStorage.getItem('sideMenuOpen') === 'true') {
+      document.body.classList.add('drawer-open');
+    }
+  }
+
+  // Initialize UI interactions and side menu are called within onAuthStateChanged
+  // initSideMenu(); // Called inside onAuthStateChanged after successful vendor auth
+  // initializeUIInteractions(); // Called inside onAuthStateChanged after successful vendor auth
+});

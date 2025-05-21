@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Menu - Vendor</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="MenuListVendor.css">
+</head>
+<body>
+  <div class="side-menu">
+    <div class="menu-content">
+      <div class="navigation-logo">
+        <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+        <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
+      </div>
+
+      <div class="dashboard-item" data-page="orders" id="orders-link-vendor">
+        <i class="fas fa-box"></i>
+        <span>View Orders</span>
+      </div>
+      <div class="dashboard-item active" data-page="menu">
+        <i class="fas fa-edit"></i>
+        <span>Manage Menu</span>
+      </div>
+    </div>
+
+    <div class="user-profile">
+      <a href="Vendor/VendorProfile/VendorProfile.html" class="profile-link">
+        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
+      </a>
+      <div class="user-details">
+        <div class="user-name">Vendor Name</div>
+        <div class="user-email">vendor@example.com</div>
+      </div>
+      <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <div class="header-left">
+        <div class="hamburger" id="hamburger">
+          <i class="fas fa-bars"></i>
+        </div>
+        <a href="landingpage-loggedin.html" class="logo-link">
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </a>
+        <a href="Vendor/VendorProfile/VendorProfile.html" class="profile-link header-profile-link">
+          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-img">
+        </a>
+      </div>
+      <div class="header-right">
+        <button id="add-new-dish-btn-header" class="btn btn-primary"><i class="fas fa-plus-circle"></i> Add New Dish</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="main">
+      <div style="display: flex; align-items: center;">
+        <h1>Manage Your Menu</h1>
+        <div class="utensil"><i class="fas fa-utensils"></i></div>
+      </div>
+
+      <!-- Dishes -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="dishes-toggle"><i class="fas fa-concierge-bell"></i> Dishes</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="dishes-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Beverages -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="beverages-toggle"><i class="fas fa-coffee"></i> Beverages</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="beverages-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desserts -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="desserts-toggle"><i class="fas fa-ice-cream"></i> Desserts</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="desserts-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salads -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="salads-toggle"><i class="fas fa-bowl-food"></i> Salads</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="salads-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Dish Modal -->
+  <div id="add-edit-dish-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">Add New Dish</h3>
+        <button id="close-add-edit-dish-modal" class="close-modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="dish-form">
+          <input type="hidden" id="dish-id">
+          <div class="form-group">
+            <label for="dish-name">Name:</label>
+            <input type="text" id="dish-name" required>
+          </div>
+          <div class="form-group">
+            <label for="dish-price">Price (₱):</label>
+            <input type="number" id="dish-price" step="0.01" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="dish-description">Description:</label>
+            <textarea id="dish-description" rows="3" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Image Source:</label>
+            <div class="image-source-options">
+              <label><input type="radio" name="imageSource" value="url" checked> Enter URL</label>
+              <label><input type="radio" name="imageSource" value="upload"> Upload Image</label>
+              <label><input type="radio" name="imageSource" value="generate"> Generate (Placeholder)</label>
+            </div>
+          </div>
+          <div class="form-group" id="dish-image-url-group">
+            <label for="dish-image-url">Image URL:</label>
+            <input type="url" id="dish-image-url">
+          </div>
+          <div class="form-group" id="dish-image-upload-group" style="display: none;">
+            <label for="dish-image-upload">Upload Image:</label>
+            <input type="file" id="dish-image-upload" accept="image/*">
+          </div>
+          <div class="form-group">
+            <label for="dish-category">Category:</label>
+            <select id="dish-category" required>
+              <option value="Dishes">Dishes</option>
+              <option value="Beverages">Beverages</option>
+              <option value="Desserts">Desserts</option>
+              <option value="Salads">Salads</option>
+              <!-- Add more categories as needed -->
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-save-dish" class="cancel-button">Cancel</button>
+        <button id="confirm-save-dish" class="confirm-button">Save Dish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign Out Confirmation Modal (copied from original, might need adjustment if not present globally) -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+        <button id="close-signout-modal" class="close-modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button danger">Sign Out</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Loading Screen (Optional, if not globally available) -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-spinner"></div>
+    <p>Loading...</p>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+  
+  <script>
+    // Basic Side Menu Toggle (can be moved to MenuListVendor.js)
+    function toggleSideMenu() {
+      document.body.classList.toggle("drawer-open");
+      localStorage.setItem("sideMenuOpen", document.body.classList.contains("drawer-open"));
+    }
+
+    // Initialize side menu state on page load
+    document.addEventListener("DOMContentLoaded", function() {
+      if (localStorage.getItem("sideMenuOpen") === "true") {
+        document.body.classList.add("drawer-open");
+      }
+      // Other initializations can go here or in MenuListVendor.js
+    });
+  </script>
+
+  <!-- Main JavaScript -->
+  <script src="MenuListVendor.js"></script>
+</body>
+</html>

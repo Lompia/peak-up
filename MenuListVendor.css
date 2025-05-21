@@ -1,0 +1,641 @@
+/* General Styles - Copied from MenuList.css, cart styles removed */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f8f9fa;
+  transition: transform 0.3s ease;
+  overflow-x: hidden;
+}
+
+.container {
+  transition: transform 0.3s ease;
+  min-height: 100vh;
+}
+
+.drawer-open .container {
+  transform: translateX(250px);
+}
+
+.side-menu {
+  position: fixed;
+  top: 0;
+  left: -250px;
+  width: 250px;
+  height: 100%;
+  background-color: #fff;
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  padding: 20px;
+  transition: left 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.drawer-open .side-menu {
+  left: 0;
+}
+
+.navigation-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 30px;
+  padding: 10px;
+}
+
+.navigation-logo img {
+  max-width: 100%;
+  height: auto;
+  width: 40px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.side-menu h3 {
+  display: none; /* Or style as needed */
+}
+
+.dashboard-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 15px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  color: #555;
+  text-decoration: none;
+  transition: background-color 0.3s, color 0.3s;
+  cursor: pointer;
+}
+
+.dashboard-item i {
+  margin-right: 15px;
+  font-size: 18px;
+  width: 20px; /* Ensure consistent icon spacing */
+  text-align: center;
+}
+
+.dashboard-item span {
+  font-size: 16px;
+}
+
+.dashboard-item.active,
+.dashboard-item:hover {
+  background-color: #e9f5e9; /* Light green accent */
+  color: #376c03; /* Dark green text */
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin-right: 10px;
+  object-fit: cover;
+}
+
+.user-details {
+  flex-grow: 1;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 15px;
+  color: #333;
+}
+
+.user-email {
+  font-size: 13px;
+  color: #777;
+}
+
+.profile-icon {
+  font-size: 18px;
+  color: #777;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.profile-icon:hover {
+  color: #376c03;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 64px;
+  padding: 0 20px; /* Adjusted padding */
+  background-color: #376c03;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  position: relative;
+  z-index: 999;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.header-right {
+  margin-left: auto; /* Pushes button to the right */
+}
+
+.hamburger {
+  font-size: 22px;
+  cursor: pointer;
+  color: white;
+  padding: 10px; /* Add some padding for easier clicking */
+  margin-right: 15px; /* Space between hamburger and logo */
+}
+
+/* .profile-section is no longer used directly for layout, .header-left and .header-right handle it */
+.header-profile-link img.profile-img {
+  height: 40px; /* Standardized size */
+  width: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-left: 15px; /* Space between logo and profile */
+}
+
+.logo {
+  width: 36px; /* Slightly larger logo */
+  height: 36px;
+  object-fit: contain;
+  border-radius: 50%; /* If it's a round logo, keep it */
+  /* background-color: #376c03; Remove if logo has its own background or is transparent */
+}
+
+.main {
+  padding: 30px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.main h1 {
+  color: #212529;
+  font-size: 42px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  display: inline-block;
+  margin-right: 10px;
+}
+
+.utensil {
+  color: #7e9b57;
+  font-size: 36px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-top: -5px;
+}
+
+#add-new-dish-btn-header {
+  background-color: #ffffff;
+  color: #376c03;
+  border: 1px solid #376c03;
+  padding: 8px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+#add-new-dish-btn-header:hover {
+  background-color: #e9f5e9;
+  color: #2c5402;
+}
+
+/* Styles for the old button if it still exists or for general primary buttons */
+.btn.btn-primary {
+  background-color: #376c03;
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+#add-new-dish-btn:hover {
+  background-color: #2a5202;
+}
+
+#add-new-dish-btn i {
+  margin-right: 8px;
+}
+
+.category-box {
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  padding: 25px;
+  margin-bottom: 30px;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.category-header h2 {
+  color: #333;
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.category-header h2 i {
+  margin-right: 12px;
+  color: #7e9b57;
+}
+
+.category-buttons .expand-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #777;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.category-box.open .expand-btn {
+  transform: rotate(180deg);
+}
+
+.menu-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 25px;
+  max-height: 1000px; /* Or some large value */
+  overflow: hidden;
+  transition: max-height 0.5s ease-in-out, opacity 0.5s ease-in-out, padding 0.5s ease-in-out;
+  opacity: 1;
+  padding: 10px 0 0 0;
+}
+
+.category-box:not(.open) .menu-items {
+  max-height: 0;
+  opacity: 0;
+  padding: 0;
+  margin-top: 0;
+}
+
+.menu-item {
+  background-color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+}
+
+.menu-item-image {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+}
+
+.menu-item-content {
+  padding: 15px;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-item-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.menu-item-description {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 12px;
+  flex-grow: 1;
+  line-height: 1.4;
+}
+
+.menu-item-price {
+  font-size: 17px;
+  font-weight: bold;
+  color: #376c03;
+  margin-bottom: 15px;
+}
+
+.menu-item-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto; /* Pushes buttons to the bottom */
+}
+
+.menu-item-actions .btn {
+  flex-grow: 1;
+  padding: 8px 12px;
+  font-size: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.menu-item-actions .edit-btn {
+  background-color: #ffc107; /* Amber */
+  color: #fff;
+  border: none;
+}
+.menu-item-actions .edit-btn:hover {
+  background-color: #e0a800;
+}
+
+.menu-item-actions .remove-btn {
+  background-color: #dc3545; /* Red */
+  color: #fff;
+  border: none;
+}
+.menu-item-actions .remove-btn:hover {
+  background-color: #c82333;
+}
+
+/* Add/Edit Dish Modal Styles */
+.image-source-options {
+  display: flex;
+  gap: 15px; /* Spacing between radio options */
+  margin-bottom: 10px; /* Space below the radio group */
+}
+
+.image-source-options label {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.image-source-options input[type="radio"] {
+  margin-right: 5px;
+}
+
+#dish-image-upload {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  width: 100%;
+}
+
+/* Modal Styles (Generic) */
+.modal {
+  display: none; 
+  position: fixed; 
+  z-index: 1001; 
+  left: 0;
+  top: 0;
+  width: 100%; 
+  height: 100%; 
+  overflow: auto; 
+  background-color: rgba(0,0,0,0.5); 
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background-color: #fefefe;
+  margin: auto;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  width: 90%;
+  max-width: 500px;
+  position: relative;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 20px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 22px;
+  color: #333;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #888;
+  cursor: pointer;
+}
+.close-modal:hover {
+  color: #333;
+}
+
+.modal-body .form-group {
+  margin-bottom: 15px;
+}
+
+.modal-body label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 500;
+  color: #555;
+}
+
+.modal-body input[type="text"],
+.modal-body input[type="number"],
+.modal-body input[type="url"],
+.modal-body textarea,
+.modal-body select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 15px;
+}
+
+.modal-body textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+  margin-top: 20px;
+}
+
+.modal-footer .cancel-button,
+.modal-footer .confirm-button {
+  padding: 10px 20px;
+  border-radius: 5px;
+  font-size: 15px;
+  cursor: pointer;
+  border: none;
+}
+
+.modal-footer .cancel-button {
+  background-color: #6c757d;
+  color: white;
+}
+.modal-footer .cancel-button:hover {
+  background-color: #5a6268;
+}
+
+.modal-footer .confirm-button {
+  background-color: #376c03;
+  color: white;
+}
+.modal-footer .confirm-button.danger {
+  background-color: #dc3545;
+}
+.modal-footer .confirm-button:hover {
+  background-color: #2a5202;
+}
+.modal-footer .confirm-button.danger:hover {
+  background-color: #c82333;
+}
+
+/* Loader styles */
+.loader-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+}
+
+.loader {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #376c03;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Loading Screen */
+.loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.3s ease;
+}
+
+.loading-spinner {
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid #376c03;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 15px;
+}
+
+.loading-screen p {
+  font-size: 16px;
+  color: #333;
+}
+
+
+/* Responsive adjustments */
+@media screen and (max-width: 768px) {
+  .main h1 {
+    font-size: 32px;
+  }
+  .utensil {
+    font-size: 28px;
+  }
+  #add-new-dish-btn {
+    font-size: 14px;
+    padding: 8px 15px;
+  }
+  .header {
+    padding: 15px 20px;
+  }
+  .profile-section img {
+    height: 40px;
+    max-width: 40px;
+  }
+  .logo {
+    height: 28px;
+    width: 28px;
+  }
+  .modal-content {
+    width: 95%;
+    margin: 15px;
+    padding: 20px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .main h1 {
+    font-size: 26px;
+  }
+  .category-header h2 {
+    font-size: 20px;
+  }
+  .menu-item-name {
+    font-size: 16px;
+  }
+  .menu-item-price {
+    font-size: 15px;
+  }
+  .menu-item-actions .btn {
+    font-size: 13px;
+  }
+   .main > div:first-child { /* Flex container for H1 and Add button */
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px; /* Spacing between H1 group and button */
+  }
+  #add-new-dish-btn {
+    align-self: flex-start; /* Align button to start if H1 is also at start */
+  }
+}
