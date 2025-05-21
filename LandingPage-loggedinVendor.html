@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peak Up - Campus Cafeteria Ordering System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="LandingPage.css">
+  <link rel="stylesheet" href="LandingPage-loggedin.css">
+  <!-- Add this script to preload user data before the page fully loads -->
+  <script>
+    // Try to get cached user data and update the UI as early as possible
+    document.addEventListener('DOMContentLoaded', function() {
+      const profileButtonText = document.querySelector(".profile-button span");
+      if (profileButtonText) {
+        // Try sessionStorage first
+        let cachedData = sessionStorage.getItem('studentData');
+        
+        // If not in sessionStorage, try localStorage
+        if (!cachedData) {
+          cachedData = localStorage.getItem('studentData');
+        }
+        
+        if (cachedData) {
+          try {
+            const studentData = JSON.parse(cachedData);
+            if (studentData.personal) {
+              const fullName = `${studentData.personal.givenName} ${studentData.personal.familyName}`;
+              profileButtonText.textContent = fullName;
+            }
+          } catch (error) {
+            console.error("Error parsing cached data:", error);
+          }
+        }
+      }
+    });
+  </script>
+</head>
+<body>
+  
+  <header class="header">
+    <div class="logo-container">
+      <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+    </div>
+
+    <div class="nav-container">
+      <nav class="main-nav">
+        <a href="#" class="nav-link">About us</a>
+        <a href="#" class="nav-link">Contact Us</a>
+      </nav>
+      <div class="auth-buttons">
+        <button class="profile-button">
+          <img src="finalassets/user-profile.png" class="profile-icon">
+          <span>Profile</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+        <button class="signout-button">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+      <div class="hero-section">
+        <!-- Left Side - Content -->
+        <div class="text-content">
+          <h1 class="main-heading">
+            <span class= "emphasize">The campus cafeteria </span-class><span class="highlight">ordering system.</span>
+          </h1>
+
+          <h2 class="sub-heading">Why Wait?</h2>
+
+          <p class="description">
+            Skip the line and order ahead! Get your food ready when you arrive.
+          </p>
+
+          <div class="button-group">
+            <button type="button" class="primary-button" id="vendor-order-now">Order Now</button>
+            <button type="button" class="secondary-button">Learn More</button>
+          </div>
+        </div>
+
+        <!-- Right Side - Food Images -->
+        <div class="food-display">
+          <div class="main-food">
+            <div class="food-circle">
+              <img src="finalassets/MainDish.png" alt="Main dish" class="main-food-img">
+            </div>
+          </div>
+          <div class="food-row">
+            <div class="food-item">
+              <img src="finalassets/LDish1.png" alt="Food 1" class="food-img">
+            </div>
+            <div class="food-item">
+              <img src="finalassets/LDish2.png" alt="Food 2" class="food-img">
+            </div>
+            <div class="food-item">
+              <img src="finalassets/LDish3.png" alt="Food 3" class="food-img">
+            </div>
+            <div class="food-item">
+              <img src="finalassets/LDish4.png" alt="Food 4" class="food-img">
+            </div>
+            <div class="food-item">
+              <img src="finalassets/LDish5.png" alt="Food 5" class="food-img">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Features Section -->
+      <div class="features-section">
+        <div class="feature-card">          
+          <div class="feature-content">            
+            <div class="feature-icon">              
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">                
+                <circle cx="12" cy="12" r="10" />                
+                <polyline points="12 6 12 12 16 14" />             
+               </svg>            
+              </div>            
+              <h3 class="feature-title">Save Time</h3>          
+            </div>          
+            <div class="feature-description">            
+              Skip the long cafeteria lines! Order ahead through our system and pick up your food when it's ready. No more waiting around - just grab and go.          
+            </div>        
+          </div>
+
+        <div class="feature-card">
+          <div class="feature-content">  
+            <div class="feature-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                <path d="M2 17l10 5 10-5" />
+                <path d="M2 12l10 5 10-5" />
+              </svg>
+            </div>
+              <h3 class="feature-title">Full Menu</h3>
+            </div>
+            <div class="feature-description">            
+              Through our system, you can browse the cafeteria's full menu and choose your favorite dishes.      
+            </div>
+          </div>
+
+        <div class="feature-card">
+          <div class="feature-content">  
+            <div class="feature-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </div>
+            <h3 class="feature-title">Easy Pickup</h3>
+          </div>
+          <div class="feature-description">     
+            School or work got you busy and don't want to miss the peak times? Choose a convenient time to pick up your order.        
+          </div>
+        </div>
+      </div>
+
+      <!-- About Peak Up Section -->
+      <section class="about-peak-up">
+        <div class="about-content">
+          <h2 class="section-title">Peak Up - Online Campus Cafeteria Ordering System</h2>
+          <p>Campus ordering is becoming more efficient with the help of technology. With Peak Up, students can easily browse the menu, and place their orders without waiting in line. This online ordering system streamlines cafeteria operations and ensures a smooth, hassle-free experience for both students and staff. By simplifying the ordering process, Peak Up enhances efficiency and keeps the cafeteria running steadily.</p>
+        </div>
+        <div class="about-image">
+          <img src="finalassets/ustptables.jpg" alt="Cafeteria Image">
+        </div>
+      </section>
+
+      <!-- Efficiency Banner -->
+      <section class="efficiency-banner">
+        <h2 class="banner-title">MAKE YOUR ORDERING PROCESS SIMPLE AND EFFICIENT!</h2>
+        <p>It's Better to Order Meals Online Than Waiting in Long Queues</p>
+        <p>Peak<span class="highlight-yellow">Up</span> is a Campus Cafeteria Ordering System that focuses on developing a web-based platform that allows students to view the menu, place orders, and schedule meal pick-ups. The system will be used exclusively within the campus cafeteria and will not include food delivery services.</p>
+      </section>
+
+      <!-- Partners Section -->
+      <section class="partners-section">
+        <div class="partners-container">
+          <div class="partner-logo">
+            <img src="finalassets/ustplogopng.png" alt="USTP Logo">
+            <span>USTP Campus</span>
+          </div>
+          <div class="partner-logo">
+            <img src="finalassets/faspec.jpg" alt="FASPeCC Logo">
+            <span>USTP-FASPeCC</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works Section -->
+      <section class="how-it-works">
+        <div class="process-header">
+          <div class="process-number">3</div>
+          <h2 class="section-title">How It Works (Simple 3-Step Process)</h2>
+        </div>
+        
+        <div class="process-diagram">
+          <div class="process-step">
+            <div class="step-icon">
+              <img src="finalassets/Browse.jpg" class="stepss" alt="Browse Menu Icon">
+            </div>
+            <h3>BROWSE THE MENU</h3>
+            <p>Check out daily specials and favorite meals</p>
+          </div>
+          
+          <div class="process-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+          </div>
+          
+          <div class="process-step">
+            <div class="step-icon">
+              <img src="finalassets/Place.png" class="steps" alt="Place Order Icon">
+            </div>
+            <h3>PLACE ORDER</h3>
+            <p>Select your meal</p>
+          </div>
+          
+          <div class="process-arrow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+          </div>
+          
+          <div class="process-step">
+            <div class="step-icon">
+              <img src="finalassets/PickIt.png" class="steps" alt="Pick Up Icon">
+            </div>
+            <h3>PICK IT UP</h3>
+            <p>Skip the wait and grab your order from the counter</p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Why Choose Peak Up Section -->
+      <section class="why-choose">
+        <h2 class="section-title">Why Choose Peak Up?</h2>
+        
+        <div class="benefits-grid">
+          <div class="benefit-card">
+            <div class="benefit-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <h3>Save Time</h3>
+            <p>No more waiting in long lines</p>
+          </div>
+          
+          <div class="benefit-card">
+            <div class="benefit-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+            <h3>Convenient</h3>
+            <p>Less hassle</p>
+          </div>
+          
+          <div class="benefit-card">
+            <div class="benefit-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#396C03" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <h3>User-Friendly Design</h3>
+            <p>The interface is simple and understandable</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Sign Out Modal -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <h2>Sign Out</h2>
+      <p>Are you sure you want to sign out?</p>
+      <div class="modal-buttons">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="container">
+    <footer class="footer">
+      <div class="footer-top">
+        <div class="footer-logo">
+          <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="footer-logo-img">
+        </div>
+        
+        <div class="footer-links">
+          <div class="footer-column">
+            <h3>Contact us</h3>
+            <ul>
+              <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                USTP CDO Campus
+              </li>
+              <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                09936200570
+              </li>
+              <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                  <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+                peak.up05@gmail.com
+              </li>
+            </ul>
+          </div>
+          
+          <div class="footer-column">
+            <h3>Links</h3>
+            <ul>
+              <li><a href="#">About us</a></li>
+              <li><a href="#">Contact Us</a></li>
+              <li><a href="#">Our Menu</a></li>
+              <li><a href="#">FAQ</a></li>
+              <li><a href="#">Team</a></li>
+            </ul>
+          </div>
+          
+          <div class="footer-column">
+            <h3>Partners</h3>
+            <div class="footer-partners">
+              <img src="finalassets/ustplogopng.png" alt="USTP Logo">
+              <img src="finalassets/faspec.jpg" alt="FASPeCC Logo">
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer-bottom">
+        <p>&copy; 2025 Peak-Up. All rights reserved.</p>
+        <div class="footer-bottom-links">
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms of Use</a>
+          <a href="#">Partner</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="LandingPage-loggedinVendor.js" type="module"></script>
+  
+  <!-- Direct fix for faculty account settings navigation -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      // Check if user is faculty (from sessionStorage)
+      const userType = sessionStorage.getItem("userType");
+      if (userType === "faculty") {
+        // Wait a bit for the dropdown to be created
+        setTimeout(function() {
+          // Find all Account Settings links
+          document.querySelectorAll('a').forEach(function(link) {
+            if (link.textContent.trim() === "Account Settings") {
+              console.log("Found Account Settings link, updating href");
+              // Update the href
+              link.href = "Faculty/FacultyProfile/AccountSettingsFaculty.html";
+              
+              // Add click event listener to ensure correct navigation
+              link.addEventListener("click", function(e) {
+                e.preventDefault();
+                console.log("Faculty account settings clicked - using direct navigation");
+                window.location.href = "Faculty/FacultyProfile/AccountSettingsFaculty.html";
+              });
+            }
+          });
+        }, 500);
+      }
+    });
+  </script>
+  
+  <!-- Ensure Order Now button redirects to vendor menu list -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Find all Order Now buttons and update their href
+      const orderButtons = document.querySelectorAll('.primary-button, .order-now-button');
+      orderButtons.forEach(button => {
+        if (button.textContent.trim() === 'Order Now') {
+          button.href = 'MenuListVendor.html';
+          // Remove any existing click event listeners
+          const newButton = button.cloneNode(true);
+          button.parentNode.replaceChild(newButton, button);
+          // Add new click handler
+          newButton.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.location.href = 'MenuListVendor.html';
+          });
+        }
+      });
+    });
+  </script>
+
+  <!-- Vendor Order Now Button Handler -->
+  <script>
+    // This script will run as soon as it's loaded, before DOMContentLoaded
+    (function() {
+      // Function to handle the click
+      function handleOrderNowClick(e) {
+        console.log('Order Now button clicked - redirecting to MenuListVendor.html');
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        window.location.href = 'MenuListVendor.html';
+        return false;
+      }
+
+      // Try to attach the handler immediately
+      const orderButton = document.getElementById('vendor-order-now');
+      if (orderButton) {
+        console.log('Found vendor order button - attaching click handler');
+        orderButton.removeEventListener('click', handleOrderNowClick); // Remove if exists
+        orderButton.addEventListener('click', handleOrderNowClick);
+      }
+
+      // Also attach on DOMContentLoaded as a fallback
+      document.addEventListener('DOMContentLoaded', function() {
+        const button = document.getElementById('vendor-order-now');
+        if (button) {
+          console.log('DOM loaded - attaching click handler to order button');
+          button.removeEventListener('click', handleOrderNowClick); // Remove if exists
+          button.addEventListener('click', handleOrderNowClick);
+        } else {
+          console.error('Vendor order button not found in DOM!');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
