@@ -348,77 +348,113 @@ function initializeOrderPage() {
 
   // Function to create an order card from Firestore data
   function createOrderCard(orderId, orderData) {
-    const template = document.getElementById("order-template")
-    const orderCard = template.content.cloneNode(true)
+    const template = document.getElementById("order-template");
+    const orderCard = template.content.cloneNode(true);
 
     // Set order ID and date
-    orderCard.querySelector(".order-title").textContent = `Order #${orderId.substring(0, 6)}`
+    orderCard.querySelector(".order-number").textContent = `Order #${orderId.substring(0, 6)}`;
 
     // Format date
-    const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()
-    const formattedDate = formatDate(orderDate)
-    orderCard.querySelector(".order-date").textContent = formattedDate
+    const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date();
+    const formattedDate = formatDate(orderDate);
+    orderCard.querySelector(".order-date").textContent = `Ordered on ${formattedDate}`;
 
     // Add items to order
-    const itemsContainer = orderCard.querySelector(".order-items")
-    const itemTemplate = document.getElementById("item-template")
+    const itemsContainer = orderCard.querySelector(".order-items");
+    const itemTemplate = document.getElementById("item-template");
 
-    let totalAmount = 0
+    let totalAmount = 0;
     if (orderData.items && Array.isArray(orderData.items)) {
       orderData.items.forEach((item) => {
-        const itemElement = itemTemplate.content.cloneNode(true)
+        const itemElement = itemTemplate.content.cloneNode(true);
         itemElement.querySelector(".item-name").textContent =
-          `${item.name} ${item.quantity > 1 ? `x${item.quantity}` : ""}`
-        itemElement.querySelector(".item-price").textContent = "₱" + item.price.toFixed(2)
-        itemsContainer.appendChild(itemElement)
+          `${item.name} x${item.quantity}`;
+        itemElement.querySelector(".item-price").textContent = `₱${(item.price * (item.quantity || 1)).toFixed(2)}`;
+        itemsContainer.appendChild(itemElement);
 
-        totalAmount += item.price * (item.quantity || 1)
-      })
+        totalAmount += item.price * (item.quantity || 1);
+      });
     }
 
-    orderCard.querySelector(".total-amount").textContent = "₱" + totalAmount.toFixed(2)
+    orderCard.querySelector(".total-amount").textContent = `₱${totalAmount.toFixed(2)}`;
 
-    // Show/hide action buttons based on status
-    const readyButton = orderCard.querySelector(".order-ready-btn")
-    const pickedButton = orderCard.querySelector(".order-picked-btn")
+    // Set up action buttons
+    const readyButton = orderCard.querySelector(".order-ready-btn");
+    const pickedButton = orderCard.querySelector(".order-picked-btn");
+    const cancelOrderBtn = orderCard.querySelector(".cancel-order-btn");
+
+    // Store the order data as a data attribute
+    const order = {
+      id: orderId,
+      ...orderData,
+      orderDate: orderDate,
+      total: totalAmount
+    };
 
     if (orderData.status === "pending") {
-      readyButton.style.display = "inline-block"
-      pickedButton.style.display = "inline-block"
+      // Show all action buttons for pending orders
+      if (readyButton) readyButton.style.display = "inline-block";
+      if (pickedButton) pickedButton.style.display = "inline-block";
+      
+      // Set up cancel order button
+      if (cancelOrderBtn) {
+        cancelOrderBtn.style.display = "inline-block";
+        // Store the order data as a JSON string in a data attribute
+        cancelOrderBtn.setAttribute('data-order', JSON.stringify(order));
+        // Add click event listener for the cancel button
+        cancelOrderBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const orderData = JSON.parse(cancelOrderBtn.getAttribute('data-order'));
+          openCancelOrderModal(orderData);
+        });
+      }
 
-      readyButton.addEventListener("click", async () => {
-        try {
-          await db.collection("orders").doc(orderId).update({
-            status: "completed",
-          })
-          alert("Order marked as ready!")
-          loadOrders("to-pick-up")
-          loadOrders("completed")
-        } catch (error) {
-          console.error("Error updating order:", error)
-          alert("Failed to update order status. Please try again.")
-        }
-      })
+      // Set up ready button
+      if (readyButton) {
+        readyButton.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          try {
+            await db.collection("orders").doc(orderId).update({
+              status: "completed",
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            showMessage('Order marked as ready!', 'success');
+            loadOrders("to-pick-up");
+            loadOrders("completed");
+          } catch (error) {
+            console.error("Error updating order:", error);
+            showMessage('Failed to update order status. Please try again.', 'error');
+          }
+        });
+      }
 
-      pickedButton.addEventListener("click", async () => {
-        try {
-          await db.collection("orders").doc(orderId).update({
-            status: "completed",
-          })
-          alert("Order marked as picked up!")
-          loadOrders("to-pick-up")
-          loadOrders("completed")
-        } catch (error) {
-          console.error("Error updating order:", error)
-          alert("Failed to update order status. Please try again.")
-        }
-      })
+      // Set up picked up button
+      if (pickedButton) {
+        pickedButton.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          try {
+            await db.collection("orders").doc(orderId).update({
+              status: "completed",
+              pickedUpAt: firebase.firestore.FieldValue.serverTimestamp(),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            showMessage('Order marked as picked up!', 'success');
+            loadOrders("to-pick-up");
+            loadOrders("completed");
+          } catch (error) {
+            console.error("Error updating order:", error);
+            showMessage('Failed to update order status. Please try again.', 'error');
+          }
+        });
+      }
     } else {
-      readyButton.style.display = "none"
-      pickedButton.style.display = "none"
+      // Hide action buttons for non-pending orders
+      if (readyButton) readyButton.style.display = "none";
+      if (pickedButton) pickedButton.style.display = "none";
+      if (cancelOrderBtn) cancelOrderBtn.style.display = "none";
     }
 
-    return orderCard.firstElementChild
+    return orderCard.firstElementChild;
   }
 
   // Helper function to format dates
@@ -429,6 +465,125 @@ function initializeOrderPage() {
       hour: "2-digit",
       minute: "2-digit",
     })
+  }
+
+  // Function to open the cancel order modal
+  function openCancelOrderModal(order) {
+    const modal = document.getElementById('cancel-order-modal');
+    const closeModal = modal.querySelector('.close-modal');
+    const cancelButton = modal.querySelector('#cancel-cancellation');
+    const confirmButton = modal.querySelector('#confirm-cancellation');
+    const otherReasonInput = document.getElementById('other-reason');
+    const reasonOptions = document.querySelectorAll('input[name="cancellationReason"]');
+    
+    // Reset form
+    reasonOptions.forEach(option => option.checked = false);
+    otherReasonInput.value = '';
+    otherReasonInput.style.display = 'none';
+    
+    // Show the modal with animation
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    
+    // Handle close events
+    const closeModalHandler = () => {
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+    };
+    
+    closeModal.onclick = closeModalHandler;
+    cancelButton.onclick = closeModalHandler;
+    
+    // Handle outside click
+    window.onclick = (event) => {
+      if (event.target === modal) {
+        closeModalHandler();
+      }
+    };
+    
+    // Toggle other reason input
+    reasonOptions.forEach(option => {
+      option.addEventListener('change', () => {
+        otherReasonInput.style.display = 
+          option.value === 'Other' ? 'block' : 'none';
+      });
+    });
+    
+    // Handle confirm cancellation
+    confirmButton.onclick = async () => {
+      const selectedReason = document.querySelector('input[name="cancellationReason"]:checked');
+      
+      if (!selectedReason) {
+        alert('Please select a reason for cancellation');
+        return;
+      }
+      
+      let reason = selectedReason.value;
+      if (reason === 'Other') {
+        reason = otherReasonInput.value.trim() || 'No reason provided';
+      }
+      
+      try {
+        // Show loading state
+        confirmButton.disabled = true;
+        confirmButton.textContent = 'Cancelling...';
+        
+        // Update order status in Firestore
+        await db.collection('orders').doc(order.id).update({
+          status: 'cancelled',
+          cancelledAt: firebase.firestore.FieldValue.serverTimestamp(),
+          cancellationReason: reason,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        
+        // Also update in user's orders subcollection if it exists
+        try {
+          const userDoc = await db.collection('students').doc(auth.currentUser.uid).get();
+          if (userDoc.exists) {
+            await db.collection('students').doc(auth.currentUser.uid)
+              .collection('orders').doc(order.id).update({
+                status: 'cancelled',
+                cancelledAt: firebase.firestore.FieldValue.serverTimestamp(),
+                cancellationReason: reason
+              });
+          }
+        } catch (userOrderError) {
+          console.error('Error updating user order:', userOrderError);
+          // Continue even if user order update fails
+        }
+        
+        // Close modal and show success message
+        closeModalHandler();
+        showMessage('Order has been cancelled successfully', 'success');
+        
+        // Reload orders
+        loadOrders('to-pick-up');
+        loadOrders('cancelled');
+        
+      } catch (error) {
+        console.error('Error cancelling order:', error);
+        alert('Failed to cancel order. Please try again.');
+      } finally {
+        confirmButton.disabled = false;
+        confirmButton.textContent = 'Confirm Cancellation';
+      }
+    };
+  }
+  
+  // Function to show a message to the user
+  function showMessage(message, type = 'info') {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${type}`;
+    messageDiv.textContent = message;
+    
+    // Add to the page
+    document.body.appendChild(messageDiv);
+    
+    // Remove after 5 seconds
+    setTimeout(() => {
+      messageDiv.classList.add('fade-out');
+      setTimeout(() => messageDiv.remove(), 300);
+    }, 5000);
   }
 }
 

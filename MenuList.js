@@ -69,16 +69,11 @@ document.addEventListener("DOMContentLoaded", () => {
         userType = "user"
       }
 
-      // Update the orders link based on user type
+      // Store user type in a data attribute for later use
       const ordersLink = document.getElementById("orders-link")
       if (ordersLink) {
-        ordersLink.addEventListener("click", () => {
-          if (userType === "faculty") {
-            window.location.href = "Faculty/FacultyOrder/FacultyOrder.html"
-          } else {
-            window.location.href = "Student/StudentOrder/StudentOrder.html"
-          }
-        })
+        ordersLink.dataset.userType = userType;
+        console.log("User type set to:", userType); // Debug log
       }
 
       if (userDoc.exists) {
@@ -239,30 +234,8 @@ document.addEventListener("DOMContentLoaded", () => {
       ],
       desserts: [
         { id: "ds1", name: "Leche Flan", price: 100, image: "FinalAssets/Leche Flan.jpg", category: "desserts" },
-        { id: "ds2", name: "Halo-Halo", price: 120, image: "FinalAssets/Halo-halo.jpg", category: "desserts" },
-        { id: "ds3", name: "Biko", price: 80, image: "FinalAssets/biko.jpg", category: "desserts" },
-        { id: "ds4", name: "Bibingka", price: 90, image: "FinalAssets/Bibingka.jpg", category: "desserts" },
-        { id: "ds5", name: "Puto", price: 60, image: "FinalAssets/puto.jpg", category: "desserts" },
-      ],
-      salads: [
-        { id: "s1", name: "Fruit Salad", price: 120, image: "FinalAssets/fruit salad.jpg", category: "salads" },
-        {
-          id: "s2",
-          name: "Ensaladang Talong",
-          price: 100,
-          image: "FinalAssets/Ensaladang talong.jpg",
-          category: "salads",
-        },
-        {
-          id: "s3",
-          name: "Green Mango Salad",
-          price: 110,
-          image: "FinalAssets/Green mango salad.jpg",
-          category: "salads",
-        },
-        { id: "s4", name: "Cucumber Salad", price: 90, image: "FinalAssets/Cucumber Salad.jpg", category: "salads" },
-        { id: "s5", name: "Macaroni Salad", price: 130, image: "FinalAssets/Macaroni Salad.jpg", category: "salads" },
-      ],
+        { id: "ds2", name: "Halo-Halo", price: 120, image: "FinalAssets/Halo-halo.jpg", category: "desserts" }
+      ]
     }
 
     updateMenuUI(fallbackItems)
@@ -736,126 +709,657 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Function to validate pickup time
+  function validatePickupTime(timeString) {
+    if (!timeString) {
+      return { isValid: false, message: 'Please select a valid pickup time.' };
+    }
+    
+    const now = new Date();
+    const [hours, minutes] = timeString.split(':').map(Number);
+    
+    // Validate hours and minutes are numbers
+    if (isNaN(hours) || isNaN(minutes)) {
+      return { isValid: false, message: 'Invalid time format.' };
+    }
+    
+    // Create a date object for the selected time today
+    const selectedTime = new Date();
+    selectedTime.setHours(hours, minutes, 0, 0);
+    
+    // Create min and max time objects
+    const minTime = new Date(now.getTime() + 3 * 60000); // 3 minutes from now
+    const maxTime = new Date(now.getTime() + 5 * 60 * 60000); // 5 hours from now
+    
+    // Business hours (8:00 AM to 7:00 PM)
+    const openHour = 8;
+    const closeHour = 19; // 7:00 PM
+    
+    // Check business hours
+    if (hours < openHour || hours >= closeHour) {
+      return { isValid: false, message: 'Pickup time must be between 8:00 AM and 7:00 PM.' };
+    }
+    
+    // Check minimum time (3 minutes from now)
+    if (selectedTime < minTime) {
+      return { isValid: false, message: 'Please select a time at least 3 minutes from now.' };
+    }
+    
+    // Check maximum time (5 hours from now)
+    if (selectedTime > maxTime) {
+      return { isValid: false, message: 'Pickup time cannot be more than 5 hours from now.' };
+    }
+    
+    return { 
+      isValid: true,
+      time: selectedTime // Return the date object for later use
+    };
+  }
+  
+  // Function to generate time options
+  function generateTimeOptions() {
+    const now = new Date();
+    const minTime = new Date(now.getTime() + 3 * 60000); // 3 minutes from now
+    const maxTime = new Date(now.getTime() + 5 * 60 * 60000); // 5 hours from now
+    const closeTime = new Date();
+    closeTime.setHours(19, 0, 0, 0); // 7:00 PM
+    
+    // Ensure we don't go past closing time
+    const endTime = maxTime < closeTime ? maxTime : closeTime;
+    
+    const hours = [];
+    const minutes = [];
+    const current = new Date(minTime);
+    
+    // Round up to nearest 15 minutes
+    const roundedMinutes = Math.ceil(current.getMinutes() / 15) * 15;
+    current.setMinutes(roundedMinutes, 0, 0);
+    
+    // Generate hours (8 AM to 7 PM)
+    for (let h = 8; h <= 19; h++) {
+      if (h === 19) break; // Don't include 7:00 PM as it's the closing time
+      const hour = h > 12 ? h - 12 : h;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      hours.push({
+        value: h,
+        display: hour + ' ' + ampm,
+        ampm: ampm
+      });
+    }
+    
+    // Generate minutes (00, 15, 30, 45)
+    [0, 15, 30, 45].forEach(m => {
+      minutes.push({
+        value: m,
+        display: m.toString().padStart(2, '0')
+      });
+    });
+    
+    return { hours, minutes };
+  }
+
+  // Function to format time for display
+  function formatTimeForDisplay(timeString) {
+    const [hours, minutes] = timeString.split(':');
+    const time = new Date();
+    time.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+    
+    return time.toLocaleTimeString('en-US', { 
+      hour: 'numeric', 
+      minute: '2-digit',
+      hour12: true 
+    });
+  }
+
   // Function to handle checkout
   function handleCheckout() {
     if (cartItems.length === 0) {
-      showMessage("Your cart is empty!", "error")
-      return
+      showMessage("Your cart is empty!", "error");
+      return;
     }
 
-    // Show loading state
-    const checkoutBtn = document.getElementById("checkout-btn")
-    checkoutBtn.classList.add("loading")
-    checkoutBtn.disabled = true
+    // Show pickup time modal
+    const pickupTimeModal = document.getElementById("pickup-time-modal");
+    const hourSelect = document.getElementById("pickup-hour");
+    const minuteSelect = document.getElementById("pickup-minute");
+    const ampmSelect = document.getElementById("pickup-ampm");
+    const pickupTimeInput = document.getElementById("pickup-time");
+    const pickupTimeError = document.getElementById("pickup-time-error");
+    const selectedTimeDisplay = document.getElementById("selected-time-display");
+    
+    // Clear previous options
+    hourSelect.innerHTML = '<option value="" disabled selected>Hour</option>';
+    minuteSelect.innerHTML = '<option value="" disabled selected>Min</option>';
+    
+    // Generate time options
+    const { hours, minutes } = generateTimeOptions();
+    
+    // Add hour options
+    hours.forEach(hour => {
+      const option = document.createElement('option');
+      option.value = hour.value;
+      option.textContent = hour.display;
+      hourSelect.appendChild(option);
+    });
+    
+    // Add minute options
+    minutes.forEach(minute => {
+      const option = document.createElement('option');
+      option.value = minute.value;
+      option.textContent = minute.display;
+      minuteSelect.appendChild(option);
+    });
+    
+    // Function to update the selected time display and hidden input
+    function updateSelectedTime() {
+      const hour = hourSelect.value;
+      const minute = minuteSelect.value;
+      const ampm = ampmSelect.value;
+      
+      if (hour && minute) {
+        // Convert to 24-hour format for the hidden input
+        let hour24 = parseInt(hour);
+        if (ampm === 'PM' && hour24 < 12) hour24 += 12;
+        if (ampm === 'AM' && hour24 === 12) hour24 = 0;
+        
+        const timeString = `${hour24.toString().padStart(2, '0')}:${minute.padStart(2, '0')}`;
+        pickupTimeInput.value = timeString;
+        
+        // Update the display
+        const displayHour = hour.length === 1 ? `0${hour}` : hour;
+        selectedTimeDisplay.textContent = `${displayHour}:${minute} ${ampm}`;
+      } else {
+        pickupTimeInput.value = '';
+        selectedTimeDisplay.textContent = '-';
+      }
+    }
+    
+    // Add event listeners for time changes
+    hourSelect.addEventListener('change', updateSelectedTime);
+    minuteSelect.addEventListener('change', updateSelectedTime);
+    ampmSelect.addEventListener('change', updateSelectedTime);
+    
+    // Reset error message and hide it
+    pickupTimeError.textContent = '';
+    pickupTimeError.style.display = 'none';
+    
+    // Show the pickup time modal
+    pickupTimeModal.classList.add("active");
+    
+    // Set focus to the hour select
+    hourSelect.focus();
+    
+    // Handle confirm pickup time
+    document.getElementById("confirm-pickup-time").onclick = async function() {
+      const hour = hourSelect.value;
+      const minute = minuteSelect.value;
+      const ampm = ampmSelect.value;
+      
+      if (!hour || !minute) {
+        pickupTimeError.textContent = 'Please select both hour and minute';
+        pickupTimeError.style.display = 'block';
+        return;
+      }
+      
+      // Convert to 24-hour format for validation
+      let hour24 = parseInt(hour);
+      if (ampm === 'PM' && hour24 < 12) hour24 += 12;
+      if (ampm === 'AM' && hour24 === 12) hour24 = 0;
+      
+      const timeString = `${hour24.toString().padStart(2, '0')}:${minute.padStart(2, '0')}`;
+      const validation = validatePickupTime(timeString);
+      
+      if (!validation.isValid) {
+        pickupTimeError.textContent = validation.message;
+        pickupTimeError.style.display = 'block';
+        return;
+      }
+      
+      // Update the hidden input with the validated time
+      pickupTimeInput.value = timeString;
+      
+      // Close pickup time modal
+      pickupTimeModal.classList.remove("active");
+      
+      // Get the validated time from the hidden input
+      const selectedTime = pickupTimeInput.value;
+      if (!selectedTime) {
+        console.error('No selected time found');
+        showMessage('Error: No pickup time selected', 'error');
+        return;
+      }
+      
+      // Show loading state
+      const checkoutBtn = document.getElementById("checkout-btn");
+      checkoutBtn.classList.add("loading");
+      checkoutBtn.disabled = true;
+      
+      // Define modal elements at the outer scope
+      const orderSuccessModal = document.getElementById("order-success-modal");
+      const confirmOrderBtn = document.getElementById("confirm-order");
+      
+      // Set up confirm button handler first
+      if (confirmOrderBtn) {
+        confirmOrderBtn.onclick = function() {
+          if (orderSuccessModal) {
+            orderSuccessModal.classList.remove("active");
+          }
+        };
+      }
+      
+      // Convert the callback-based code to use Promises
+      const processOrder = async () => {
+        try {
+          const orderNumberSpan = document.getElementById("order-number");
+          const pickupTimeDisplay = document.getElementById("pickup-time-display");
+          
+          const randomOrderNumber = "PUP-CDO-" +
+            new Date().toISOString().slice(0, 10).replace(/-/g, "") +
+            "-" +
+            Math.floor(1000 + Math.random() * 9000);
+            
+          if (orderNumberSpan) orderNumberSpan.textContent = randomOrderNumber;
+          
+          // Format the time for display
+          const [hours, minutes] = selectedTime.split(':');
+          const displayTime = new Date();
+          displayTime.setHours(parseInt(hours, 10), parseInt(minutes, 10));
+          if (pickupTimeDisplay) {
+            pickupTimeDisplay.textContent = displayTime.toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            });
+          }
+          
+          // Save order to Firestore
+          await saveOrderToFirestore(randomOrderNumber, selectedTime);
+          
+          // Clear cart
+          cartItems = [];
+          localStorage.removeItem("cartItems");
+          updateCartCount();
+          
+          // Hide loading state
+          checkoutBtn.classList.remove("loading");
+          checkoutBtn.disabled = false;
+          
+          // Show success modal and redirect after delay
+          if (orderSuccessModal) {
+            orderSuccessModal.classList.add("active");
+            
+            // Redirect after 3 seconds
+            setTimeout(() => {
+              // Get user type from the orders link data attribute
+              const ordersLink = document.getElementById("orders-link");
+              const userType = ordersLink ? (ordersLink.dataset.userType || 'student') : 'student';
+              
+              if (userType === "faculty") {
+                window.location.href = "Faculty/FacultyOrder/FacultyOrder.html";
+              } else {
+                window.location.href = "Student/StudentOrder/StudentOrder.html";
+              }
+            }, 3000);
+          }
+        } catch (error) {
+          console.error("Error processing order:", error);
+          showMessage("Error processing order. Please try again.", "error");
+          const checkoutBtn = document.getElementById("checkout-btn");
+          if (checkoutBtn) {
+            checkoutBtn.classList.remove("loading");
+            checkoutBtn.disabled = false;
+          }
+        }
+      };
+      
+      // Start the async operation
+      processOrder().catch(error => {
+        console.error("Error in processOrder:", error);
+        showMessage("An unexpected error occurred. Please try again.", "error");
+        const checkoutBtn = document.getElementById("checkout-btn");
+        if (checkoutBtn) {
+          checkoutBtn.classList.remove("loading");
+          checkoutBtn.disabled = false;
+        }
+      });
+    };
+    
+    // Handle cancel pickup time
+    document.getElementById("cancel-pickup-time").onclick = function() {
+      pickupTimeModal.classList.remove("active");
+      
+      // Re-enable checkout button
+      const checkoutBtn = document.getElementById("checkout-btn");
+      checkoutBtn.disabled = false;
+    };
+    
+    // Close modal when clicking the X button
+    document.getElementById("close-pickup-time").onclick = function() {
+      pickupTimeModal.classList.remove("active");
+      
+      // Re-enable checkout button
+      const checkoutBtn = document.getElementById("checkout-btn");
+      checkoutBtn.disabled = false;
+    };
+  }
+  
+  // Function to save order to Firestore
+  async function saveOrderToFirestore(orderNumber, pickupTime) {
+    const user = auth.currentUser;
+    if (!user) {
+      console.error('No user is signed in');
+      showMessage('You must be logged in to place an order.', 'error');
+      throw new Error('User not authenticated');
+    }
 
-    // Simulate processing (would be replaced with actual API call)
-    setTimeout(() => {
-      // Show success modal with order number
-      const orderSuccessModal = document.getElementById("order-success-modal")
-      const orderNumberSpan = document.getElementById("order-number")
-      const randomOrderNumber =
-        "PUP-CDO-" +
-        new Date().toISOString().slice(0, 10).replace(/-/g, "") +
-        "-" +
-        Math.floor(1000 + Math.random() * 9000)
-      orderNumberSpan.textContent = randomOrderNumber
+    // Validate pickup time
+    if (!pickupTime) {
+      const error = new Error('No pickup time provided');
+      console.error(error);
+      showMessage('Please select a valid pickup time.', 'error');
+      throw error;
+    }
 
-      // Clear cart
-      cartItems = []
-      localStorage.setItem("cartItems", JSON.stringify(cartItems))
-      updateCartCount()
+    // Create a proper date object from the time string
+    const [hours, minutes] = pickupTime.split(':').map(Number);
+    const pickupDate = new Date();
+    pickupDate.setHours(hours, minutes, 0, 0);
 
-      // Reset checkout button
-      checkoutBtn.classList.remove("loading")
-      checkoutBtn.disabled = false
-
-      // Close cart modal
-      toggleCart()
-
-      // Show success modal
-      orderSuccessModal.classList.add("active")
-
-      // Set up confirm button handler
-      const confirmOrderBtn = document.getElementById("confirm-order")
-      confirmOrderBtn.addEventListener(
-        "click",
-        () => {
-          orderSuccessModal.classList.remove("active")
-        },
-        { once: true },
-      )
-    }, 1500)
+    // Validate the date
+    if (isNaN(pickupDate.getTime())) {
+      const error = new Error('Invalid pickup time');
+      console.error(error);
+      showMessage('Invalid pickup time selected.', 'error');
+      throw error;
+    }
+    
+    // Start a batch write to ensure both operations succeed or fail together
+    const batch = db.batch();
+    const orderRef = db.collection('orders').doc();
+    const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+    
+    try {
+      // Get user data
+      let userData = null;
+      let userType = 'student';
+      let userRef = null;
+      let userCollection = 'students';
+      
+      // Try to get user data from students collection
+      let studentRef = db.collection('students').doc(user.uid);
+      let studentDoc = await studentRef.get();
+      
+      if (studentDoc.exists) {
+        userData = studentDoc.data();
+        userType = 'student';
+        userRef = studentRef;
+        userCollection = 'students';
+      } else {
+        // If not a student, try faculty
+        studentRef = db.collection('faculty').doc(user.uid);
+        studentDoc = await studentRef.get();
+        
+        if (studentDoc.exists) {
+          userData = studentDoc.data();
+          userType = 'faculty';
+          userRef = studentRef;
+          userCollection = 'faculty';
+        } else {
+          // If not in either, try users collection as fallback
+          studentRef = db.collection('users').doc(user.uid);
+          studentDoc = await studentRef.get();
+          
+          if (studentDoc.exists) {
+            userData = studentDoc.data();
+            userType = 'user';
+            userRef = studentRef;
+            userCollection = 'users';
+          }
+        }
+      }
+      
+      if (!userData || !userRef) {
+        throw new Error('User data not found');
+      }
+      
+      // Validate cart items
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        throw new Error('No items in cart');
+      }
+      
+      // Calculate total
+      const orderTotal = cartItems.reduce((total, item) => {
+        if (!item || !item.id || !item.name) {
+          console.error('Invalid cart item:', item);
+          throw new Error('Invalid item in cart');
+        }
+        return total + ((Number(item.price) || 0) * (Number(item.quantity) || 1));
+      }, 0);
+      
+      // Format user's full name
+      const userName = [
+        userData.personal?.givenName || userData.name?.split(' ')[0] || '',
+        userData.personal?.middleInitial ? userData.personal.middleInitial + '.' : null,
+        userData.personal?.familyName || userData.name?.split(' ').slice(1).join(' ') || ''
+      ].filter(Boolean).join(' ').trim() || 'Customer';
+      
+      // Prepare order data with required fields
+      const orderData = {
+        orderId: orderRef.id,
+        orderNumber: orderNumber,
+        userId: user.uid,
+        userName: userName,
+        userEmail: user.email || userData.email || '',
+        userType: userType,
+        items: cartItems.map(item => ({
+          id: item.id,
+          name: item.name,
+          price: Number(item.price) || 0,
+          quantity: Number(item.quantity) || 1,
+          image: item.image || '',
+          total: (Number(item.price) || 0) * (Number(item.quantity) || 1)
+        })),
+        subtotal: orderTotal,
+        tax: orderTotal * 0.12, // 12% tax rate
+        total: orderTotal * 1.12, // Total including tax
+        status: 'pending',
+        pickupTime: firebase.firestore.Timestamp.fromDate(pickupDate),
+        orderTime: timestamp,
+        vendorId: 'default_vendor_id',
+        paymentStatus: 'unpaid',
+        notes: '',
+        createdAt: timestamp,
+        updatedAt: timestamp
+      };
+      
+      // Add order to orders collection
+      batch.set(orderRef, orderData);
+      
+      // Prepare order history item for user document
+      const orderHistoryItem = {
+        orderId: orderNumber,
+        orderDate: new Date().toISOString(),
+        paymentStatus: 'unpaid',
+        totalAmount: orderData.total,
+        status: 'pending'
+      };
+      
+      // Ensure we have the correct user document reference
+      const userDocRef = db.collection('users').doc(user.uid);
+      
+      // First, get the current user document to check if it exists
+      const userDoc = await userDocRef.get();
+      
+      // Prepare the update data
+      const userUpdateData = {
+        lastUpdated: timestamp,
+        email: user.email || userData.email || '',
+        name: userData.personal?.givenName ? 
+             `${userData.personal.givenName} ${userData.personal.familyName || ''}`.trim() :
+             userData.name || 'Customer',
+        orderHistory: firebase.firestore.FieldValue.arrayUnion(orderHistoryItem),
+        'stats.orderCount': firebase.firestore.FieldValue.increment(1),
+        'stats.totalSpent': firebase.firestore.FieldValue.increment(orderData.total),
+        userType: userType,
+        updatedAt: timestamp
+      };
+      
+      console.log('Updating users collection with:', userUpdateData);
+      
+      // Use set with merge: true to create or update the document
+      if (userDoc.exists) {
+        // Document exists, update it
+        batch.update(userDocRef, userUpdateData);
+      } else {
+        // Document doesn't exist, create it with additional fields
+        batch.set(userDocRef, {
+          ...userUpdateData,
+          createdAt: timestamp,
+          email: user.email || userData.email || '',
+          name: userData.personal?.givenName ? 
+               `${userData.personal.givenName} ${userData.personal.familyName || ''}`.trim() :
+               userData.name || 'Customer',
+          userType: userType
+        });
+      }
+      
+      // Create or update user's orders subcollection
+      const userOrderRef = userDocRef.collection('orders').doc(orderRef.id);
+      batch.set(userOrderRef, {
+        orderId: orderRef.id,
+        orderNumber: orderNumber,
+        status: 'pending',
+        total: orderData.total,
+        itemCount: cartItems.reduce((count, item) => count + (Number(item.quantity) || 0), 0),
+        pickupTime: orderData.pickupTime,
+        orderTime: timestamp,
+        paymentStatus: 'unpaid',
+        createdAt: timestamp,
+        items: orderData.items
+      });
+      
+      // Commit the batch
+      console.log('Committing batch operation...');
+      try {
+        await batch.commit();
+        console.log('Batch commit successful');
+        
+        // Verify user document was updated
+        const updatedUserDoc = await userDocRef.get();
+        console.log('Updated user document data:', updatedUserDoc.data());
+        
+        // Verify order was added to user's orders subcollection
+        const userOrderDoc = await userOrderRef.get();
+        console.log('User order document exists:', userOrderDoc.exists);
+        
+        console.log('Order saved successfully:', orderNumber);
+        
+        // Clear the cart after successful order
+        cartItems = [];
+        localStorage.setItem('cartItems', JSON.stringify(cartItems));
+        updateCartCount();
+        updateCartDisplay();
+      } catch (batchError) {
+        console.error('Batch commit failed:', batchError);
+        if (batchError.details) {
+          console.error('Batch error details:', batchError.details);
+        }
+        throw batchError;
+      }
+      
+      // Return order data for any additional processing
+      return {
+        orderId: orderRef.id,
+        orderNumber: orderNumber,
+        userId: user.uid,
+        total: orderData.total,
+        status: 'pending',
+        paymentStatus: 'unpaid'
+      };
+      
+    } catch (error) {
+      console.error('Error saving order:', error);
+      showMessage('Error saving order: ' + (error.message || 'Please try again.'), 'error');
+      throw error; // Re-throw to allow caller to handle if needed
+    }
   }
 
   // Function to initialize modals
   function initializeModals() {
     // Item details modal
-    const itemDetailsModal = document.getElementById("item-details-modal")
-    const closeItemDetails = document.getElementById("close-item-details")
-    const decreaseQuantity = document.getElementById("decrease-quantity")
-    const increaseQuantity = document.getElementById("increase-quantity")
-    const itemQuantityInput = document.getElementById("item-quantity")
-    const cancelAddToCart = document.getElementById("cancel-add-to-cart")
-    const confirmAddToCart = document.getElementById("confirm-add-to-cart")
+    const itemDetailsModal = document.getElementById("item-details-modal");
+    const closeItemDetails = document.getElementById("close-item-details");
+    const decreaseQuantity = document.getElementById("decrease-quantity");
+    const increaseQuantity = document.getElementById("increase-quantity");
+    const itemQuantityInput = document.getElementById("item-quantity");
+    const cancelAddToCart = document.getElementById("cancel-add-to-cart");
+    const confirmAddToCart = document.getElementById("confirm-add-to-cart");
 
     // Close item details modal
     if (closeItemDetails) {
-      closeItemDetails.addEventListener("click", hideItemDetailsModal)
+      closeItemDetails.addEventListener("click", hideItemDetailsModal);
     }
 
     // Quantity controls
-    if (decreaseQuantity) {
+    if (decreaseQuantity && itemQuantityInput) {
       decreaseQuantity.addEventListener("click", () => {
-        const currentValue = Number.parseInt(itemQuantityInput.value)
+        const currentValue = Number.parseInt(itemQuantityInput.value) || 1;
         if (currentValue > 1) {
-          itemQuantityInput.value = currentValue - 1
+          itemQuantityInput.value = currentValue - 1;
         }
-      })
+      });
     }
 
-    if (increaseQuantity) {
+    if (increaseQuantity && itemQuantityInput) {
       increaseQuantity.addEventListener("click", () => {
-        const currentValue = Number.parseInt(itemQuantityInput.value)
+        const currentValue = Number.parseInt(itemQuantityInput.value) || 1;
         if (currentValue < 99) {
-          itemQuantityInput.value = currentValue + 1
+          itemQuantityInput.value = currentValue + 1;
         }
-      })
+      });
     }
 
     // Cancel add to cart
     if (cancelAddToCart) {
-      cancelAddToCart.addEventListener("click", hideItemDetailsModal)
+      cancelAddToCart.addEventListener("click", hideItemDetailsModal);
     }
 
     // Confirm add to cart
     if (confirmAddToCart) {
       confirmAddToCart.addEventListener("click", () => {
-        if (currentItem) {
-          const quantity = Number.parseInt(itemQuantityInput.value)
-          const existingItemIndex = cartItems.findIndex((item) => item.id === currentItem.id)
-
-          if (existingItemIndex !== -1) {
-            // If item already exists, increase quantity
-            cartItems[existingItemIndex].quantity += quantity
-          } else {
-            // Otherwise add new item with specified quantity
-            cartItems.push({
-              ...currentItem,
-              quantity: quantity,
-            })
-          }
-
-          // Save cart to localStorage
-          localStorage.setItem("cartItems", JSON.stringify(cartItems))
-          updateCartCount()
-
-          // Hide modal
-          hideItemDetailsModal()
-
-          // Show success message
-          showMessage(`Added ${currentItem.name} to cart!`)
+        if (!currentItem || !currentItem.id || !currentItem.name) {
+          console.error('Invalid current item:', currentItem);
+          showMessage('Error: Invalid menu item', 'error');
+          return;
         }
-      })
+        
+        const quantity = Number.parseInt(itemQuantityInput?.value) || 1;
+        const existingItemIndex = cartItems.findIndex((item) => item && item.id === currentItem.id);
+
+        if (existingItemIndex !== -1) {
+          // If item already exists, increase quantity
+          cartItems[existingItemIndex].quantity += quantity;
+        } else {
+          // Otherwise add new item with specified quantity
+          cartItems.push({
+            id: currentItem.id,
+            name: currentItem.name || 'Unknown Item',
+            price: Number(currentItem.price) || 0,
+            image: currentItem.image || 'FinalAssets/MainDish.png',
+            quantity: quantity,
+          });
+        }
+
+        // Save cart to localStorage
+        localStorage.setItem("cartItems", JSON.stringify(cartItems));
+        updateCartCount();
+
+        // Hide modal
+        hideItemDetailsModal();
+
+        // Show success message
+        showMessage(`Added ${currentItem.name} to cart!`);
+      });
     }
 
     // Sign out modal
@@ -1020,25 +1524,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 3000)
   }
 
-  // Function to initialize orders link based on user type
+  // Function to initialize orders link based on user type (NEUTRALIZED)
   function initializeOrdersLink() {
-    const ordersLink = document.getElementById("orders-link")
-    if (ordersLink) {
-      ordersLink.addEventListener("click", () => {
-        // Get the current user
-        const user = auth.currentUser
-        if (!user) return
-
-        // Check user type
-        checkUserType(user.uid).then((userType) => {
-          if (userType === "faculty") {
-            window.location.href = "Faculty/FacultyOrder/FacultyOrder.html"
-          } else {
-            window.location.href = "Student/StudentOrder/StudentOrder.html"
-          }
-        })
-      })
-    }
+    console.log("initializeOrdersLink in MenuList.js is NEUTRALIZED. Handler in MenuList.html should take over.");
+    // This function is intentionally left empty to prevent conflicts.
+    // The actual event handling for the orders link is now expected to be in an inline script in MenuList.html.
   }
 
   // Function to check user type

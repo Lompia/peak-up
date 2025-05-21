@@ -160,12 +160,56 @@
       <div class="order-card-footer">
         <div class="order-total">Total: <span class="total-amount"></span></div>
         <div class="order-actions">
-          <button class="order-ready-btn">Order is Ready Pick Up</button>
-          <button class="order-picked-btn">Order Picked Up</button>
+          <button class="cancel-order-btn" onclick="openCancelOrderModal(${JSON.stringify(order).replace(/[\"']/g, '&quot;')})">
+            <i class="fas fa-times"></i> Cancel Order
+          </button>
+          <button class="order-picked-btn">
+            <i class="fas fa-check"></i> Order Picked Up
+          </button>
         </div>
       </div>
     </div>
   </template>
+
+  <!-- Cancel Order Modal -->
+  <div id="cancel-order-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Cancel Order</h3>
+        <span class="close-modal">&times;</span>
+      </div>
+      <div class="modal-body">
+        <p>Please select a reason for cancellation:</p>
+        <div class="cancellation-reasons">
+          <label class="reason-option">
+            <input type="radio" name="cancellationReason" value="Wrong items selected">
+            <span>Wrong items selected</span>
+          </label>
+          <label class="reason-option">
+            <input type="radio" name="cancellationReason" value="Changed your mind">
+            <span>Changed your mind</span>
+          </label>
+          <label class="reason-option">
+            <input type="radio" name="cancellationReason" value="Lost appetite">
+            <span>Lost appetite</span>
+          </label>
+          <label class="reason-option">
+            <input type="radio" name="cancellationReason" value="Technical issue">
+            <span>Technical issue</span>
+          </label>
+          <label class="reason-option other-option">
+            <input type="radio" name="cancellationReason" value="Other">
+            <span>Other (please specify)</span>
+            <input type="text" id="other-reason" class="other-reason-input" placeholder="Please specify...">
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-cancellation" class="cancel-button">Back</button>
+        <button id="confirm-cancellation" class="confirm-button">Confirm Cancellation</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Item Template for order items -->
   <template id="item-template">
