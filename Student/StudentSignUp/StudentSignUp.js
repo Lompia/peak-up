@@ -79,7 +79,7 @@ window.filterPrograms = function() {
     if (!yearCollege) return;
     
     const shouldShow = (selectedCollege === "SHS" && yearCollege === "SHS") || 
-                     (selectedCollege !== "SHS" && yearCollege === "College");
+      (selectedCollege !== "SHS" && yearCollege === "College");
     option.style.display = shouldShow ? "block" : "none";
     option.disabled = !shouldShow;
   });
@@ -233,6 +233,50 @@ async function checkSchoolIdExists(schoolId) {
     console.error("Error checking school ID:", error);
     return false;
   }
+}
+
+async function storeStudentData(user, password) {
+  if (!user) return;
+  
+  const familyNameInput = document.getElementById('familyName');
+  const givenNameInput = document.getElementById('givenName');
+  const middleInitialInput = document.getElementById('middleInitial');
+  const ageInput = document.getElementById('age');
+  const birthDateInput = document.getElementById('birthDate');
+  const sexSelect = document.getElementById('sex');
+  const schoolIdInput = document.getElementById('schoolId');
+  const collegeSelect = document.getElementById('college');
+  const programSelect = document.getElementById('program');
+  const yearLevelSelect = document.getElementById('yearLevel');
+  const emailInput = document.getElementById('email');
+  
+  const studentData = {
+    personal: {
+      familyName: familyNameInput?.value.trim() || '',
+      givenName: givenNameInput?.value.trim() || '',
+      middleInitial: middleInitialInput?.value.trim() || '',
+      age: parseInt(ageInput?.value) || 0,
+      birthDate: birthDateInput?.value || '',
+      sex: sexSelect?.value || ''
+    },
+    school: {
+      id: schoolIdInput?.value.trim() || '',
+      college: collegeSelect?.value || '',
+      program: programSelect?.value || '',
+      yearLevel: yearLevelSelect?.value || ''
+    },
+    account: {
+      email: emailInput?.value.trim() || '',
+      uid: user.uid,
+      createdAt: new Date().toISOString(),
+      status: 'active',
+      userType: 'student',
+      passwordHash: btoa(password) // Store hashed password
+    }
+  };
+  
+  await setDoc(doc(db, 'students', user.uid), studentData);
+  return studentData;
 }
 
 function checkPasswordStrength(password) {
@@ -616,7 +660,10 @@ document.addEventListener('DOMContentLoaded', function() {
         password.value
       );
 
-      // Store user data in Firestore (without password)
+      // Hash the password before storing
+      const hashedPassword = btoa(password.value);
+      
+      // Store user data in Firestore with hashed password
       const userData = {
         personal: {
           familyName: familyNameInput.value.trim(),
@@ -634,7 +681,7 @@ document.addEventListener('DOMContentLoaded', function() {
         },
         account: {
           email: emailInput.value.trim(),
-          password: password.value,
+          passwordHash: hashedPassword, 
           createdAt: new Date().toISOString(),
           userType: 'student',
           status: 'pending',

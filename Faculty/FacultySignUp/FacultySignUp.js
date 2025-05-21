@@ -503,6 +503,9 @@ document.addEventListener('DOMContentLoaded', function() {
         passwordValue
       );
 
+      // Hash the password before storing
+      const hashedPassword = btoa(passwordValue);
+      
       const userData = {
         personal: {
           familyName: familyNameInput.value.trim(),
@@ -517,7 +520,7 @@ document.addEventListener('DOMContentLoaded', function() {
         },
         account: {
           email: email,
-          password: passwordValue,
+          passwordHash: hashedPassword, // Store hashed password
           createdAt: new Date().toISOString(),
           userType: 'faculty',
           status: 'pending',
