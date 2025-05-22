@@ -180,16 +180,17 @@ function showErrorMessage(message) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    // Load user profile
-    await loadUserData(auth.currentUser)
-    // Load current orders
-    await loadCurrentOrders()
-    // Load recent orders
-    await loadRecentOrders()
-    // Load favorites
-    await loadFavorites()
-    // Initialize UI interactions
-    initializeUIInteractions()
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        await loadUserData(user)
+        // await loadCurrentOrders()
+        // await loadRecentOrders()
+        // await loadFavorites()
+        // initializeUIInteractions()
+      } else {
+        showErrorMessage("You are not signed in. Please log in.")
+      }
+    })
   } catch (error) {
     console.error("Error initializing profile page:", error)
   }

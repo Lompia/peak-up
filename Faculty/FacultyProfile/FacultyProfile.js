@@ -111,26 +111,27 @@ function setLoading(isLoading, caller) {
 // Initialize profile data
 document.addEventListener("DOMContentLoaded", async () => {
   try {
-    // Load user profile
-    await loadUserProfile()
-    // Load current orders
-    await loadCurrentOrders()
-    // Load recent orders
-    await loadRecentOrders()
-    // Load favorites
-    await loadFavorites()
-    // Initialize UI interactions
-    initializeUIInteractions()
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        await loadUserProfile(user)
+        // await loadCurrentOrders(user)
+        // await loadRecentOrders(user)
+        // await loadFavorites(user)
+        // initializeUIInteractions()
+      } else {
+        showMessage("You are not signed in. Please log in.", "error")
+      }
+    })
   } catch (error) {
     console.error("Error initializing profile page:", error)
   }
 })
 
 // Load user profile
-async function loadUserProfile() {
+async function loadUserProfile(user) {
   try {
-    debugLog("Loading faculty profile for:", currentUser.uid)
-    const docRef = doc(db, "faculty", currentUser.uid)
+    debugLog("Loading faculty profile for:", user.uid)
+    const docRef = doc(db, "faculty", user.uid)
     const docSnap = await getDoc(docRef)
 
     debugLog("Faculty document exists:", docSnap.exists())
@@ -173,7 +174,7 @@ async function loadUserProfile() {
       }
 
       if (email) {
-        email.textContent = `Email: ${account.email || currentUser.email || "-"}`
+        email.textContent = `Email: ${account.email || user.email || "-"}`
         debugLog("Updated email")
       }
 
@@ -243,15 +244,18 @@ async function loadUserProfile() {
       })
 
       showMessage("Faculty profile loaded successfully", "success")
+      setLoading(false, 'profile loaded')
       return userData
     } else {
-      console.warn("Faculty profile not found for:", currentUser.uid)
+      console.warn("Faculty profile not found for:", user.uid)
       showMessage("Faculty profile not found. Please contact support.", "error")
+      setLoading(false, 'profile not found')
       return null
     }
   } catch (error) {
     console.error("Error loading faculty profile:", error)
     showMessage("Error loading faculty profile", "error")
+    setLoading(false, 'profile error')
     throw error
   }
 }
