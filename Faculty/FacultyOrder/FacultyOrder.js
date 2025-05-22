@@ -1,4 +1,27 @@
+// Function to show loading screen
+function showLoadingScreen() {
+  const loadingScreen = document.querySelector('.loading-screen');
+  if (loadingScreen) {
+    loadingScreen.style.display = 'flex';
+    loadingScreen.style.opacity = '1';
+  }
+}
+
+// Function to hide loading screen
+function hideLoadingScreen() {
+  const loadingScreen = document.querySelector('.loading-screen');
+  if (loadingScreen) {
+    loadingScreen.style.opacity = '0';
+    setTimeout(() => {
+      loadingScreen.style.display = 'none';
+    }, 300);
+  }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
+  // Show loading screen when starting to load
+  showLoadingScreen();
+  
   // Firebase configuration
   const firebaseConfig = {
     apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
@@ -12,119 +35,142 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Initialize Firebase
   try {
     // Import Firebase modules
-    const firebase = window.firebase
+    const firebase = window.firebase;
 
     // Check if Firebase is already initialized
     if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig)
+      firebase.initializeApp(firebaseConfig);
     }
 
-    const auth = firebase.auth()
-    const db = firebase.firestore()
-    console.log("Firebase initialized successfully in FacultyOrder.js")
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    console.log("Firebase initialized successfully in FacultyOrder.js");
 
     // Initialize the order page functionality
-    initializeOrderPage()
+    await initializeOrderPage();
   } catch (error) {
-    console.error("Error initializing Firebase:", error)
+    console.error("Error initializing Firebase:", error);
+  } finally {
+    // Hide loading screen when done initializing
+    setTimeout(hideLoadingScreen, 500);
   }
-})
+});
 
 // Function to initialize order page functionality
-function initializeOrderPage() {
-  console.log("Initializing order page functionality")
+async function initializeOrderPage() {
+  console.log("Initializing order page functionality");
 
   if (!window.firebase || !window.firebase.auth) {
-    console.error("Firebase not available")
-    return
+    console.error("Firebase not available");
+    return;
   }
 
   // Initialize hamburger menu functionality
-  const hamburger = document.getElementById("hamburger")
-  const body = document.body
-  const container = document.querySelector(".container")
-  const sideMenu = document.querySelector(".side-menu")
+  const hamburger = document.getElementById("hamburger");
+  const body = document.body;
+  const container = document.querySelector(".container");
+  const sideMenu = document.querySelector(".side-menu");
 
-  hamburger.addEventListener("click", () => {
-    body.classList.toggle("drawer-open")
-    // Store the menu state in localStorage
-    localStorage.setItem("menuOpen", body.classList.contains("drawer-open"))
-  })
+  if (hamburger) {
+    hamburger.addEventListener("click", () => {
+      body.classList.toggle("drawer-open");
+      // Store the menu state in localStorage
+      localStorage.setItem("menuOpen", body.classList.contains("drawer-open"));
+    });
+  }
 
   // Restore menu state from localStorage on page load
-  const menuOpen = localStorage.getItem("menuOpen") === "true"
+  const menuOpen = localStorage.getItem("menuOpen") === "true";
   if (menuOpen) {
-    body.classList.add("drawer-open")
+    body.classList.add("drawer-open");
   }
 
   // Close menu when clicking outside
-  container.addEventListener("click", (e) => {
-    if (body.classList.contains("drawer-open") && !sideMenu.contains(e.target) && !hamburger.contains(e.target)) {
-      body.classList.remove("drawer-open")
-      localStorage.setItem("menuOpen", "false")
-    }
-  })
-
-  const auth = window.firebase.auth()
-  const db = window.firebase.firestore()
-
-  // Fix for orders link - prevent navigation to StudentOrder.html
-  const ordersLink = document.querySelector(".dashboard-item[data-page='orders']")
-  if (ordersLink) {
-    // Remove any existing click handlers by cloning and replacing the element
-    const newOrdersLink = ordersLink.cloneNode(true)
-    ordersLink.parentNode.replaceChild(newOrdersLink, ordersLink)
-
-    // Add our new click handler that prevents navigation
-    newOrdersLink.addEventListener("click", (e) => {
-      e.preventDefault()
-      e.stopPropagation()
-      console.log("Already on Orders page - preventing navigation")
-    })
+  if (container && sideMenu && hamburger) {
+    container.addEventListener("click", (e) => {
+      if (body.classList.contains("drawer-open") && 
+          !sideMenu.contains(e.target) && 
+          !hamburger.contains(e.target)) {
+        body.classList.remove("drawer-open");
+        localStorage.setItem("menuOpen", "false");
+      }
+    });
   }
 
-  // Tab and content elements
-  const tabButtons = document.querySelectorAll(".sidebar-button")
-  const tabContents = document.querySelectorAll(".tab-content")
-  const tabHeader = document.querySelector(".tab-header h2")
+  const auth = window.firebase.auth();
+  const db = window.firebase.firestore();
+
+  // Check if user is signed in
+  const user = auth.currentUser;
+  if (!user) {
+    console.error("No user signed in");
+    window.location.href = "/LandingPage.html";
+    return;
+  }
+
+  // Initialize tab functionality
+  const tabButtons = document.querySelectorAll(".sidebar-button");
+  const tabContents = document.querySelectorAll(".tab-content");
+  const tabHeader = document.querySelector(".tab-header h2");
 
   // Handle tab switching
   tabButtons.forEach((button) => {
     button.addEventListener("click", () => {
       // Update active tab button
-      tabButtons.forEach((btn) => btn.classList.remove("active"))
-      button.classList.add("active")
+      tabButtons.forEach((btn) => btn.classList.remove("active"));
+      button.classList.add("active");
 
-      // Update active tab content
-      const tabId = button.getAttribute("data-tab")
-      tabContents.forEach((content) => content.classList.remove("active"))
-      document.getElementById(`${tabId}-content`).classList.add("active")
-
-      // Update the tab header text
-      tabHeader.textContent = tabId
-        .split("-")
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ")
-
+      const tabId = button.getAttribute("data-tab");
+      tabContents.forEach((content) => content.classList.remove("active"));
+      document.getElementById(`${tabId}-content`).classList.add("active");
+      
+      // Update tab header text
+      if (tabHeader) {
+        tabHeader.textContent = tabId
+          .split("-")
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" ");
+      }
+      
       // Load orders for the selected tab
-      loadOrders(tabId)
-    })
-  })
+      loadOrders(tabId);
+    });
+  });
+  
+  // Load initial tab (To Pick Up by default)
+  const initialTabButton = document.querySelector('.sidebar-button[data-tab="to-pick-up"]');
+  if (initialTabButton) {
+    initialTabButton.click();
+  }
+
+  // Initialize sign out functionality
+  const signOutBtn = document.getElementById("side-menu-signout");
+  if (signOutBtn) {
+    signOutBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        await auth.signOut();
+        window.location.href = "/LandingPage.html";
+      } catch (error) {
+        console.error("Error signing out:", error);
+      }
+    });
+  }
 
   // Check authentication status and load user orders
   auth.onAuthStateChanged(async (user) => {
     if (user) {
-      console.log("User is authenticated:", user.uid)
+      console.log("User is authenticated:", user.uid);
       // Update user profile in side menu
-      updateUserProfile(user)
+      await updateUserProfile(user);
       // Load orders for the initial active tab
-      loadOrders("to-pick-up")
+      loadOrders("to-pick-up");
     } else {
-      console.log("User is not authenticated")
+      console.log("User is not authenticated");
       // Redirect to login page
-      window.location.href = "/CustomerLogin/UserLogin/UserLogin.html"
+      window.location.href = "/CustomerLogin/UserLogin/UserLogin.html";
     }
-  })
+  });
 
   // Function to update user profile in side menu
   async function updateUserProfile(user) {
