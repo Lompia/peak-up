@@ -109,87 +109,22 @@ function setLoading(isLoading, caller) {
 }
 
 // Initialize profile data
-document.addEventListener("DOMContentLoaded", () => {
-  debugLog("DOM Content Loaded")
-  setLoading(true, 'DOMContentLoaded')
-
-  // Check authentication status
-  onAuthStateChanged(auth, async (user) => {
-    debugLog("Auth State Changed:", user?.email)
-
-    if (user) {
-      currentUser = user
-      debugLog("Current User:", currentUser.uid, currentUser.email)
-
-      try {
-        // First verify if the user is a faculty member
-        const userRef = doc(db, "faculty", user.uid)
-        debugLog("Checking faculty document at:", userRef.path)
-
-        const userDoc = await getDoc(userRef)
-        debugLog("Faculty document exists:", userDoc.exists())
-
-        if (!userDoc.exists()) {
-          debugLog("No faculty document found")
-          showMessage("Faculty profile not found. Please contact support.", "error")
-          return
-        }
-
-        await loadAllData()
-      } catch (error) {
-        console.error("Error in auth state change:", error)
-        showMessage("Error loading profile data", "error")
-      } finally {
-        setLoading(false, 'AUTH_STATE_CHANGE_FINALLY')
-      }
-    } else {
-      debugLog("No user logged in, redirecting")
-      setLoading(false, 'AUTH_NO_USER_REDIRECT')
-      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
-    }
-  })
-
-  // Set up sign out functionality
-  setupSignOutFunctionality()
-})
-
-// Load all data in parallel
-async function loadAllData() {
+document.addEventListener("DOMContentLoaded", async () => {
   try {
-    debugLog("Starting loadAllData")
-    setLoading(true, 'loadAllData_start')
-
-    // Load profile first
-    const profileData = await loadUserProfile()
-    if (!profileData) {
-      debugLog("No profile data loaded")
-      return
-    }
-
-    // Then load other data in parallel
-    const loadingPromises = [
-      loadCurrentOrders().catch((e) => debugLog("Error loading orders:", e)),
-      loadOrderHistory().catch((e) => debugLog("Error loading history:", e)),
-      loadPopularItems().catch((e) => debugLog("Error loading popular items:", e)),
-      loadFavoriteMeals().catch((e) => debugLog("Error loading favorites:", e)),
-      loadAnnouncements().catch((e) => debugLog("Error loading announcements:", e)),
-    ]
-
-    await Promise.allSettled(loadingPromises)
-    debugLog("All data loading completed")
-
-    showMessage("Profile data loaded successfully", "success")
+    // Load user profile
+    await loadUserProfile()
+    // Load current orders
+    await loadCurrentOrders()
+    // Load recent orders
+    await loadRecentOrders()
+    // Load favorites
+    await loadFavorites()
+    // Initialize UI interactions
+    initializeUIInteractions()
   } catch (error) {
-    console.error("Error in loadAllData:", error)
-    showMessage("Some data failed to load", "error")
-  } finally {
-    setLoading(false, 'loadAllData_finally');
-    if (loadingIndicator) { // Direct hide for robustness
-        loadingIndicator.style.display = 'none';
-        debugLog("Forcing loadingIndicator display to none in loadAllData finally.");
-    }
+    console.error("Error initializing profile page:", error)
   }
-}
+})
 
 // Load user profile
 async function loadUserProfile() {
@@ -319,68 +254,6 @@ async function loadUserProfile() {
     showMessage("Error loading faculty profile", "error")
     throw error
   }
-}
-
-// Load popular items
-async function loadPopularItems() {
-  try {
-    const mealsRef = collection(db, "meals")
-    const q = query(mealsRef, orderBy("orderCount", "desc"), limit(4))
-    const querySnapshot = await getDocs(q)
-    const itemsGrid = document.querySelector(".items-grid")
-
-    if (!itemsGrid) return
-
-    itemsGrid.innerHTML = ""
-
-    if (querySnapshot.empty) {
-      itemsGrid.innerHTML = '<div class="no-items">No popular items available</div>'
-      return
-    }
-
-    querySnapshot.forEach((doc) => {
-      const meal = { id: doc.id, ...doc.data() }
-      const card = createFoodCard(meal)
-      itemsGrid.appendChild(card)
-    })
-  } catch (error) {
-    console.error("Error loading popular items:", error)
-    const itemsGrid = document.querySelector(".items-grid")
-    if (itemsGrid) {
-      itemsGrid.innerHTML = '<div class="error-message">Failed to load popular items</div>'
-    }
-    throw error
-  }
-}
-
-// Create food card
-function createFoodCard(meal) {
-  const card = document.createElement("div")
-  card.className = "food-card"
-
-  card.innerHTML = `
-    <div class="food-image">
-      <img src="${meal.image || ""}" alt="${meal.name}" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\' viewBox=\'0 0 150 150\'%3e%3crect width=\'150\' height=\'150\' fill=\'%23e0e0e0\'/%3e%3ctext x=\'75\' y=\'75\' font-size=\'20\' text-anchor=\'middle\' dominant-baseline=\'middle\' fill=\'%23858585\'%3eFood%3c/text%3e%3c/svg%3e'">
-      ${meal.rating ? `<div class="rating"><i class="fas fa-star"></i> ${meal.rating.toFixed(1)}</div>` : ""}
-    </div>
-    <div class="food-info">
-      <h3>${meal.name || "Unnamed Item"}</h3>
-      <p class="price">₱${(meal.price || 0).toFixed(2)}</p>
-    </div>
-    <button class="add-to-cart-btn" data-meal-id="${meal.id}">
-      <i class="fas fa-plus"></i>
-    </button>
-  `
-
-  // Add event listener directly to the button
-  const addToCartBtn = card.querySelector(".add-to-cart-btn")
-  if (addToCartBtn) {
-    addToCartBtn.addEventListener("click", () => {
-      addToCart(meal.id)
-    })
-  }
-
-  return card
 }
 
 // Load current orders - Modified to handle missing index

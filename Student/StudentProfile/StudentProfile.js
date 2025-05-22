@@ -178,54 +178,20 @@ function showErrorMessage(message) {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      loadUserData(user)
-    } else {
-      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
-    }
-  })
-
-  // Get modal elements
-  const signoutModal = document.getElementById("signout-modal")
-  const cancelSignoutBtn = document.getElementById("cancel-signout")
-  const confirmSignoutBtn = document.getElementById("confirm-signout")
-  const signoutBtn = document.querySelector(".sign-out-button")
-
-  if (signoutBtn && signoutModal) {
-    // Show modal when sign out button is clicked
-    signoutBtn.addEventListener("click", (e) => {
-      e.preventDefault()
-      signoutModal.style.display = "flex"
-    })
-
-    // Hide modal when cancel is clicked
-    if (cancelSignoutBtn) {
-      cancelSignoutBtn.addEventListener("click", () => {
-        signoutModal.style.display = "none"
-      })
-    }
-
-    // Handle sign out when confirm is clicked
-    if (confirmSignoutBtn) {
-      confirmSignoutBtn.addEventListener("click", async () => {
-        try {
-          await signOut(auth)
-          window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
-        } catch (error) {
-          console.error("Error signing out:", error)
-          showErrorMessage("Failed to sign out. Please try again.")
-        }
-      })
-    }
-
-    // Close modal when clicking outside
-    window.addEventListener("click", (e) => {
-      if (e.target === signoutModal) {
-        signoutModal.style.display = "none"
-      }
-    })
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    // Load user profile
+    await loadUserData(auth.currentUser)
+    // Load current orders
+    await loadCurrentOrders()
+    // Load recent orders
+    await loadRecentOrders()
+    // Load favorites
+    await loadFavorites()
+    // Initialize UI interactions
+    initializeUIInteractions()
+  } catch (error) {
+    console.error("Error initializing profile page:", error)
   }
-});
+})
 

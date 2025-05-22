@@ -5,7 +5,7 @@
 body {
   margin: 0;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #f8f5e1;
+  background-color: #f8f8f0;
   transition: transform 0.3s ease;
   overflow-x: hidden;
 }
