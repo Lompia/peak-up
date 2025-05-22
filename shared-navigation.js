@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
   
     // Fix navigation paths for menu items
     fixNavigationPaths()
+    fixProfilePictureNavigation()
   
     // Check if side menu should be open (persistent state) immediately
     if (localStorage.getItem("sideMenuOpen") === "true") {
@@ -236,6 +237,52 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         item.classList.remove("active")
       }
+    })
+  }
+  
+  /**
+   * Fixes profile picture navigation links in the side menu
+   */
+  function fixProfilePictureNavigation() {
+    const currentPath = window.location.pathname.toLowerCase()
+    const rootPath = getPathToRoot()
+  
+    // Get user type from session storage
+    const userType = sessionStorage.getItem("userType")
+    const isFaculty = userType === "faculty"
+  
+    // Find all profile picture links in the side menu
+    const profileLinks = document.querySelectorAll(".user-profile .profile-link")
+    profileLinks.forEach(link => {
+      // Remove existing href
+      link.removeAttribute("href")
+  
+      // Add click event listener
+      link.addEventListener("click", (e) => {
+        e.preventDefault()
+  
+        let targetUrl = ""
+        if (isFaculty) {
+          // If user is faculty, navigate to faculty profile
+          targetUrl = currentPath.includes("facultyorder")
+            ? "../FacultyProfile/FacultyProfile.html"
+            : currentPath.includes("menulist")
+              ? rootPath + "Faculty/FacultyProfile/FacultyProfile.html"
+              : "FacultyProfile.html"
+        } else {
+          // If user is student, navigate to student profile
+          targetUrl = currentPath.includes("studentorder")
+            ? "../StudentProfile/StudentProfile.html"
+            : currentPath.includes("menulist")
+              ? rootPath + "Student/StudentProfile/StudentProfile.html"
+              : "StudentProfile.html"
+        }
+  
+        if (targetUrl) {
+          console.log("Navigating to profile:", targetUrl, "for user type:", userType)
+          window.location.href = targetUrl
+        }
+      })
     })
   }
   

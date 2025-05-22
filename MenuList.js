@@ -117,11 +117,11 @@ document.addEventListener("DOMContentLoaded", () => {
           const menuContent =
             userType === "faculty"
               ? `
-              <a href="FacultyProfile/FacultyProfile.html" class="menu-link">
+              <a href="Faculty/FacultyProfile/FacultyProfile.html" class="menu-link">
                 <i class="fas fa-user-circle"></i>
                 <span>Faculty Profile</span>
               </a>
-              <a href="FacultyOrder/FacultyOrder.html" class="menu-link">
+              <a href="Faculty/FacultyOrder/FacultyOrder.html" class="menu-link">
                 <i class="fas fa-clipboard-list"></i>
                 <span>Orders</span>
               </a>
@@ -131,11 +131,11 @@ document.addEventListener("DOMContentLoaded", () => {
               </a>
             `
               : `
-              <a href="StudentProfile/StudentProfile.html" class="menu-link">
+              <a href="Student/StudentProfile/StudentProfile.html" class="menu-link">
                 <i class="fas fa-user-circle"></i>
                 <span>Profile</span>
               </a>
-              <a href="Orders/Orders.html" class="menu-link">
+              <a href="Student/StudentOrder/StudentOrder.html" class="menu-link">
                 <i class="fas fa-clipboard-list"></i>
                 <span>Orders</span>
               </a>
@@ -157,6 +157,16 @@ document.addEventListener("DOMContentLoaded", () => {
             })
           }
         }
+
+        // Update profile card link based on userType
+        const profileCardLink = document.querySelector('.profile-card-link');
+        if (profileCardLink) {
+          if (userType === "faculty") {
+            profileCardLink.href = "Faculty/FacultyProfile/FacultyProfile.html";
+          } else {
+            profileCardLink.href = "Student/StudentProfile/StudentProfile.html";
+          }
+        }
       }
     } catch (error) {
       console.error("Error fetching user data:", error)
@@ -176,19 +186,27 @@ document.addEventListener("DOMContentLoaded", () => {
       const menuItemsRef = db.collection("menuItems")
       const snapshot = await menuItemsRef.get()
       
+      // Initialize all categories with empty arrays
+      const menuItemsByCategory = {
+        dishes: [],
+        beverages: [],
+        desserts: [],
+        salads: []
+      }
+      
       if (snapshot.empty) {
         console.log("No menu items found in Firestore. Loading fallback data.")
         loadFallbackMenuItems()
         return
       }
       
-      const menuItemsByCategory = {}
+      // Process items from Firebase
       snapshot.forEach((doc) => {
         const item = { id: doc.id, ...doc.data() }
-        if (!menuItemsByCategory[item.category]) {
-          menuItemsByCategory[item.category] = []
+        const category = item.category.toLowerCase()
+        if (menuItemsByCategory[category]) {
+          menuItemsByCategory[category].push(item)
         }
-        menuItemsByCategory[item.category].push(item)
       })
 
       // Update the UI with the menu items
@@ -221,13 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ],
       beverages: [
         { id: "b1", name: "Iced Tea", price: 50, image: "FinalAssets/iced Tea.jpg", category: "beverages" },
-        {
-          id: "b2",
-          name: "Calamansi Juice",
-          price: 60,
-          image: "FinalAssets/Calamansi Juice.jpg",
-          category: "beverages",
-        },
+        { id: "b2", name: "Calamansi Juice", price: 60, image: "FinalAssets/Calamansi Juice.jpg", category: "beverages" },
         { id: "b3", name: "Sago't Gulaman", price: 70, image: "FinalAssets/Sago't Gulaman.jpg", category: "beverages" },
         { id: "b4", name: "Buko Juice", price: 80, image: "FinalAssets/Buko Juice.jpg", category: "beverages" },
         { id: "b5", name: "Coffee", price: 90, image: "FinalAssets/Coffee.jpg", category: "beverages" },
@@ -235,7 +247,8 @@ document.addEventListener("DOMContentLoaded", () => {
       desserts: [
         { id: "ds1", name: "Leche Flan", price: 100, image: "FinalAssets/Leche Flan.jpg", category: "desserts" },
         { id: "ds2", name: "Halo-Halo", price: 120, image: "FinalAssets/Halo-halo.jpg", category: "desserts" }
-      ]
+      ],
+      salads: [] // Empty salads category
     }
 
     updateMenuUI(fallbackItems)
@@ -243,26 +256,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Function to update the menu UI with items
   function updateMenuUI(menuItemsByCategory) {
+    // Define all possible categories
+    const allCategories = ['dishes', 'beverages', 'desserts', 'salads']
+    
     // Process each category
-    for (const [category, items] of Object.entries(menuItemsByCategory)) {
+    allCategories.forEach(category => {
       const containerID = `${category}-list`
       const container = document.getElementById(containerID)
 
       if (!container) {
         console.log(`Container not found: ${containerID}`)
-        continue
+        return
       }
 
-      // Clear existing placeholder items
+      // Clear existing content including loading spinner
       container.innerHTML = ""
+
+      // Get items for this category (default to empty array if category doesn't exist)
+      const items = menuItemsByCategory[category] || []
 
       if (items.length === 0) {
         container.innerHTML = `
-          <div style="width: 100%; text-align: center; padding: 20px; color: #666;">
-            No items available in this category
+          <div class="empty-category-message">
+            <i class="fas fa-utensils"></i>
+            <p>No items available in this category</p>
           </div>
         `
-        continue
+        return
       }
 
       // Add items to the container
@@ -270,7 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const menuItem = createMenuItem(item)
         container.appendChild(menuItem)
       })
-    }
+    })
 
     // Make sure all categories are open by default
     document.querySelectorAll(".category-box").forEach((box) => {
