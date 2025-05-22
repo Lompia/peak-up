@@ -83,9 +83,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const userName = document.querySelector(".user-name")
         if (userName) {
           if (userType === "faculty") {
-            // Faculty name format
+            // Faculty name format (no middle initial)
             userName.textContent =
-              `${userData.personal?.givenName || ""} ${userData.personal?.middleInitial || ""} ${userData.personal?.familyName || ""}`.trim() ||
+              `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() ||
               "Faculty"
           } else if (userType === "student") {
             // Student name format
@@ -114,47 +114,39 @@ document.addEventListener("DOMContentLoaded", () => {
         // Update side menu links based on user type
         const sideMenuLinks = document.querySelector(".side-menu-links")
         if (sideMenuLinks) {
-          const menuContent =
-            userType === "faculty"
-              ? `
-              <a href="Faculty/FacultyProfile/FacultyProfile.html" class="menu-link">
-                <i class="fas fa-user-circle"></i>
-                <span>Faculty Profile</span>
-              </a>
-              <a href="Faculty/FacultyOrder/FacultyOrder.html" class="menu-link">
-                <i class="fas fa-clipboard-list"></i>
-                <span>Orders</span>
-              </a>
-              <a href="#" class="menu-link" id="side-menu-signout">
-                <i class="fas fa-sign-out-alt"></i>
-                <span>Sign Out</span>
-              </a>
-            `
-              : `
-              <a href="Student/StudentProfile/StudentProfile.html" class="menu-link">
-                <i class="fas fa-user-circle"></i>
-                <span>Profile</span>
-              </a>
-              <a href="Student/StudentOrder/StudentOrder.html" class="menu-link">
-                <i class="fas fa-clipboard-list"></i>
-                <span>Orders</span>
-              </a>
-              <a href="#" class="menu-link" id="side-menu-signout">
-                <i class="fas fa-sign-out-alt"></i>
-                <span>Sign Out</span>
-              </a>
-            `
+          const menuContent = `
+            <a href="${userType === "faculty" ? "Faculty/FacultyProfile/FacultyProfile.html" : "Student/StudentProfile/StudentProfile.html"}" class="menu-link">
+              <i class="fas fa-user-circle"></i>
+              <span>${userType === "faculty" ? "Faculty Profile" : "Profile"}</span>
+            </a>
+            <a href="Student/StudentOrder/StudentOrder.html" class="menu-link" id="orders-link">
+              <i class="fas fa-clipboard-list"></i>
+              <span>Orders</span>
+            </a>
+            <a href="#" class="menu-link" id="side-menu-signout">
+              <i class="fas fa-sign-out-alt"></i>
+              <span>Sign Out</span>
+            </a>
+          `;
 
-          sideMenuLinks.innerHTML = menuContent
+          sideMenuLinks.innerHTML = menuContent;
 
           // Reinitialize sign out button event listener
-          const sideMenuSignoutBtn = document.getElementById("side-menu-signout")
+          const sideMenuSignoutBtn = document.getElementById("side-menu-signout");
           if (sideMenuSignoutBtn) {
             sideMenuSignoutBtn.addEventListener("click", (e) => {
-              e.preventDefault()
-              const signoutModal = document.getElementById("signout-modal")
-              signoutModal.style.display = "flex"
-            })
+              e.preventDefault();
+              const signoutModal = document.getElementById("signout-modal");
+              if (signoutModal) signoutModal.style.display = "flex";
+            });
+          }
+
+          // Prevent reload if already on the orders page
+          const ordersLink = document.getElementById("orders-link");
+          if (ordersLink && window.location.pathname.includes("StudentOrder/StudentOrder.html")) {
+            ordersLink.addEventListener("click", (e) => {
+              e.preventDefault();
+            });
           }
         }
 

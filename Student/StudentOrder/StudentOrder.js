@@ -142,44 +142,115 @@ function initializeOrderPage() {
   // Function to update user profile in side menu
   async function updateUserProfile(user) {
     try {
-      let userDoc = await db.collection("students").doc(user.uid).get()
+      // Try to get user data from faculty collection first
+      let userDoc = await db.collection("faculty").doc(user.uid).get();
+      let userType = "faculty";
 
+      // If not found in faculty, try students collection
       if (!userDoc.exists) {
-        userDoc = await db.collection("users").doc(user.uid).get()
+        userDoc = await db.collection("students").doc(user.uid).get();
+        userType = "student";
+      }
+
+      // If not found in students, try users collection
+      if (!userDoc.exists) {
+        userDoc = await db.collection("users").doc(user.uid).get();
+        userType = "user";
+      }
+
+      // Store user type in a data attribute for later use
+      const ordersLink = document.getElementById("orders-link");
+      if (ordersLink) {
+        ordersLink.dataset.userType = userType;
+        console.log("User type set to:", userType); // Debug log
       }
 
       if (userDoc.exists) {
-        const userData = userDoc.data()
+        const userData = userDoc.data();
 
-        // Update user name
-        const userName = document.querySelector(".user-name")
+        // Update user name based on collection type
+        const userName = document.querySelector(".user-name");
         if (userName) {
-          if (userData.personal) {
-            // Student collection format
+          if (userType === "faculty") {
+            // Faculty name format (no middle initial)
             userName.textContent =
-              `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Student"
+              `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() ||
+              "Faculty";
+          } else if (userType === "student") {
+            // Student name format
+            userName.textContent =
+              `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Student";
           } else {
-            // Users collection format
-            userName.textContent = userData.name || "User"
+            // Default user format
+            userName.textContent = userData.name || "User";
           }
         }
 
         // Update user email
-        const userEmail = document.querySelector(".user-email")
+        const userEmail = document.querySelector(".user-email");
         if (userEmail) {
-          userEmail.textContent = userData.account?.email || userData.email || user.email || "No email"
+          userEmail.textContent = userData.account?.email || userData.email || user.email || "No email";
         }
 
         // Update profile image if available
-        const userAvatar = document.querySelector(".user-avatar")
-        const profileImg = document.querySelector(".profile-img")
+        const userAvatar = document.querySelector(".user-avatar");
+        const profileImg = document.querySelector(".profile-img");
         if (userData.profilePicture) {
-          if (userAvatar) userAvatar.src = userData.profilePicture
-          if (profileImg) profileImg.src = userData.profilePicture
+          if (userAvatar) userAvatar.src = userData.profilePicture;
+          if (profileImg) profileImg.src = userData.profilePicture;
+        }
+
+        // Update side menu links based on user type
+        const sideMenuLinks = document.querySelector(".side-menu-links");
+        if (sideMenuLinks) {
+          const menuContent = `
+            <a href="${userType === "faculty" ? "../../Faculty/FacultyProfile/FacultyProfile.html" : "../StudentProfile/StudentProfile.html"}" class="menu-link">
+              <i class="fas fa-user-circle"></i>
+              <span>${userType === "faculty" ? "Faculty Profile" : "Profile"}</span>
+            </a>
+            <a href="StudentOrder.html" class="menu-link" id="orders-link">
+              <i class="fas fa-clipboard-list"></i>
+              <span>Orders</span>
+            </a>
+            <a href="#" class="menu-link" id="side-menu-signout">
+              <i class="fas fa-sign-out-alt"></i>
+              <span>Sign Out</span>
+            </a>
+          `;
+
+          sideMenuLinks.innerHTML = menuContent;
+
+          // Reinitialize sign out button event listener
+          const sideMenuSignoutBtn = document.getElementById("side-menu-signout");
+          if (sideMenuSignoutBtn) {
+            sideMenuSignoutBtn.addEventListener("click", (e) => {
+              e.preventDefault();
+              const signoutModal = document.getElementById("signout-modal");
+              if (signoutModal) signoutModal.style.display = "flex";
+            });
+          }
+
+          // Prevent reload if already on the orders page
+          const ordersLink = document.getElementById("orders-link");
+          if (ordersLink && window.location.pathname.includes("StudentOrder/StudentOrder.html")) {
+            ordersLink.addEventListener("click", (e) => {
+              e.preventDefault();
+            });
+          }
+        }
+
+        // Update profile card link based on userType
+        const profileCardLink = document.querySelector('.profile-card-link');
+        if (profileCardLink) {
+          if (userType === "faculty") {
+            profileCardLink.href = "../../Faculty/FacultyProfile/FacultyProfile.html";
+          } else {
+            profileCardLink.href = "../StudentProfile/StudentProfile.html";
+          }
         }
       }
     } catch (error) {
-      console.error("Error fetching user data:", error)
+      console.error("Error fetching user data:", error);
     }
   }
 
@@ -220,17 +291,14 @@ function initializeOrderPage() {
       contentDiv.innerHTML = "" // Clear loading indicator
 
       if (ordersQuery.empty) {
-        // Display empty state
+        // Display empty state with icon and message
         contentDiv.innerHTML = `
-          <div class="empty-orders-message" style="text-align: center; padding: 30px 0;">
+          <div class="empty-orders-message">
+            <i class="fas fa-clipboard-list"></i>
             <p>No ${status.replace(/-/g, " ")} orders found</p>
+            ${status === "to-pick-up" ? '<a href="../../MenuList.html" class="browse-menu-btn">Browse Menu</a>' : ''}
           </div>
         `
-
-        // For the initial load, show some dummy data for demonstration
-        if (status === "to-pick-up" && auth.currentUser) {
-          createDummyOrders(contentDiv)
-        }
         return
       }
 
@@ -244,106 +312,12 @@ function initializeOrderPage() {
       console.error("Error loading orders:", error)
       contentDiv.innerHTML = `
         <div class="error-message">
+          <i class="fas fa-exclamation-circle"></i>
           <p>Error loading orders. Please try again later.</p>
           <p class="error-details">${error.message}</p>
         </div>
       `
-
-      // For demonstration purposes, show dummy data
-      if (status === "to-pick-up") {
-        createDummyOrders(contentDiv)
-      }
     }
-  }
-
-  // Function to create dummy orders for demonstration
-  function createDummyOrders(container) {
-    // Clear previous content
-    container.innerHTML = ""
-
-    // Create dummy order 1
-    const dummyOrder1 = {
-      id: "O0011",
-      createdAt: new Date(),
-      status: "pending",
-      items: [
-        { name: "Glutinang Kalay Cup of Rice", price: 40.0, quantity: 1 },
-        { name: "Iced Tea", price: 30.0, quantity: 1 },
-        { name: "Water", price: 18.0, quantity: 1 },
-      ],
-    }
-
-    // Create dummy order 2
-    const dummyOrder2 = {
-      id: "O0012",
-      createdAt: new Date(Date.now() - 3600000), // 1 hour ago
-      status: "pending",
-      items: [
-        { name: "Glutinang Kalay Cup of Rice", price: 40.0, quantity: 1 },
-        { name: "Water", price: 18.0, quantity: 1 },
-      ],
-    }
-
-    // Create dummy order 3
-    const dummyOrder3 = {
-      id: "O0013",
-      createdAt: new Date(Date.now() - 7200000), // 2 hours ago
-      status: "pending",
-      items: [
-        { name: "Salad", price: 75.0, quantity: 1 },
-        { name: "Water", price: 18.0, quantity: 2 },
-      ],
-    }
-
-    // Add the dummy orders to the container
-    ;[dummyOrder1, dummyOrder2, dummyOrder3].forEach((order) => {
-      const orderCard = createDummyOrderCard(order)
-      container.appendChild(orderCard)
-    })
-  }
-
-  // Function to create a dummy order card
-  function createDummyOrderCard(orderData) {
-    const template = document.getElementById("order-template")
-    const orderCard = template.content.cloneNode(true)
-
-    // Set order ID and date
-    orderCard.querySelector(".order-title").textContent = `Order #${orderData.id}`
-
-    // Format date
-    const orderDate = orderData.createdAt
-    const formattedDate = formatDate(orderDate)
-    orderCard.querySelector(".order-date").textContent = formattedDate
-
-    // Add items to the order
-    const itemsContainer = orderCard.querySelector(".order-items")
-    const itemTemplate = document.getElementById("item-template")
-    let total = 0
-
-    orderData.items.forEach((item) => {
-      const itemCard = itemTemplate.content.cloneNode(true)
-      itemCard.querySelector(".item-name").textContent = `${item.name} ${item.quantity > 1 ? `x${item.quantity}` : ""}`
-      itemCard.querySelector(".item-price").textContent = `₱${item.price.toFixed(2)}`
-      itemsContainer.appendChild(itemCard)
-      total += item.price * item.quantity
-    })
-
-    // Set total price
-    orderCard.querySelector(".total-amount").textContent = `₱${total.toFixed(2)}`
-
-    // Show appropriate buttons for order status
-    const readyButton = orderCard.querySelector(".order-ready-btn")
-    const pickedButton = orderCard.querySelector(".order-picked-btn")
-
-    readyButton.addEventListener("click", () => {
-      alert("This is a demo order. In a real application, this would update the order status.")
-    })
-
-    pickedButton.addEventListener("click", () => {
-      alert("This is a demo order. In a real application, this would mark the order as picked up.")
-    })
-
-    return orderCard.firstElementChild
   }
 
   // Function to create an order card from Firestore data
@@ -584,6 +558,33 @@ function initializeOrderPage() {
       messageDiv.classList.add('fade-out');
       setTimeout(() => messageDiv.remove(), 300);
     }, 5000);
+  }
+
+  // Set up dynamic profile link in side menu
+  const profileLink = document.getElementById("side-menu-profile-link");
+  if (profileLink && window.firebase && window.firebase.auth) {
+    const auth = window.firebase.auth();
+    const db = window.firebase.firestore();
+    auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        let userType = "student";
+        let userDoc = await db.collection("faculty").doc(user.uid).get();
+        if (userDoc.exists) {
+          userType = "faculty";
+        } else {
+          userDoc = await db.collection("students").doc(user.uid).get();
+          if (userDoc.exists) {
+            userType = "student";
+          }
+        }
+        // Set correct profile link with robust path
+        if (userType === "faculty") {
+          profileLink.href = "../../Faculty/FacultyProfile/FacultyProfile.html";
+        } else {
+          profileLink.href = "../StudentProfile/StudentProfile.html";
+        }
+      }
+    });
   }
 }
 

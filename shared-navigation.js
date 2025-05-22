@@ -244,46 +244,35 @@ document.addEventListener("DOMContentLoaded", () => {
    * Fixes profile picture navigation links in the side menu
    */
   function fixProfilePictureNavigation() {
-    const currentPath = window.location.pathname.toLowerCase()
-    const rootPath = getPathToRoot()
-  
-    // Get user type from session storage
-    const userType = sessionStorage.getItem("userType")
-    const isFaculty = userType === "faculty"
-  
-    // Find all profile picture links in the side menu
-    const profileLinks = document.querySelectorAll(".user-profile .profile-link")
-    profileLinks.forEach(link => {
-      // Remove existing href
-      link.removeAttribute("href")
-  
-      // Add click event listener
-      link.addEventListener("click", (e) => {
-        e.preventDefault()
-  
-        let targetUrl = ""
-        if (isFaculty) {
-          // If user is faculty, navigate to faculty profile
-          targetUrl = currentPath.includes("facultyorder")
-            ? "../FacultyProfile/FacultyProfile.html"
-            : currentPath.includes("menulist")
-              ? rootPath + "Faculty/FacultyProfile/FacultyProfile.html"
-              : "FacultyProfile.html"
-        } else {
-          // If user is student, navigate to student profile
-          targetUrl = currentPath.includes("studentorder")
-            ? "../StudentProfile/StudentProfile.html"
-            : currentPath.includes("menulist")
-              ? rootPath + "Student/StudentProfile/StudentProfile.html"
-              : "StudentProfile.html"
+    // Use Firebase to determine user type
+    if (window.firebase && window.firebase.auth && window.firebase.firestore) {
+      const auth = window.firebase.auth();
+      const db = window.firebase.firestore();
+      auth.onAuthStateChanged(async (user) => {
+        if (user) {
+          let userType = "student";
+          let userDoc = await db.collection("faculty").doc(user.uid).get();
+          if (userDoc.exists) {
+            userType = "faculty";
+          } else {
+            userDoc = await db.collection("students").doc(user.uid).get();
+            if (userDoc.exists) {
+              userType = "student";
+            }
+          }
+          // Find all profile picture links in the side menu
+          const profileLinks = document.querySelectorAll(".user-profile .profile-link");
+          profileLinks.forEach(link => {
+            // Set correct profile link with robust path
+            if (userType === "faculty") {
+              link.href = getPathToRoot() + "Faculty/FacultyProfile/FacultyProfile.html";
+            } else {
+              link.href = getPathToRoot() + "Student/StudentProfile/StudentProfile.html";
+            }
+          });
         }
-  
-        if (targetUrl) {
-          console.log("Navigating to profile:", targetUrl, "for user type:", userType)
-          window.location.href = targetUrl
-        }
-      })
-    })
+      });
+    }
   }
   
   /**

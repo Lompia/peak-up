@@ -255,17 +255,14 @@ async function initializeOrderPage() {
       contentDiv.innerHTML = "" // Clear loading indicator
 
       if (ordersQuery.empty) {
-        // Display empty state
+        // Display empty state with icon and message
         contentDiv.innerHTML = `
-          <div class="empty-orders-message" style="text-align: center; padding: 30px 0;">
+          <div class="empty-orders-message">
+            <i class="fas fa-clipboard-list"></i>
             <p>No ${status.replace(/-/g, " ")} orders found</p>
+            ${status === "to-pick-up" ? '<a href="../../MenuList.html" class="browse-menu-btn">Browse Menu</a>' : ''}
           </div>
         `
-
-        // For the initial load, show some dummy data for demonstration
-        if (status === "to-pick-up" && auth.currentUser) {
-          createDummyOrders(contentDiv)
-        }
         return
       }
 
@@ -279,106 +276,12 @@ async function initializeOrderPage() {
       console.error("Error loading orders:", error)
       contentDiv.innerHTML = `
         <div class="error-message">
+          <i class="fas fa-exclamation-circle"></i>
           <p>Error loading orders. Please try again later.</p>
           <p class="error-details">${error.message}</p>
         </div>
       `
-
-      // For demonstration purposes, show dummy data
-      if (status === "to-pick-up") {
-        createDummyOrders(contentDiv)
-      }
     }
-  }
-
-  // Function to create dummy orders for demonstration
-  function createDummyOrders(container) {
-    // Clear previous content
-    container.innerHTML = ""
-
-    // Create dummy order 1
-    const dummyOrder1 = {
-      id: "F0011",
-      createdAt: new Date(),
-      status: "pending",
-      items: [
-        { name: "Glutinang Kalay Cup of Rice", price: 40.0, quantity: 1 },
-        { name: "Iced Tea", price: 30.0, quantity: 1 },
-        { name: "Water", price: 18.0, quantity: 1 },
-      ],
-    }
-
-    // Create dummy order 2
-    const dummyOrder2 = {
-      id: "F0012",
-      createdAt: new Date(Date.now() - 3600000), // 1 hour ago
-      status: "pending",
-      items: [
-        { name: "Glutinang Kalay Cup of Rice", price: 40.0, quantity: 1 },
-        { name: "Water", price: 18.0, quantity: 1 },
-      ],
-    }
-
-    // Create dummy order 3
-    const dummyOrder3 = {
-      id: "F0013",
-      createdAt: new Date(Date.now() - 7200000), // 2 hours ago
-      status: "pending",
-      items: [
-        { name: "Salad", price: 75.0, quantity: 1 },
-        { name: "Water", price: 18.0, quantity: 2 },
-      ],
-    }
-
-    // Add the dummy orders to the container
-    ;[dummyOrder1, dummyOrder2, dummyOrder3].forEach((order) => {
-      const orderCard = createDummyOrderCard(order)
-      container.appendChild(orderCard)
-    })
-  }
-
-  // Function to create a dummy order card
-  function createDummyOrderCard(orderData) {
-    const template = document.getElementById("order-template")
-    const orderCard = template.content.cloneNode(true)
-
-    // Set order ID and date
-    orderCard.querySelector(".order-title").textContent = `Order #${orderData.id}`
-
-    // Format date
-    const orderDate = orderData.createdAt
-    const formattedDate = formatDate(orderDate)
-    orderCard.querySelector(".order-date").textContent = formattedDate
-
-    // Add items to the order
-    const itemsContainer = orderCard.querySelector(".order-items")
-    const itemTemplate = document.getElementById("item-template")
-    let total = 0
-
-    orderData.items.forEach((item) => {
-      const itemCard = itemTemplate.content.cloneNode(true)
-      itemCard.querySelector(".item-name").textContent = `${item.name} ${item.quantity > 1 ? `x${item.quantity}` : ""}`
-      itemCard.querySelector(".item-price").textContent = `₱${item.price.toFixed(2)}`
-      itemsContainer.appendChild(itemCard)
-      total += item.price * item.quantity
-    })
-
-    // Set total price
-    orderCard.querySelector(".total-amount").textContent = `₱${total.toFixed(2)}`
-
-    // Show appropriate buttons for order status
-    const readyButton = orderCard.querySelector(".order-ready-btn")
-    const pickedButton = orderCard.querySelector(".order-picked-btn")
-
-    readyButton.addEventListener("click", () => {
-      alert("This is a demo order. In a real application, this would update the order status.")
-    })
-
-    pickedButton.addEventListener("click", () => {
-      alert("This is a demo order. In a real application, this would mark the order as picked up.")
-    })
-
-    return orderCard.firstElementChild
   }
 
   // Function to create an order card from Firestore data

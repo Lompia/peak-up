@@ -892,3 +892,44 @@ body {
 body.drawer-open {
   overflow: hidden;
 }
+
+.empty-orders-message {
+  width: 100%;
+  text-align: center;
+  padding: 40px 20px;
+  color: #666;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+
+.empty-orders-message i {
+  font-size: 32px;
+  color: #7e9b57;
+  opacity: 0.7;
+}
+
+.empty-orders-message p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.browse-menu-btn {
+  display: inline-block;
+  padding: 10px 20px;
+  background-color: #7e9b57;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.browse-menu-btn:hover {
+  background-color: #6b8449;
+}
