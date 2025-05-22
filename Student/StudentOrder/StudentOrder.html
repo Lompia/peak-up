@@ -160,7 +160,7 @@
       <div class="order-card-footer">
         <div class="order-total">Total: <span class="total-amount"></span></div>
         <div class="order-actions">
-          <button class="cancel-order-btn" onclick="openCancelOrderModal(${JSON.stringify(order).replace(/[\"']/g, '&quot;')})">
+          <button class="cancel-order-btn" data-order-id="">
             <i class="fas fa-times"></i> Cancel Order
           </button>
           <button class="order-picked-btn">
@@ -245,12 +245,14 @@
 
   <script>
     // Hide loading screen when page is fully loaded
-    window.addEventListener('load', function() {
+    window.addEventListener("load", function() {
       setTimeout(function() {
-        const loadingScreen = document.querySelector('.loading-screen');
+        const loadingScreen = document.querySelector(".loading-screen");
         if (loadingScreen) {
-          loadingScreen.style.opacity = '0';
-          setTimeout(() => loadingScreen.style.display = 'none', 300);
+          loadingScreen.style.opacity = "0";
+          setTimeout(function() {
+            loadingScreen.style.display = "none";
+          }, 300);
         }
       }, 800); // Adjust timing as needed
     });

@@ -123,23 +123,36 @@ function initializeOrderPage() {
   const tabContents = document.querySelectorAll(".tab-content")
   const tabHeader = document.querySelector(".tab-header h2")
 
-  // Handle tab switching
+  // Function to switch tabs
+  function switchTab(tabId) {
+    // Update active tab button
+    tabButtons.forEach((btn) => btn.classList.remove("active"))
+    const activeButton = document.querySelector(`.sidebar-button[data-tab="${tabId}"]`)
+    if (activeButton) {
+      activeButton.classList.add("active")
+    }
+
+    // Update active tab content
+    tabContents.forEach((content) => content.classList.remove("active"))
+    const activeContent = document.getElementById(`${tabId}-content`)
+    if (activeContent) {
+      activeContent.classList.add("active")
+    }
+
+    // Update the tab header text
+    if (tabHeader && activeButton) {
+      tabHeader.textContent = activeButton.textContent
+    }
+
+    // Load orders for the selected tab
+    loadOrders(tabId)
+  }
+
+  // Update the tab button click handlers
   tabButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      // Update active tab button
-      tabButtons.forEach((btn) => btn.classList.remove("active"))
-      button.classList.add("active")
-
-      // Update active tab content
       const tabId = button.getAttribute("data-tab")
-      tabContents.forEach((content) => content.classList.remove("active"))
-      document.getElementById(`${tabId}-content`).classList.add("active")
-
-      // Update the tab header text
-      tabHeader.textContent = button.textContent
-
-      // Load orders for the selected tab
-      loadOrders(tabId)
+      switchTab(tabId)
     })
   })
 
@@ -312,23 +325,58 @@ function initializeOrderPage() {
     // Add buttons based on current status
     switch (currentStatus) {
       case "pending":
-        addActionButton(actionsDiv, "Accept Order", "order-accept-btn", () => updateOrderStatus(orderId, "preparing"))
-        addActionButton(actionsDiv, "Cancel Order", "order-cancel-btn", () => updateOrderStatus(orderId, "cancelled"))
+        addActionButton(actionsDiv, "Accept Order", "order-accept-btn", () => {
+          if (confirm("Are you sure you want to accept this order?")) {
+            updateOrderStatus(orderId, "preparing")
+          }
+        })
+        addActionButton(actionsDiv, "Cancel Order", "order-cancel-btn", () => {
+          if (confirm("Are you sure you want to cancel this order?")) {
+            updateOrderStatus(orderId, "cancelled")
+          }
+        })
         break
+
       case "preparing":
-        addActionButton(actionsDiv, "Mark as Ready", "order-ready-btn", () => updateOrderStatus(orderId, "ready"))
-        addActionButton(actionsDiv, "Cancel Order", "order-cancel-btn", () => updateOrderStatus(orderId, "cancelled"))
+        addActionButton(actionsDiv, "Mark as Ready", "order-ready-btn", () => {
+          if (confirm("Mark this order as ready for pickup?")) {
+            updateOrderStatus(orderId, "ready")
+          }
+        })
+        addActionButton(actionsDiv, "Cancel Order", "order-cancel-btn", () => {
+          if (confirm("Are you sure you want to cancel this order? This action cannot be undone.")) {
+            updateOrderStatus(orderId, "cancelled")
+          }
+        })
         break
+
       case "ready":
-        addActionButton(actionsDiv, "Complete Order", "order-complete-btn", () =>
-          updateOrderStatus(orderId, "completed"),
-        )
+        addActionButton(actionsDiv, "Complete Order", "order-complete-btn", () => {
+          if (confirm("Mark this order as completed?")) {
+            updateOrderStatus(orderId, "completed")
+          }
+        })
+        addActionButton(actionsDiv, "Back to Preparing", "order-preparing-btn", () => {
+          if (confirm("Move this order back to preparing status?")) {
+            updateOrderStatus(orderId, "preparing")
+          }
+        })
         break
+
       case "completed":
-        // No actions for completed orders
+        addActionButton(actionsDiv, "View Details", "order-details-btn", () => {
+          const orderCard = actionsDiv.closest(".order-card")
+          const orderItems = orderCard.querySelector(".order-items")
+          orderItems.style.display = orderItems.style.display === "none" ? "block" : "none"
+        })
         break
+
       case "cancelled":
-        // No actions for cancelled orders
+        addActionButton(actionsDiv, "View Details", "order-details-btn", () => {
+          const orderCard = actionsDiv.closest(".order-card")
+          const orderItems = orderCard.querySelector(".order-items")
+          orderItems.style.display = orderItems.style.display === "none" ? "block" : "none"
+        })
         break
     }
   }
@@ -346,16 +394,37 @@ function initializeOrderPage() {
   async function updateOrderStatus(orderId, newStatus) {
     try {
       const db = window.firebase.firestore()
-      await db.collection("orders").doc(orderId).update({
+      const orderRef = db.collection("orders").doc(orderId)
+      
+      // Get current timestamp
+      const timestamp = window.firebase.firestore.FieldValue.serverTimestamp()
+      
+      // Update order status and add status history
+      await orderRef.update({
         status: newStatus,
-        updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: timestamp,
+        statusHistory: window.firebase.firestore.FieldValue.arrayUnion({
+          status: newStatus,
+          timestamp: timestamp,
+          updatedBy: "vendor"
+        })
       })
 
-      // Reload the current tab
-      const activeTab = document.querySelector(".sidebar-button.active")
-      if (activeTab) {
-        loadOrders(activeTab.getAttribute("data-tab"))
+      // Show success message
+      const statusMessages = {
+        preparing: "Order is now being prepared",
+        ready: "Order is ready for pickup",
+        completed: "Order has been completed",
+        cancelled: "Order has been cancelled"
       }
+      
+      if (statusMessages[newStatus]) {
+        alert(statusMessages[newStatus])
+      }
+
+      // Switch to the appropriate tab based on new status
+      switchTab(newStatus)
+
     } catch (error) {
       console.error("Error updating order status:", error)
       alert("Failed to update order status. Please try again.")

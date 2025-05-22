@@ -561,7 +561,7 @@
       document.body.classList.add("drawer-open");
     }
     
-    // Directly handle orders button click
+    // Handle orders button click
     const ordersLink = document.getElementById('orders-link');
     if (ordersLink) {
       // Remove any existing event listeners
@@ -571,11 +571,21 @@
       newLink.addEventListener('click', function(e) {
         e.preventDefault();
         e.stopPropagation(); // Stop event from bubbling up
-        console.log('Orders link clicked (HTML Handler v2) - redirecting to faculty orders');
-        window.location.href = 'Faculty/FacultyOrder/FacultyOrder.html';
+        
+        // Determine if user is faculty based on localStorage
+        const isFaculty = localStorage.getItem("userType") === "faculty";
+        
+        // Navigate to appropriate orders page
+        if (isFaculty) {
+          console.log('Orders link clicked - redirecting to faculty orders');
+          window.location.href = 'Faculty/FacultyOrder/FacultyOrder.html';
+        } else {
+          console.log('Orders link clicked - redirecting to student orders');
+          window.location.href = 'Student/StudentOrder/StudentOrder.html';
+        }
       });
       
-      console.log('Direct orders link handler installed');
+      console.log('Orders link handler installed');
     } else {
       console.error('Orders link not found!');
     }
