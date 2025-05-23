@@ -389,16 +389,14 @@
     gap: 0.25rem;
   }
   
-  .password-input-wrapper {
+  .password-input-container {
     position: relative;
     width: 100%;
-    display: flex;
-    align-items: center;
   }
   
-  .password-input-wrapper input {
+  .password-input-container input {
+    padding-right: 36px; /* Make space for the eye icon */
     width: 100%;
-    padding-right: 40px; /* Space for the eye icon */
   }
   
   .password-toggle {
@@ -418,7 +416,7 @@
     width: 32px;
     border-radius: 4px;
     transition: all 0.2s ease;
-    z-index: 2;
+    z-index: 10;
   }
   
   .password-toggle:hover {

@@ -730,15 +730,17 @@ async function updateUserSettings(sectionParam) {
           try {
             // Reauthenticate user with current password
             try {
-              const credential = EmailAuthProvider.credential(user.email, currentPassword)
-              await reauthenticateWithCredential(user, credential)
+              const credential = EmailAuthProvider.credential(user.email, currentPassword);
+              await reauthenticateWithCredential(user, credential);
               // Clear any existing error if authentication succeeds
-              validationManager.clearError(currentPasswordInput)
+              validationManager.clearError(currentPasswordInput);
             } catch (error) {
-              console.error('Authentication error:', error)
+              console.error('Authentication error:', error);
               // Show error under current password field
-              validationManager.showError(currentPasswordInput, 'Incorrect current password. Please try again.')
-              throw new Error('Incorrect current password')
+              validationManager.showError(currentPasswordInput, 'Incorrect current password. Please try again.');
+              // Scroll to the error message
+              currentPasswordInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              throw new Error('Incorrect current password. Please check your current password and try again.');
             }
               
             // Update password in Firebase Auth
@@ -881,42 +883,54 @@ if (confirmPasswordInput && newPasswordInput) {
 // Initialize password toggle buttons
 function initializePasswordToggles() {
   document.querySelectorAll('.password-toggle').forEach(toggle => {
-    // Make sure we don't add multiple event listeners
-    toggle.removeEventListener('click', togglePasswordVisibility);
-    toggle.addEventListener('click', togglePasswordVisibility);
+    // Remove any existing event listeners to prevent duplicates
+    const newToggle = toggle.cloneNode(true);
+    toggle.parentNode.replaceChild(newToggle, toggle);
     
-    // Initialize the eye icon based on input type
-    const targetId = toggle.getAttribute('data-target');
-    const input = document.getElementById(targetId);
-    if (input) {
-      const icon = toggle.querySelector('i');
-      if (icon) {
-        icon.className = input.type === 'password' ? 'fas fa-eye-slash' : 'fas fa-eye';
+    // Add click event to toggle password visibility
+    newToggle.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      // Check if account section is in edit mode
+      const accountSection = document.querySelector('.edit-btn[data-section="account"]');
+      if (accountSection && !accountSection.classList.contains('editing')) {
+        return; // Don't toggle if not in edit mode
       }
-    }
+      
+      const targetId = this.getAttribute('data-target');
+      const input = document.getElementById(targetId);
+      const icon = this.querySelector('i');
+      
+      if (input && !input.disabled) {
+        if (input.type === 'password') {
+          input.type = 'text';
+          icon.classList.remove('fa-eye-slash');
+          icon.classList.add('fa-eye');
+        } else {
+          input.type = 'password';
+          icon.classList.remove('fa-eye');
+          icon.classList.add('fa-eye-slash');
+        }
+      }
+    });
   });
 }
 
-// Toggle password visibility function
-function togglePasswordVisibility(e) {
-  const toggle = e.currentTarget;
-  const targetId = toggle.getAttribute('data-target');
-  const input = document.getElementById(targetId);
-  
-  if (input) {
-    const icon = toggle.querySelector('i');
-    if (input.type === 'password') {
-      input.type = 'text';
-      icon.className = 'fas fa-eye';
-    } else {
-      input.type = 'password';
-      icon.className = 'fas fa-eye-slash';
-    }
-  }
+// Re-initialize toggles when entering edit mode
+function setupEditModeListeners() {
+  document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      // Small delay to ensure the DOM has updated
+      setTimeout(initializePasswordToggles, 50);
+    });
+  });
 }
 
-// Initialize toggles when the page loads
-document.addEventListener('DOMContentLoaded', initializePasswordToggles);
+// Initialize toggles when the page loads and set up edit mode listeners
+document.addEventListener('DOMContentLoaded', () => {
+  initializePasswordToggles();
+  setupEditModeListeners();
+});
 
 // Form submission
 const form = document.querySelector("form")
