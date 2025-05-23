@@ -113,12 +113,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     onAuthStateChanged(auth, async (user) => {
       if (user) {
+        currentUser = user; // Set the currentUser variable
         await loadUserProfile(user)
         // await loadCurrentOrders(user)
         // await loadRecentOrders(user)
         // await loadFavorites(user)
         // initializeUIInteractions()
       } else {
+        currentUser = null; // Clear currentUser when signed out
         showMessage("You are not signed in. Please log in.", "error")
       }
     })
