@@ -880,56 +880,52 @@ if (confirmPasswordInput && newPasswordInput) {
   })
 }
 
-// Initialize password toggle buttons
-function initializePasswordToggles() {
+// Simple and reliable password toggle functionality
+function setupPasswordToggles() {
+  // Function to toggle password visibility
+  const togglePassword = (toggle) => {
+    const targetId = toggle.getAttribute('data-target');
+    const input = document.getElementById(targetId);
+    const icon = toggle.querySelector('i');
+    
+    if (!input || !icon) return;
+    
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.classList.remove('fa-eye-slash');
+      icon.classList.add('fa-eye');
+    } else {
+      input.type = 'password';
+      icon.classList.remove('fa-eye');
+      icon.classList.add('fa-eye-slash');
+    }
+  };
+  
+  // Set up click handlers for all password toggles
   document.querySelectorAll('.password-toggle').forEach(toggle => {
-    // Remove any existing event listeners to prevent duplicates
+    // Remove any existing event listeners
     const newToggle = toggle.cloneNode(true);
     toggle.parentNode.replaceChild(newToggle, toggle);
     
-    // Add click event to toggle password visibility
-    newToggle.addEventListener('click', function(e) {
+    // Add new click handler
+    newToggle.addEventListener('click', (e) => {
       e.preventDefault();
-      
-      // Check if account section is in edit mode
-      const accountSection = document.querySelector('.edit-btn[data-section="account"]');
-      if (accountSection && !accountSection.classList.contains('editing')) {
-        return; // Don't toggle if not in edit mode
-      }
-      
-      const targetId = this.getAttribute('data-target');
-      const input = document.getElementById(targetId);
-      const icon = this.querySelector('i');
-      
-      if (input && !input.disabled) {
-        if (input.type === 'password') {
-          input.type = 'text';
-          icon.classList.remove('fa-eye-slash');
-          icon.classList.add('fa-eye');
-        } else {
-          input.type = 'password';
-          icon.classList.remove('fa-eye');
-          icon.classList.add('fa-eye-slash');
-        }
-      }
+      togglePassword(newToggle);
     });
   });
 }
 
-// Re-initialize toggles when entering edit mode
-function setupEditModeListeners() {
-  document.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-      // Small delay to ensure the DOM has updated
-      setTimeout(initializePasswordToggles, 50);
-    });
-  });
-}
-
-// Initialize toggles when the page loads and set up edit mode listeners
+// Initialize password toggles when the page loads
 document.addEventListener('DOMContentLoaded', () => {
-  initializePasswordToggles();
-  setupEditModeListeners();
+  setupPasswordToggles();
+  
+  // Re-initialize toggles when entering edit mode
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.edit-btn[data-section="account"]')) {
+      // Small delay to ensure the DOM has updated
+      setTimeout(setupPasswordToggles, 100);
+    }
+  });
 });
 
 // Form submission
