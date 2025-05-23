@@ -126,34 +126,49 @@ class ValidationManager {
     return true
   }
 
-  showError(input, message) {
+  showError(input, message, customId = '') {
     if (!input) return
 
+    // Clear any existing error for this input
+    this.clearError(input)
+    
+    // Create error element
     const errorElement = document.createElement("div")
+    const errorId = customId || `${input.id}-error`
+    errorElement.id = errorId
     errorElement.className = "error-message show"
     errorElement.innerHTML = `
       <i class="fas fa-exclamation-circle"></i>
       <span>${message}</span>
     `
 
-    // Create error container if it doesn't exist
+    // Find or create error container
     let errorContainer = input.parentElement?.querySelector(".error-container")
     if (!errorContainer) {
       errorContainer = document.createElement("div")
       errorContainer.className = "error-container"
-      input.parentElement?.appendChild(errorContainer)
+      
+      // Insert the error container after the input's parent (password-input-container)
+      const inputContainer = input.closest('.password-input-container') || input.parentElement
+      inputContainer.parentNode.insertBefore(errorContainer, inputContainer.nextSibling)
     }
-
+    
+    // Clear any existing errors in the container
+    errorContainer.innerHTML = ''
     errorContainer.appendChild(errorElement)
+    
+    // Add error class to input
     input.classList.add("error")
-    input.style.borderColor = "#ff4444"
-    input.style.backgroundColor = "#fff0f0"
-
-    // Store error in map
-    this.errors.set(input.id, message)
-
+    
     // Scroll to the error
-    input.scrollIntoView({ behavior: "smooth", block: "center" })
+    setTimeout(() => {
+      input.scrollIntoView({ behavior: "smooth", block: "center" })
+    }, 100)
+    
+    // Store error in map
+    this.errors.set(input.id, { message, element: errorElement })
+    
+    return errorElement
   }
 
   clearError(input) {
@@ -163,9 +178,25 @@ class ValidationManager {
     input.style.borderColor = ""
     input.style.backgroundColor = ""
 
-    const errorContainer = input.parentElement?.querySelector(".error-container")
+    // Find the error container that's a sibling of the input's container
+    const inputContainer = input.closest('.password-input-container') || input.parentElement
+    const errorContainer = inputContainer?.nextElementSibling?.classList?.contains('error-container') 
+      ? inputContainer.nextElementSibling 
+      : null
+
     if (errorContainer) {
-      errorContainer.remove()
+      // Remove the specific error message
+      const errorId = `${input.id}-error`
+      const errorElement = errorContainer.querySelector(`#${errorId}`)
+      
+      if (errorElement) {
+        errorContainer.removeChild(errorElement)
+      }
+      
+      // If no more errors in container, remove it
+      if (errorContainer.children.length === 0) {
+        errorContainer.remove()
+      }
     }
 
     // Remove error from map
@@ -269,7 +300,7 @@ function showMessage(message, type = "success") {
 }
 
 function checkPasswordStrength(password) {
-  if (!password)
+  if (!password) {
     return {
       length: false,
       upper: false,
@@ -278,7 +309,10 @@ function checkPasswordStrength(password) {
       special: false,
       score: 0,
       isValid: false,
+      message: 'Password is required',
+      errorElement: 'new-password-error'
     }
+  }
 
   const criteria = {
     length: password.length >= 8,
@@ -290,11 +324,25 @@ function checkPasswordStrength(password) {
 
   const score = Object.values(criteria).filter(Boolean).length
   const isValid = Object.values(criteria).every(Boolean)
+  
+  // Generate a user-friendly message about missing requirements
+  const missingRequirements = []
+  if (!criteria.length) missingRequirements.push('at least 8 characters')
+  if (!criteria.upper) missingRequirements.push('one uppercase letter')
+  if (!criteria.lower) missingRequirements.push('one lowercase letter')
+  if (!criteria.number) missingRequirements.push('one number')
+  if (!criteria.special) missingRequirements.push('one special character')
+  
+  const message = missingRequirements.length > 0 
+    ? `Password must contain: ${missingRequirements.join(', ')}`
+    : 'Password meets all requirements'
 
   return {
     ...criteria,
     score,
     isValid,
+    message: isValid ? 'Password is strong' : message,
+    errorElement: 'new-password-error'
   }
 }
 
@@ -655,20 +703,53 @@ async function updateUserSettings(sectionParam) {
         }
 
         if (newPassword) {
-          if (!validationManager.validateField(currentPasswordInput, ["required"])) {
-            throw new Error("Current password is required to change password")
+          // Clear previous errors
+          validationManager.clearError(currentPasswordInput)
+          validationManager.clearError(newPasswordInput)
+          validationManager.clearError(confirmPasswordInput)
+            
+          // Validate current password is provided
+          if (!currentPassword) {
+            validationManager.showError(currentPasswordInput, "Current password is required")
+            throw new Error("Current password is required")
+          }
+            
+          // Check if new password and confirm password match
+          if (newPassword !== confirmPasswordInput.value) {
+            validationManager.showError(confirmPasswordInput, "Passwords do not match")
+            throw new Error("Passwords do not match")
           }
 
+          // Check password strength
           const passwordStrength = checkPasswordStrength(newPassword)
           if (!passwordStrength.isValid) {
-            throw new Error("Password does not meet requirements")
+            validationManager.showError(newPasswordInput, passwordStrength.message, 'new-password-error')
+            throw new Error("Password does not meet all requirements")
           }
 
           try {
-            const credential = EmailAuthProvider.credential(user.email, currentPassword)
-            await reauthenticateWithCredential(user, credential)
+            // Reauthenticate user with current password
+            try {
+              const credential = EmailAuthProvider.credential(user.email, currentPassword)
+              await reauthenticateWithCredential(user, credential)
+              // Clear any existing error if authentication succeeds
+              validationManager.clearError(currentPasswordInput)
+            } catch (error) {
+              console.error('Authentication error:', error)
+              // Show error under current password field
+              validationManager.showError(currentPasswordInput, 'Incorrect current password. Please try again.')
+              throw new Error('Incorrect current password')
+            }
+              
+            // Update password in Firebase Auth
             await updatePassword(user, newPassword)
+              
+            // Clear password fields after successful update
+            currentPasswordInput.value = ''
+            newPasswordInput.value = ''
+            confirmPasswordInput.value = ''
 
+            // Update password metadata
             updateData.account.passwordMetadata = {
               ...(currentData.account?.passwordMetadata || {}),
               lastChanged: new Date().toISOString(),
@@ -680,6 +761,7 @@ async function updateUserSettings(sectionParam) {
             throw new Error("Failed to update password: " + error.message)
           }
         }
+        
 
         if (emailInput.value !== user.email) {
           try {
@@ -760,19 +842,27 @@ if (newPasswordInput) {
 
     if (passwordStrengthIndicator) {
       const strengthText = ["Weak", "Fair", "Good", "Strong", "Very Strong"][strength.score - 1] || ""
-      const strengthColor = ["red", "orange", "yellow", "lightgreen", "green"][strength.score - 1] || ""
+      const strengthColor = ["#ff4444", "#ff9800", "#ffc107", "#8bc34a", "#4caf50"][strength.score - 1] || ""
 
       passwordStrengthIndicator.textContent = strengthText
       passwordStrengthIndicator.style.color = strengthColor
     }
 
+    // Clear previous error if all requirements are met
+    if (strength.isValid) {
+      validationManager.clearError(newPasswordInput)
+    } else {
+      // Show specific error message for password requirements
+      validationManager.showError(newPasswordInput, strength.message, 'new-password-error')
+    }
+
     if (passwordRules) {
       // Update password rules indicators
-      document.getElementById("rule-length").style.color = strength.length ? "green" : "red"
-      document.getElementById("rule-uppercase").style.color = strength.upper ? "green" : "red"
-      document.getElementById("rule-lowercase").style.color = strength.lower ? "green" : "red"
-      document.getElementById("rule-number").style.color = strength.number ? "green" : "red"
-      document.getElementById("rule-special").style.color = strength.special ? "green" : "red"
+      document.getElementById("rule-length").style.color = strength.length ? "#4caf50" : "#ff4444"
+      document.getElementById("rule-uppercase").style.color = strength.upper ? "#4caf50" : "#ff4444"
+      document.getElementById("rule-lowercase").style.color = strength.lower ? "#4caf50" : "#ff4444"
+      document.getElementById("rule-number").style.color = strength.number ? "#4caf50" : "#ff4444"
+      document.getElementById("rule-special").style.color = strength.special ? "#4caf50" : "#ff4444"
     }
   })
 }
@@ -781,12 +871,52 @@ if (newPasswordInput) {
 if (confirmPasswordInput && newPasswordInput) {
   confirmPasswordInput.addEventListener("input", function () {
     if (this.value !== newPasswordInput.value) {
-      validationManager.showError(this, "Passwords do not match")
+      validationManager.showError(this, "Passwords do not match", 'confirm-password-error')
     } else {
       validationManager.clearError(this)
     }
   })
 }
+
+// Initialize password toggle buttons
+function initializePasswordToggles() {
+  document.querySelectorAll('.password-toggle').forEach(toggle => {
+    // Make sure we don't add multiple event listeners
+    toggle.removeEventListener('click', togglePasswordVisibility);
+    toggle.addEventListener('click', togglePasswordVisibility);
+    
+    // Initialize the eye icon based on input type
+    const targetId = toggle.getAttribute('data-target');
+    const input = document.getElementById(targetId);
+    if (input) {
+      const icon = toggle.querySelector('i');
+      if (icon) {
+        icon.className = input.type === 'password' ? 'fas fa-eye-slash' : 'fas fa-eye';
+      }
+    }
+  });
+}
+
+// Toggle password visibility function
+function togglePasswordVisibility(e) {
+  const toggle = e.currentTarget;
+  const targetId = toggle.getAttribute('data-target');
+  const input = document.getElementById(targetId);
+  
+  if (input) {
+    const icon = toggle.querySelector('i');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.className = 'fas fa-eye';
+    } else {
+      input.type = 'password';
+      icon.className = 'fas fa-eye-slash';
+    }
+  }
+}
+
+// Initialize toggles when the page loads
+document.addEventListener('DOMContentLoaded', initializePasswordToggles);
 
 // Form submission
 const form = document.querySelector("form")

@@ -154,7 +154,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const profileImg = document.querySelector(".profile-img");
 
       if (userNameEl) {
-        userNameEl.textContent = userData.companyName || `${userData.personalInfo?.firstName || ''} ${userData.personalInfo?.lastName || ''}`.trim() || userData.name || "Vendor Name";
+        // Set the vendor's name to 'Juswa Santos' as the default
+        userNameEl.textContent = userData.companyName || 
+                               `${userData.personalInfo?.firstName || ''} ${userData.personalInfo?.lastName || ''}`.trim() || 
+                               userData.name || 
+                               "Juswa Santos";
       }
       if (userEmailEl) {
         userEmailEl.textContent = userData.email || userData.account?.email || user.email || "vendor@example.com";
