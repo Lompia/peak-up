@@ -15,6 +15,8 @@
   
   <!-- Add shared navigation script -->
   <script src="../../shared-navigation.js"></script>
+  <!-- Add cart service script -->
+  <script src="../../cart-service.js"></script>
   <style>
     /* Loading Screen Styles */
     .loading-screen {
@@ -52,6 +54,60 @@
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
+    
+    /* Message Styles */
+    @keyframes slideIn {
+      to {
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+    
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-20px);
+      }
+    }
+    
+    .message {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      padding: 12px 24px;
+      border-radius: 6px;
+      color: white;
+      font-weight: 500;
+      z-index: 3000;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      animation: slideIn 0.3s forwards;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 90%;
+      text-align: center;
+    }
+    
+    .message.success {
+      background-color: #2ecc71;
+    }
+    
+    .message.error {
+      background-color: #e74c3c;
+    }
+    
+    .message.info {
+      background-color: #3498db;
+    }
+    
+    .message.warning {
+      background-color: #f39c12;
+      color: #333;
+    }
+    
+    .message.fade-out {
+      animation: fadeOut 0.3s forwards;
+    }
   </style>
 </head>
 <body>
@@ -67,7 +123,7 @@
         <i class="fas fa-box"></i>
         <span>Orders</span>
       </div>
-      <div class="dashboard-item" data-page="menu" onclick="location.href='/MenuList.html'">
+      <div class="dashboard-item" data-page="menu" onclick="location.href='../../MenuList.html'">
         <i class="fas fa-utensils"></i>
         <span>Menu</span>
       </div>
@@ -95,12 +151,8 @@
         <a href="../../LandingPage-loggedin.html" class="logo-link">
           <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
         </a>
-        <a href="../FacultyProfile/FacultyProfile.html" class="profile-link">
-          <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile" class="profile-img">
-        </a>
       </div>
-
-      <div id="cart-icon" style="position: relative; margin-left: auto; margin-right: 20px;">
+      <div id="cart-icon" style="position: relative; margin-left: auto; margin-right: 20px; cursor:pointer;">
         <i class="fas fa-shopping-cart fa-lg"></i>
         <span id="cart-count" class="cart-count">0</span>
       </div>
@@ -160,8 +212,12 @@
       <div class="order-card-footer">
         <div class="order-total">Total: <span class="total-amount"></span></div>
         <div class="order-actions">
-          <button class="order-ready-btn">Order is Ready Pick Up</button>
-          <button class="order-picked-btn">Order Picked Up</button>
+          <button class="order-ready-btn">
+            <i class="fas fa-check"></i> Order is Ready
+          </button>
+          <button class="order-picked-btn">
+            <i class="fas fa-check-double"></i> Order Picked Up
+          </button>
         </div>
       </div>
     </div>

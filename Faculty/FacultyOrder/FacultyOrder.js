@@ -1,27 +1,27 @@
 // Function to show loading screen
 function showLoadingScreen() {
-  const loadingScreen = document.querySelector('.loading-screen');
+  const loadingScreen = document.querySelector(".loading-screen")
   if (loadingScreen) {
-    loadingScreen.style.display = 'flex';
-    loadingScreen.style.opacity = '1';
+    loadingScreen.style.display = "flex"
+    loadingScreen.style.opacity = "1"
   }
 }
 
 // Function to hide loading screen
 function hideLoadingScreen() {
-  const loadingScreen = document.querySelector('.loading-screen');
+  const loadingScreen = document.querySelector(".loading-screen")
   if (loadingScreen) {
-    loadingScreen.style.opacity = '0';
+    loadingScreen.style.opacity = "0"
     setTimeout(() => {
-      loadingScreen.style.display = 'none';
-    }, 300);
+      loadingScreen.style.display = "none"
+    }, 300)
   }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
   // Show loading screen when starting to load
-  showLoadingScreen();
-  
+  showLoadingScreen()
+
   // Firebase configuration
   const firebaseConfig = {
     apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
@@ -32,148 +32,128 @@ document.addEventListener("DOMContentLoaded", async () => {
     appId: "1:39316395839:web:d685f27adbe81961d1658a",
   }
 
+  // Import Firebase modules
+  const firebase = window.firebase
+
   // Initialize Firebase
   try {
-    // Import Firebase modules
-    const firebase = window.firebase;
-
     // Check if Firebase is already initialized
     if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
+      firebase.initializeApp(firebaseConfig)
     }
 
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-    console.log("Firebase initialized successfully in FacultyOrder.js");
+    const auth = firebase.auth()
+    const db = firebase.firestore()
+    console.log("Firebase initialized successfully in FacultyOrder.js")
 
     // Initialize the order page functionality
-    await initializeOrderPage();
+    await initializeOrderPage(auth, db)
   } catch (error) {
-    console.error("Error initializing Firebase:", error);
+    console.error("Error initializing Firebase:", error)
   } finally {
     // Hide loading screen when done initializing
-    setTimeout(hideLoadingScreen, 500);
+    setTimeout(hideLoadingScreen, 500)
   }
-});
+})
 
 // Function to initialize order page functionality
-async function initializeOrderPage() {
-  console.log("Initializing order page functionality");
+function initializeOrderPage(auth, db) {
+  console.log("Initializing order page functionality")
 
   if (!window.firebase || !window.firebase.auth) {
-    console.error("Firebase not available");
-    return;
+    console.error("Firebase not available")
+    return
   }
 
   // Initialize hamburger menu functionality
-  const hamburger = document.getElementById("hamburger");
-  const body = document.body;
-  const container = document.querySelector(".container");
-  const sideMenu = document.querySelector(".side-menu");
+  const hamburger = document.getElementById("hamburger")
+  const body = document.body
+  const container = document.querySelector(".container")
+  const sideMenu = document.querySelector(".side-menu")
 
   if (hamburger) {
     hamburger.addEventListener("click", () => {
-      body.classList.toggle("drawer-open");
+      body.classList.toggle("drawer-open")
       // Store the menu state in localStorage
-      localStorage.setItem("menuOpen", body.classList.contains("drawer-open"));
-    });
+      localStorage.setItem("menuOpen", body.classList.contains("drawer-open"))
+    })
   }
 
   // Restore menu state from localStorage on page load
-  const menuOpen = localStorage.getItem("menuOpen") === "true";
+  const menuOpen = localStorage.getItem("menuOpen") === "true"
   if (menuOpen) {
-    body.classList.add("drawer-open");
+    body.classList.add("drawer-open")
   }
 
   // Close menu when clicking outside
   if (container && sideMenu && hamburger) {
     container.addEventListener("click", (e) => {
-      if (body.classList.contains("drawer-open") && 
-          !sideMenu.contains(e.target) && 
-          !hamburger.contains(e.target)) {
-        body.classList.remove("drawer-open");
-        localStorage.setItem("menuOpen", "false");
+      if (body.classList.contains("drawer-open") && !sideMenu.contains(e.target) && !hamburger.contains(e.target)) {
+        body.classList.remove("drawer-open")
+        localStorage.setItem("menuOpen", "false")
       }
-    });
+    })
   }
 
-  const auth = window.firebase.auth();
-  const db = window.firebase.firestore();
-
-  // Check if user is signed in
-  const user = auth.currentUser;
-  if (!user) {
-    console.error("No user signed in");
-    window.location.href = "/LandingPage.html";
-    return;
-  }
-
-  // Initialize tab functionality
-  const tabButtons = document.querySelectorAll(".sidebar-button");
-  const tabContents = document.querySelectorAll(".tab-content");
-  const tabHeader = document.querySelector(".tab-header h2");
+  // Tab and content elements
+  const tabButtons = document.querySelectorAll(".sidebar-button")
+  const tabContents = document.querySelectorAll(".tab-content")
+  const tabHeader = document.querySelector(".tab-header h2")
 
   // Handle tab switching
   tabButtons.forEach((button) => {
     button.addEventListener("click", () => {
       // Update active tab button
-      tabButtons.forEach((btn) => btn.classList.remove("active"));
-      button.classList.add("active");
+      tabButtons.forEach((btn) => btn.classList.remove("active"))
+      button.classList.add("active")
 
-      const tabId = button.getAttribute("data-tab");
-      tabContents.forEach((content) => content.classList.remove("active"));
-      document.getElementById(`${tabId}-content`).classList.add("active");
-      
-      // Update tab header text
+      // Update active tab content
+      const tabId = button.getAttribute("data-tab")
+      tabContents.forEach((content) => content.classList.remove("active"))
+      document.getElementById(`${tabId}-content`).classList.add("active")
+
+      // Update the tab header text
       if (tabHeader) {
         tabHeader.textContent = tabId
           .split("-")
           .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(" ");
+          .join(" ")
       }
-      
-      // Load orders for the selected tab
-      loadOrders(tabId);
-    });
-  });
-  
-  // Load initial tab (To Pick Up by default)
-  const initialTabButton = document.querySelector('.sidebar-button[data-tab="to-pick-up"]');
-  if (initialTabButton) {
-    initialTabButton.click();
-  }
 
-  // Initialize sign out functionality
-  const signOutBtn = document.getElementById("side-menu-signout");
-  if (signOutBtn) {
-    signOutBtn.addEventListener("click", async (e) => {
-      e.preventDefault();
-      try {
-        await auth.signOut();
-        window.location.href = "/LandingPage.html";
-      } catch (error) {
-        console.error("Error signing out:", error);
-      }
-    });
-  }
+      // Load orders for the selected tab
+      loadOrders(tabId, auth, db)
+    })
+  })
 
   // Check authentication status and load user orders
   auth.onAuthStateChanged(async (user) => {
     if (user) {
-      console.log("User is authenticated:", user.uid);
+      console.log("User is authenticated:", user.uid)
       // Update user profile in side menu
-      await updateUserProfile(user);
+      await updateUserProfile(user, db)
+
+      // Initialize cart service with the current user
+      if (window.cartService) {
+        await window.cartService.initialize(user)
+        updateCartCount()
+
+        // Add listener for cart changes
+        window.cartService.addListener(() => {
+          updateCartCount()
+        })
+      }
+
       // Load orders for the initial active tab
-      loadOrders("to-pick-up");
+      loadOrders("to-pick-up", auth, db)
     } else {
-      console.log("User is not authenticated");
+      console.log("User is not authenticated")
       // Redirect to login page
-      window.location.href = "/CustomerLogin/UserLogin/UserLogin.html";
+      window.location.href = "../../CustomerLogin/UserLogin/UserLogin.html"
     }
-  });
+  })
 
   // Function to update user profile in side menu
-  async function updateUserProfile(user) {
+  async function updateUserProfile(user, db) {
     try {
       // Try to get faculty data first
       let userDoc = await db.collection("faculty").doc(user.uid).get()
@@ -219,7 +199,7 @@ async function initializeOrderPage() {
   }
 
   // Function to load orders based on status
-  async function loadOrders(status) {
+  async function loadOrders(status, auth, db) {
     if (!auth.currentUser) return
 
     const userId = auth.currentUser.uid
@@ -230,6 +210,11 @@ async function initializeOrderPage() {
     }
 
     const contentDiv = document.getElementById(`${status}-content`)
+    if (!contentDiv) {
+      console.error(`Content div for ${status} not found`)
+      return
+    }
+
     contentDiv.innerHTML = '<div class="loader-container"><div class="loader"></div></div>'
 
     try {
@@ -260,7 +245,7 @@ async function initializeOrderPage() {
           <div class="empty-orders-message">
             <i class="fas fa-clipboard-list"></i>
             <p>No ${status.replace(/-/g, " ")} orders found</p>
-            ${status === "to-pick-up" ? '<a href="../../MenuList.html" class="browse-menu-btn">Browse Menu</a>' : ''}
+            ${status === "to-pick-up" ? '<a href="../../MenuList.html" class="browse-menu-btn">Browse Menu</a>' : ""}
           </div>
         `
         return
@@ -269,7 +254,7 @@ async function initializeOrderPage() {
       // Create order cards for each order
       ordersQuery.forEach((doc) => {
         const orderData = doc.data()
-        const orderCard = createOrderCard(doc.id, orderData)
+        const orderCard = createOrderCard(doc.id, orderData, db)
         contentDiv.appendChild(orderCard)
       })
     } catch (error) {
@@ -285,17 +270,17 @@ async function initializeOrderPage() {
   }
 
   // Function to create an order card from Firestore data
-  function createOrderCard(orderId, orderData) {
+  function createOrderCard(orderId, orderData, db) {
     const template = document.getElementById("order-template")
     const orderCard = template.content.cloneNode(true)
 
     // Set order ID and date
-    orderCard.querySelector(".order-title").textContent = `Order #${orderId.substring(0, 6)}`
+    orderCard.querySelector(".order-number").textContent = `Order #${orderId.substring(0, 6)}`
 
     // Format date
     const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()
     const formattedDate = formatDate(orderDate)
-    orderCard.querySelector(".order-date").textContent = formattedDate
+    orderCard.querySelector(".order-date").textContent = `Ordered on ${formattedDate}`
 
     // Add items to order
     const itemsContainer = orderCard.querySelector(".order-items")
@@ -305,55 +290,75 @@ async function initializeOrderPage() {
     if (orderData.items && Array.isArray(orderData.items)) {
       orderData.items.forEach((item) => {
         const itemElement = itemTemplate.content.cloneNode(true)
-        itemElement.querySelector(".item-name").textContent =
-          `${item.name} ${item.quantity > 1 ? `x${item.quantity}` : ""}`
-        itemElement.querySelector(".item-price").textContent = "₱" + item.price.toFixed(2)
+        itemElement.querySelector(".item-name").textContent = `${item.name} x${item.quantity}`
+        itemElement.querySelector(".item-price").textContent = `₱${(item.price * (item.quantity || 1)).toFixed(2)}`
         itemsContainer.appendChild(itemElement)
 
         totalAmount += item.price * (item.quantity || 1)
       })
     }
 
-    orderCard.querySelector(".total-amount").textContent = "₱" + totalAmount.toFixed(2)
+    orderCard.querySelector(".total-amount").textContent = `₱${totalAmount.toFixed(2)}`
 
-    // Show/hide action buttons based on status
+    // Set up action buttons
     const readyButton = orderCard.querySelector(".order-ready-btn")
     const pickedButton = orderCard.querySelector(".order-picked-btn")
 
+    // Store the order data as a data attribute
+    const order = {
+      id: orderId,
+      ...orderData,
+      orderDate: orderDate,
+      total: totalAmount,
+    }
+
     if (orderData.status === "pending") {
-      readyButton.style.display = "inline-block"
-      pickedButton.style.display = "inline-block"
+      // Show all action buttons for pending orders
+      if (readyButton) readyButton.style.display = "inline-block"
+      if (pickedButton) pickedButton.style.display = "inline-block"
 
-      readyButton.addEventListener("click", async () => {
-        try {
-          await db.collection("orders").doc(orderId).update({
-            status: "completed",
-          })
-          alert("Order marked as ready!")
-          loadOrders("to-pick-up")
-          loadOrders("completed")
-        } catch (error) {
-          console.error("Error updating order:", error)
-          alert("Failed to update order status. Please try again.")
-        }
-      })
+      // Set up ready button
+      if (readyButton) {
+        readyButton.addEventListener("click", async (e) => {
+          e.stopPropagation()
+          try {
+            await db.collection("orders").doc(orderId).update({
+              status: "completed",
+              updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+            })
+            showMessageToast("Order marked as ready!", "success")
+            loadOrders("to-pick-up", auth, db)
+            loadOrders("completed", auth, db)
+          } catch (error) {
+            console.error("Error updating order:", error)
+            showMessageToast("Failed to update order status. Please try again.", "error")
+          }
+        })
+      }
 
-      pickedButton.addEventListener("click", async () => {
-        try {
-          await db.collection("orders").doc(orderId).update({
-            status: "completed",
-          })
-          alert("Order marked as picked up!")
-          loadOrders("to-pick-up")
-          loadOrders("completed")
-        } catch (error) {
-          console.error("Error updating order:", error)
-          alert("Failed to update order status. Please try again.")
-        }
-      })
+      // Set up picked up button
+      if (pickedButton) {
+        pickedButton.addEventListener("click", async (e) => {
+          e.stopPropagation()
+          try {
+            await db.collection("orders").doc(orderId).update({
+              status: "completed",
+              pickedUpAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+              updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+            })
+            showMessageToast("Order marked as picked up!", "success")
+            loadOrders("to-pick-up", auth, db)
+            loadOrders("completed", auth, db)
+          } catch (error) {
+            console.error("Error updating order:", error)
+            showMessageToast("Failed to update order status. Please try again.", "error")
+          }
+        })
+      }
     } else {
-      readyButton.style.display = "none"
-      pickedButton.style.display = "none"
+      // Hide action buttons for non-pending orders
+      if (readyButton) readyButton.style.display = "none"
+      if (pickedButton) pickedButton.style.display = "none"
     }
 
     return orderCard.firstElementChild
@@ -368,23 +373,156 @@ async function initializeOrderPage() {
       minute: "2-digit",
     })
   }
-}
 
-// Make loadOrders available globally for the shared navigation
-window.loadOrders = (status) => {
-  initializeOrderPage()
-  const tabButtons = document.querySelectorAll(".sidebar-button")
-  let targetButton = null
-  tabButtons.forEach((button) => {
-    if (button.getAttribute("data-tab") === status) {
-      targetButton = button
+  // Function to show message toast
+  function showMessageToast(message, type = "success") {
+    // Remove any existing messages
+    const existingMessages = document.querySelectorAll(".message-toast")
+    existingMessages.forEach((msg) => msg.remove())
+
+    // Create message element
+    const messageDiv = document.createElement("div")
+    messageDiv.className = `message-toast ${type}-toast`
+    messageDiv.textContent = message
+
+    // Add styles if not already in CSS
+    messageDiv.style.position = "fixed"
+    messageDiv.style.bottom = "20px"
+    messageDiv.style.right = "20px"
+    messageDiv.style.padding = "12px 20px"
+    messageDiv.style.borderRadius = "4px"
+    messageDiv.style.backgroundColor = type === "success" ? "#4caf50" : "#f44336"
+    messageDiv.style.color = "white"
+    messageDiv.style.boxShadow = "0 2px 10px rgba(0, 0, 0, 0.2)"
+    messageDiv.style.zIndex = "1000"
+    messageDiv.style.opacity = "0"
+    messageDiv.style.transform = "translateY(20px)"
+    messageDiv.style.transition = "opacity 0.3s ease, transform 0.3s ease"
+
+    // Add to document
+    document.body.appendChild(messageDiv)
+
+    // Show message
+    setTimeout(() => {
+      messageDiv.style.opacity = "1"
+      messageDiv.style.transform = "translateY(0)"
+    }, 10)
+
+    // Hide and remove after delay
+    setTimeout(() => {
+      messageDiv.style.opacity = "0"
+      messageDiv.style.transform = "translateY(20px)"
+      setTimeout(() => {
+        messageDiv.remove()
+      }, 300)
+    }, 3000)
+  }
+
+  // Initialize sign out functionality
+  const signOutBtn = document.getElementById("side-menu-signout")
+  if (signOutBtn) {
+    signOutBtn.addEventListener("click", (e) => {
+      e.preventDefault()
+      const signoutModal = document.getElementById("signout-modal")
+      if (signoutModal) {
+        signoutModal.style.display = "flex"
+      }
+    })
+  }
+
+  // Set up sign out confirmation modal
+  const signoutModal = document.getElementById("signout-modal")
+  const cancelSignoutBtn = document.getElementById("cancel-signout")
+  const confirmSignoutBtn = document.getElementById("confirm-signout")
+
+  if (cancelSignoutBtn) {
+    cancelSignoutBtn.addEventListener("click", () => {
+      if (signoutModal) {
+        signoutModal.style.display = "none"
+      }
+    })
+  }
+
+  if (confirmSignoutBtn) {
+    confirmSignoutBtn.addEventListener("click", async () => {
+      try {
+        await auth.signOut()
+        window.location.href = "/CustomerLogin/UserLogin/UserLogin.html"
+      } catch (error) {
+        console.error("Error signing out:", error)
+        showMessageToast("Error signing out. Please try again.", "error")
+      }
+    })
+  }
+
+  // Close modal when clicking outside
+  if (signoutModal) {
+    window.addEventListener("click", (e) => {
+      if (e.target === signoutModal) {
+        signoutModal.style.display = "none"
+      }
+    })
+  }
+
+  // Shopping cart functionality - redirect to MenuList
+  const cartIcon = document.getElementById("cart-icon")
+  const cartCount = document.getElementById("cart-count")
+
+  // Update cart count on page load
+  updateCartCount()
+
+  // Set up cart icon click handler to redirect to MenuList
+  if (cartIcon) {
+    cartIcon.addEventListener("click", () => {
+      window.location.href = "../../MenuList.html"
+    })
+  }
+
+  // Function to update cart count
+  function updateCartCount() {
+    if (cartCount) {
+      let totalItems = 0
+
+      // If cart service is available and initialized, use it
+      if (window.cartService && window.cartService.isInitialized) {
+        totalItems = window.cartService.getTotalItems()
+      } else {
+        // Fallback to localStorage
+        const cartItems = JSON.parse(localStorage.getItem("cartItems") || "[]")
+        totalItems = cartItems.reduce((total, item) => total + item.quantity, 0)
+      }
+
+      cartCount.textContent = totalItems.toString()
+
+      if (totalItems > 0) {
+        cartCount.classList.add("visible")
+      } else {
+        cartCount.classList.remove("visible")
+      }
     }
-  })
+  }
 
-  if (targetButton) {
-    // Simulate a click on the target button
-    targetButton.click()
-  } else {
-    console.warn(`No tab found with id: ${status}`)
+  // Make loadOrders available globally for the shared navigation
+  window.loadOrders = (status) => {
+    const tabButtons = document.querySelectorAll(".sidebar-button")
+    let targetButton = null
+    tabButtons.forEach((button) => {
+      if (button.getAttribute("data-tab") === status) {
+        targetButton = button
+      }
+    })
+
+    if (targetButton) {
+      // Show loading screen
+      showLoadingScreen()
+
+      // Simulate a click on the target button
+      targetButton.click()
+
+      // Hide loading screen after 1 second
+      setTimeout(hideLoadingScreen, 1000)
+    } else {
+      console.warn(`No tab found with id: ${status}`)
+    }
   }
 }

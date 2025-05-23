@@ -557,34 +557,8 @@
       document.body.classList.add("drawer-open");
     }
     
-    // Handle orders button click
-    const ordersLink = document.getElementById('orders-link');
-    if (ordersLink) {
-      // Remove any existing event listeners
-      const newLink = ordersLink.cloneNode(true);
-      ordersLink.parentNode.replaceChild(newLink, ordersLink);
-      
-      newLink.addEventListener('click', function(e) {
-        e.preventDefault();
-        e.stopPropagation(); // Stop event from bubbling up
-        
-        // Determine if user is faculty based on localStorage
-        const isFaculty = localStorage.getItem("userType") === "faculty";
-        
-        // Navigate to appropriate orders page
-        if (isFaculty) {
-          console.log('Orders link clicked - redirecting to faculty orders');
-          window.location.href = 'Faculty/FacultyOrder/FacultyOrder.html';
-        } else {
-          console.log('Orders link clicked - redirecting to student orders');
-          window.location.href = 'Student/StudentOrder/StudentOrder.html';
-        }
-      });
-      
-      console.log('Orders link handler installed');
-    } else {
-      console.error('Orders link not found!');
-    }
+    // We'll let the MenuList.js handle the orders link click
+    // to avoid conflicts between multiple event handlers
   });
 </script>
 </body>
