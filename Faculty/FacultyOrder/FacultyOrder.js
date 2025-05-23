@@ -254,7 +254,8 @@ function initializeOrderPage(auth, db) {
       // Create order cards for each order
       ordersQuery.forEach((doc) => {
         const orderData = doc.data()
-        const orderCard = createOrderCard(doc.id, orderData, db)
+        // Pass auth to createOrderCard
+        const orderCard = createOrderCard(doc.id, orderData, auth, db)
         contentDiv.appendChild(orderCard)
       })
     } catch (error) {
@@ -270,7 +271,7 @@ function initializeOrderPage(auth, db) {
   }
 
   // Function to create an order card from Firestore data
-  function createOrderCard(orderId, orderData, db) {
+  function createOrderCard(orderId, orderData, auth, db) {
     const template = document.getElementById("order-template")
     const orderCard = template.content.cloneNode(true)
 
@@ -301,8 +302,9 @@ function initializeOrderPage(auth, db) {
     orderCard.querySelector(".total-amount").textContent = `₱${totalAmount.toFixed(2)}`
 
     // Set up action buttons
-    const readyButton = orderCard.querySelector(".order-ready-btn")
-    const pickedButton = orderCard.querySelector(".order-picked-btn")
+    const readyButton = orderCard.querySelector(".order-ready-btn");
+    const pickedButton = orderCard.querySelector(".order-picked-btn");
+    const cancelOrderBtn = orderCard.querySelector(".cancel-order-btn");
 
     // Store the order data as a data attribute
     const order = {
@@ -314,8 +316,17 @@ function initializeOrderPage(auth, db) {
 
     if (orderData.status === "pending") {
       // Show all action buttons for pending orders
-      if (readyButton) readyButton.style.display = "inline-block"
-      if (pickedButton) pickedButton.style.display = "inline-block"
+      if (readyButton) readyButton.style.display = "inline-block";
+      if (pickedButton) pickedButton.style.display = "inline-block";
+      if (cancelOrderBtn) {
+        cancelOrderBtn.style.display = "inline-block";
+        cancelOrderBtn.setAttribute("data-order", JSON.stringify(order)); // Store order data
+        cancelOrderBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const currentOrderData = JSON.parse(e.currentTarget.getAttribute("data-order"));
+          openCancelOrderModal(currentOrderData, auth, db);
+        });
+      }
 
       // Set up ready button
       if (readyButton) {
@@ -357,11 +368,112 @@ function initializeOrderPage(auth, db) {
       }
     } else {
       // Hide action buttons for non-pending orders
-      if (readyButton) readyButton.style.display = "none"
-      if (pickedButton) pickedButton.style.display = "none"
+      if (readyButton) readyButton.style.display = "none";
+      if (pickedButton) pickedButton.style.display = "none";
+      if (cancelOrderBtn) cancelOrderBtn.style.display = "none";
     }
 
     return orderCard.firstElementChild
+  }
+
+  // Function to open the cancel order modal (adapted from StudentOrder.js)
+  function openCancelOrderModal(order, auth, db) {
+    const modal = document.getElementById("cancel-order-modal");
+    const closeModalButton = modal.querySelector(".close-modal");
+    const cancelButton = modal.querySelector("#cancel-cancellation");
+    const confirmButton = modal.querySelector("#confirm-cancellation");
+    const otherReasonInput = document.getElementById("other-reason");
+    const reasonOptions = document.querySelectorAll('input[name="cancellationReason"]');
+
+    // Reset form
+    reasonOptions.forEach((option) => (option.checked = false));
+    otherReasonInput.value = "";
+    otherReasonInput.style.display = "none";
+
+    modal.classList.add("active");
+    document.body.style.overflow = "hidden";
+
+    const closeModalHandler = () => {
+      modal.classList.remove("active");
+      document.body.style.overflow = "";
+      // Clean up event listeners to prevent multiple executions
+      closeModalButton.onclick = null;
+      cancelButton.onclick = null;
+      confirmButton.onclick = null;
+      window.onclick = null;
+      reasonOptions.forEach(option => {
+        const newOption = option.cloneNode(true);
+        option.parentNode.replaceChild(newOption, option);
+      });
+    };
+
+    closeModalButton.onclick = closeModalHandler;
+    cancelButton.onclick = closeModalHandler;
+
+    window.onclick = (event) => {
+      if (event.target === modal) {
+        closeModalHandler();
+      }
+    };
+
+    reasonOptions.forEach((option) => {
+      option.addEventListener("change", () => {
+        otherReasonInput.style.display = option.value === "Other" ? "block" : "none";
+      });
+    });
+
+    confirmButton.onclick = async () => {
+      const selectedReason = document.querySelector('input[name="cancellationReason"]:checked');
+      if (!selectedReason) {
+        showMessage("Please select a reason for cancellation.", "error");
+        return;
+      }
+      let reason = selectedReason.value;
+      if (reason === "Other") {
+        reason = otherReasonInput.value.trim();
+        if (!reason) {
+          showMessage("Please specify the reason for cancellation.", "error");
+          return;
+        }
+      }
+
+      try {
+        confirmButton.disabled = true;
+        confirmButton.textContent = "Cancelling...";
+
+        await db.collection("orders").doc(order.id).update({
+          status: "cancelled",
+          cancelledAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+          cancellationReason: reason,
+          updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        
+        // Attempt to update in faculty's orders subcollection if it exists (similar to student logic)
+        try {
+          const userDoc = await db.collection("faculty").doc(auth.currentUser.uid).get();
+          if (userDoc.exists && userDoc.data().orders) { // Check if orders subcollection might exist
+            await db.collection("faculty").doc(auth.currentUser.uid).collection("orders").doc(order.id).update({
+              status: "cancelled",
+              cancelledAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+              cancellationReason: reason,
+            });
+          }
+        } catch (userOrderError) {
+          console.warn("Could not update order in faculty subcollection:", userOrderError);
+        }
+
+        closeModalHandler();
+        showMessage("Order has been cancelled successfully.", "success");
+        loadOrders("to-pick-up", auth, db);
+        loadOrders("cancelled", auth, db);
+      } catch (error) {
+        console.error("Error cancelling order:", error);
+        showMessage("Failed to cancel order. Please try again.", "error");
+      } finally {
+        confirmButton.disabled = false;
+        confirmButton.textContent = "Confirm Cancellation";
+      }
+    };
   }
 
   // Helper function to format dates
@@ -372,6 +484,20 @@ function initializeOrderPage(auth, db) {
       hour: "2-digit",
       minute: "2-digit",
     })
+  }
+
+  // Function to show a message to the user (from StudentOrder.js)
+  function showMessage(message, type = "info") {
+    const messageDiv = document.createElement("div");
+    messageDiv.className = `message ${type}`;
+    messageDiv.textContent = message;
+
+    document.body.appendChild(messageDiv);
+
+    setTimeout(() => {
+      messageDiv.classList.add("fade-out");
+      setTimeout(() => messageDiv.remove(), 300);
+    }, 5000);
   }
 
   // Function to show message toast
