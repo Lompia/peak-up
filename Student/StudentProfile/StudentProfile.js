@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js"
 
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
@@ -14,6 +15,11 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
 const db = getFirestore(app)
+const storage = getStorage(app)
+
+// DOM Elements
+const profilePictureUpload = document.getElementById('profilePictureUpload');
+const profilePictureDisplay = document.getElementById('profilePictureDisplay');
 
 const loadingIndicator = document.getElementById("loading-indicator")
 const errorContainer = document.getElementById("error-container")
@@ -92,15 +98,23 @@ function updateAllProfileFields(user, userData) {
   updateField("email", `Email: ${userData.account?.email || user.email || "-"}`)
 
   // Update profile pictures if available
-  const profilePicUrl =
-    userData.profilePicture ||
-    "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4"
+  let profilePicUrl = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4";
+  
+  // Check for base64 image data first
+  if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+    profilePicUrl = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+  } else if (userData.profilePicture) {
+    // Fallback to URL if base64 is not available
+    profilePicUrl = userData.profilePicture;
+  }
+  
+  // Update all profile picture elements on the page
   document.querySelectorAll(".profile-picture, .profile-picture-mini").forEach((img) => {
-    img.src = profilePicUrl
+    img.src = profilePicUrl;
     img.onerror = () => {
-      img.src = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4"
-    }
-  })
+      img.src = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4";
+    };
+  });
 
   // Store data in sessionStorage for edit page
   const editData = {
@@ -196,3 +210,89 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 })
 
+// Add event listener for profile picture upload
+if (profilePictureUpload) {
+  profilePictureUpload.addEventListener('change', handleProfilePictureUpload);
+}
+
+// Handle profile picture upload
+async function handleProfilePictureUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const user = auth.currentUser;
+  if (!user) {
+    showErrorMessage("User not authenticated. Please refresh.", "error");
+    return;
+  }
+
+  // Validate file type and size
+  const allowedTypes = ["image/jpeg", "image/png", "image/gif"];
+  if (!allowedTypes.includes(file.type)) {
+    showErrorMessage("Invalid file type. Please select a JPG, PNG, or GIF.", "error");
+    if(profilePictureUpload) profilePictureUpload.value = ''; // Clear the input
+    return;
+  }
+  
+  const maxSize = 1 * 1024 * 1024; // 1MB
+  if (file.size > maxSize) {
+    showErrorMessage("File is too large. Maximum size is 1MB.", "error");
+    if(profilePictureUpload) profilePictureUpload.value = ''; // Clear the input
+    return;
+  }
+
+  // Show loading state
+  showLoadingState(true);
+
+  // Read the file as base64
+  const reader = new FileReader();
+  reader.readAsDataURL(file);
+
+  reader.onload = async () => {
+    try {
+      const base64DataWithPrefix = reader.result;
+      const parts = base64DataWithPrefix.split(',');
+      if (parts.length !== 2) {
+          throw new Error("Invalid Base64 string format");
+      }
+      const mimeType = parts[0].substring(parts[0].indexOf(':') + 1, parts[0].indexOf(';'));
+      const base64Data = parts[1];
+
+      // Update user document with the image data
+      const userDocRef = doc(db, "students", user.uid);
+      await updateDoc(userDocRef, {
+        profilePictureBase64: base64Data,
+        profilePictureMimeType: mimeType,
+        profilePictureLastUpdated: serverTimestamp()
+      });
+
+      showTemporaryMessage("success", "Profile picture updated successfully!");
+      
+      // Update the displayed image
+      const dataUrl = `data:${mimeType};base64,${base64Data}`;
+      if (profilePictureDisplay) {
+        profilePictureDisplay.src = dataUrl;
+      }
+      
+      // Update all profile picture instances on the page
+      const allProfilePics = document.querySelectorAll(".profile-picture, .profile-picture-mini");
+      allProfilePics.forEach(img => {
+        img.src = dataUrl;
+      });
+
+    } catch (error) {
+      console.error("Error updating profile picture:", error);
+      showErrorMessage("Failed to update profile picture. Please try again.", "error");
+    } finally {
+      showLoadingState(false);
+      if(profilePictureUpload) profilePictureUpload.value = '';
+    }
+  };
+
+  reader.onerror = (error) => {
+    console.error("Error reading file:", error);
+    showErrorMessage("Error reading image file.", "error");
+    showLoadingState(false);
+    if(profilePictureUpload) profilePictureUpload.value = '';
+  };
+}

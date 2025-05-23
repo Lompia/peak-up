@@ -77,10 +77,11 @@
           <div class="profile-header">
             <div class="profile-info">
               <div class="profile-image-container">
-                <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" />
-                <a href="AccountSettingsStudent.html" class="edit-icon">
+                <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Profile Picture" class="profile-picture" id="profilePictureDisplay" />
+                <label for="profilePictureUpload" class="edit-icon" id="editProfilePicIcon">
                   <i class="fas fa-camera"></i>
-                </a>
+                </label>
+                <input type="file" id="profilePictureUpload" accept="image/*" style="display: none;">
               </div>
               <div class="profile-details">
                 <h2 id="profile-name" class="profile-name">Loading...</h2>
