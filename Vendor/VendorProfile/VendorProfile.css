@@ -1,28 +1,63 @@
+:root {
+  --primary-color: #376c03;
+  --secondary-color: #396c03;
+  --accent-color: #2a5002;
+  --success-color: #2ecc71;
+  --warning-color: #f1c40f;
+  --background-color: #f8f8f0;
+  --text-color: #333;
+  --border-color: #e8e8e8;
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --header-height: 64px; /* Adjusted to match StudentProfile.html header */
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
-  font-family: Inter, sans-serif;
-  background-color: #f8f9fa;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  line-height: 1.6;
 }
 
-.faculty-profile {
+/* Dashboard Layout */
+.dashboard-container {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: column; /* Vendor profile doesn't have a sidebar in this design */
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
 }
 
+/* Header */
 .header {
   width: 100%;
-  background-color: #376C03;
+  background-color: var(--primary-color); /* #376c03 */
+  height: var(--header-height);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 30px;
-  height: 64px;
+  padding: 12px 20px; /* Consistent padding */
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.header-left a {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  transition: transform 0.2s ease;
+}
+
+.header-left a:hover {
+  transform: scale(1.05);
 }
 
 .logo {
@@ -30,53 +65,117 @@ body {
   height: 40px;
   object-fit: contain;
   border-radius: 50%;
-  background-color: #4a772f;
+  /* background-color: var(--primary-color); */ /* Logo itself has background */
 }
 
 .header-right {
   display: flex;
-  gap: 15px;
+  gap: 10px; /* Consistent gap */
 }
 
+.edit-button,
 .sign-out-button,
 .home-button {
-  background-color: #396c03;
+  background-color: var(--secondary-color); /* #396c03 */
   border: none;
-  border-radius: 0.375rem;
-  padding: 10px 20px;
-  font-size: 15px;
+  border-radius: 0.375rem; /* 6px */
+  padding: 8px 16px; /* Consistent padding */
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s ease;
   text-decoration: none;
   color: white;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
+.edit-button:hover,
 .sign-out-button:hover,
 .home-button:hover {
-  background-color: #2a5002;
+  background-color: var(--accent-color); /* #2a5002 */
 }
 
-.profile-container {
-  width: 100%;
-  max-width: 1200px;
-  margin-top: 40px;
+/* Loading Message */
+.loading-message {
+  text-align: center;
+  padding: 25px;
+  font-size: 1.2em;
+  color: var(--text-color);
+}
+
+/* Main Content Area */
+.main-content {
+  flex: 1;
+  padding: 20px; /* Add some padding around the content */
+}
+
+.dashboard-content {
+  max-width: 1200px; /* Max width for content */
+  margin: 0 auto; /* Center content */
+}
+
+/* Profile Section */
+.profile-section {
+  margin-bottom: 30px;
+}
+
+.profile-header {
+  background-color: var(--primary-color); /* Green background */
+  color: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
   display: flex;
-  justify-content: center;
+  align-items: center;
 }
 
 .profile-info {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 25px;
+  width: 100%;
+}
+
+.profile-image-container {
   position: relative;
+  flex-shrink: 0; /* Prevent image from shrinking */
 }
 
 .profile-picture {
-  width: 120px;
-  height: 140px;
+  width: 100px; /* Slightly larger than student's */
+  height: 100px;
+  border-radius: 50%;
   object-fit: cover;
-  border-radius: 10px;
+  border: 3px solid white;
+  background-color: #e0e0e0; /* Placeholder background */
+}
+
+.profile-image-container .edit-icon {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background-color: white;
+  color: var(--primary-color);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: background-color 0.2s ease;
+}
+
+.profile-image-container .edit-icon:hover {
+  background-color: #f0f0f0;
+}
+
+.profile-image-container .edit-icon i {
+  font-size: 0.9rem;
 }
 
 .profile-details {
@@ -85,168 +184,277 @@ body {
 }
 
 .profile-name {
-  font-size: 30px;
-  font-weight: 600;
+  font-size: 2rem; /* 32px */
+  font-weight: 700;
+  margin-bottom: 4px;
 }
 
-.profile-role {
-  font-size: 20px;
+.vendor-details {
+  font-size: 1rem; /* 16px */
   font-weight: 400;
-  margin-top: 8px;
+  opacity: 0.9;
+  margin-bottom: 2px;
 }
 
-.info-boxes {
-  width: 100%;
-  max-width: 1200px;
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-  margin-top: 30px;
-  padding: 0 20px 60px;
-}
-
-.info-section {
-  background-color: #fff;
-  border: 1px solid #000;
-  border-radius: 8px;
-  padding: 30px;
+/* Quick Actions */
+.quick-actions {
   margin-bottom: 30px;
-  width: 1200px;
 }
 
 .section-title {
-  font-size: 24px;
+  font-size: 1.75rem; /* 28px */
   font-weight: 600;
+  color: var(--text-color);
   margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border-color);
 }
 
-.info-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 30px;
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
 }
 
-.info-column {
-  flex: 1;
-  min-width: 250px;
-}
-
-.info-label {
-  font-size: 16px;
-  font-weight: 500;
-  color: #717171;
-  margin-top: 20px;
-  display: block;
-}
-
-.info-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: #000;
-  margin-top: 5px;
-}
-
-@media (max-width: 768px) {
-  .header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .header-right {
-    margin-top: 10px;
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .info-grid {
-    flex-direction: column;
-  }
-
-  .profile-info {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .profile-picture {
-    width: 100px;
-    height: 120px;
-  }
-}
-
-.dashboard-icons {
-  display: flex;
-  justify-content: space-around;
-  padding: 20px;
-  background-color: #f3f3f3;
+.action-card {
+  background-color: #fff;
   border-radius: 12px;
-  margin-top: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.dashboard-item {
+  padding: 25px;
+  text-align: center;
+  box-shadow: var(--card-shadow);
+  text-decoration: none;
+  color: var(--text-color);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
-  cursor: pointer;
-  color: #333;
-  transition: transform 0.2s, color 0.2s;
+  justify-content: center;
 }
 
-.edit-icon {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  color: #396c03;
-  font-size: 20px;
-  cursor: pointer;
-  transition: color 0.2s ease;
-  background-color: rgba(255, 255, 255, 0.7);
-  width: 36px;
-  height: 36px;
+.action-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+}
+
+.action-icon {
+  font-size: 2.5rem; /* 40px */
+  color: var(--primary-color);
+  margin-bottom: 15px;
+  background-color: #e8f5e9; /* Light green background for icon */
+  width: 70px;
+  height: 70px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
-  z-index: 10;
 }
 
-.edit-icon:hover {
-  color: #2a5002;
-  background-color: rgba(255, 255, 255, 0.9);
-}
-
-.edit-loading-indicator {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background-color: rgba(255, 255, 255, 0.9);
-  padding: 8px 12px;
-  border-radius: 20px;
-  font-size: 14px;
-  z-index: 11;
-}
-
-.spinner-small {
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(57, 108, 3, 0.3);
-  border-top-color: #396c03;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-.dashboard-item i {
-  font-size: 2rem;
+.action-card h3 {
+  font-size: 1.25rem; /* 20px */
+  font-weight: 600;
   margin-bottom: 8px;
 }
 
-.dashboard-item span {
+.action-card p {
+  font-size: 0.9rem; /* 14.4px */
+  color: #666;
+  line-height: 1.4;
+}
+
+/* Dashboard List Sections (Current Orders, Recent Orders, Sales, Announcements) */
+.dashboard-list-section {
+  background-color: #fff; /* Match student profile card background */
+  padding: 20px 25px;
+  margin-bottom: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* Softer shadow like student profile lists */
+}
+
+.dashboard-list-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dashboard-list-section .section-header h2 {
+  font-size: 1.4rem; /* Match student profile section title */
+  font-weight: 600;
+  color: var(--text-color);
+  /* Resetting any global .section-title styles if they conflict */
+  margin-bottom: 0; 
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.dashboard-list-section .view-all {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: color 0.2s ease, text-decoration 0.2s ease;
+}
+
+.dashboard-list-section .view-all:hover {
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+
+.dashboard-list-section .view-all i {
+  margin-left: 6px;
+  font-size: 0.8em; /* Relative to parent a tag's font size */
+}
+
+.list-content-placeholder {
+  /* Placeholder for actual list items, can be styled later */
+  padding-top: 10px; 
+  min-height: 50px; /* Give it some space for now */
+  color: #777;
+  font-style: italic;
+}
+
+.list-content-placeholder:empty::before {
+  content: "No items to display yet."; /* Shows if the placeholder div is empty */
+}
+
+/* Modal Styles (Sign Out Confirmation) */
+.modal {
+  position: fixed;
+  z-index: 1001; /* Above header */
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: rgba(0, 0, 0, 0.5); /* Dim background */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background-color: #fff;
+  margin: auto;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+}
+
+.modal-header h3 {
+  font-size: 1.5rem;
+  color: var(--primary-color);
+  margin-bottom: 15px;
+}
+
+.modal-body p {
+  font-size: 1.1rem;
+  margin-bottom: 20px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: space-around; /* Or flex-end with gap */
+}
+
+.modal-footer button {
+  padding: 10px 20px;
+  border-radius: 6px;
   font-size: 1rem;
-  font-weight: bold;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  border: none;
+}
+
+.cancel-button {
+  background-color: #eee;
+  color: #333;
+  border: 1px solid #ccc;
+}
+
+.cancel-button:hover {
+  background-color: #ddd;
+}
+
+.confirm-button {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.confirm-button:hover {
+  background-color: var(--accent-color);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .header {
+    padding: 10px 15px;
+  }
+  .header-right {
+    gap: 8px;
+  }
+  .edit-button,
+  .sign-out-button,
+  .home-button {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .profile-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+  }
+  .profile-info {
+    flex-direction: column;
+    gap: 15px;
+  }
+  .profile-picture {
+    width: 80px;
+    height: 80px;
+  }
+  .profile-name {
+    font-size: 1.75rem;
+  }
+  .vendor-details {
+    font-size: 0.9rem;
+  }
+  .section-title {
+    font-size: 1.5rem;
+  }
+  .action-grid {
+    grid-template-columns: 1fr; /* Stack cards on smaller screens */
+  }
+  .action-card {
+    padding: 20px;
+  }
+  .action-icon {
+    font-size: 2rem;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 10px;
+  }
+  .action-card h3 {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-left .logo {
+    width: 35px;
+    height: 35px;
+  }
+  .header-right {
+    /* Could wrap buttons if needed, or reduce padding further */
+  }
+  .profile-name {
+    font-size: 1.5rem;
+  }
 }
 
 .dashboard-item:hover {

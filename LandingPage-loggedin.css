@@ -71,6 +71,10 @@
   color: #376c03;
 }
 
+.profile-dropdown-content.show {
+  display: block;
+}
+
 /* Feature Card Styles */
 .features-section {
   display: grid;

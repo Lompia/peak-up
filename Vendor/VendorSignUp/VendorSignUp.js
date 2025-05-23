@@ -661,7 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
       
       sessionStorage.setItem('tempUserId', user.uid);
       
-      window.location.href = '../DocumentSubVendor/DocumentSubVendor.html';
+      window.location.href = '../../LandingPage-loggedinVendor.html';
     } catch (error) {
       console.error(error);
       

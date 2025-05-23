@@ -40,7 +40,7 @@ const PROFILE_PATHS = {
   [USER_TYPES.VENDOR]: {
     profile: "Vendor/VendorProfile/VendorProfile.html",
     orders: "Vendor/VendorOrder/VendorOrder.html",
-    settings: "Vendor/VendorEdit/VendorEdit.html",
+    settings: "Vendor/VendorProfile/AccountSettingsVendor.html",
   },
 }
 
