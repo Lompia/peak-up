@@ -1,3 +1,36 @@
+/* User Avatar Styles */
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #4CAF50; /* Green border */
+  background-color: #f0f0f0; /* Light gray background for placeholder */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888; /* Placeholder icon/text color */
+  font-size: 20px;
+  transition: all 0.3s ease;
+}
+
+.user-avatar:hover {
+  border-color: #388e3c; /* Darker green on hover */
+  transform: scale(1.05);
+}
+
+/* Loading state for avatar */
+.user-avatar.loading {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* General Styles - Copied from MenuList.css, cart styles removed */
 * {
   box-sizing: border-box;
@@ -521,7 +554,7 @@ body {
   color: white;
 }
 .modal-footer .confirm-button.danger {
-  background-color: #dc3545;
+  background-color: #a82a36;
 }
 .modal-footer .confirm-button:hover {
   background-color: #2a5202;

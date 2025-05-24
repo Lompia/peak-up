@@ -150,21 +150,63 @@ document.addEventListener("DOMContentLoaded", () => {
       
       const userNameEl = document.querySelector(".user-name");
       const userEmailEl = document.querySelector(".user-email");
-      const userAvatar = document.querySelector(".user-avatar");
-      const profileImg = document.querySelector(".profile-img");
-
+      const userAvatar = document.getElementById("user-avatar-img");
+      
       if (userNameEl) {
-        // Set the vendor's name to 'Juswa Santos' as the default
-        userNameEl.textContent = userData.companyName || 
-                               `${userData.personalInfo?.firstName || ''} ${userData.personalInfo?.lastName || ''}`.trim() || 
+        // Try to get name from personalInfo first, then fall back to other fields
+        const firstName = userData.personalInfo?.firstName || userData.firstName || '';
+        const lastName = userData.personalInfo?.lastName || userData.lastName || '';
+        const fullName = `${firstName} ${lastName}`.trim();
+        
+        // Set the vendor's name with fallbacks
+        userNameEl.textContent = fullName || 
+                               userData.companyName || 
                                userData.name || 
-                               "Juswa Santos";
+                               user.email?.split('@')[0] || 
+                               'Vendor';
       }
       if (userEmailEl) {
         userEmailEl.textContent = userData.email || userData.account?.email || user.email || "vendor@example.com";
       }
-      if (userAvatar && userData.profilePicture) userAvatar.src = userData.profilePicture;
-      if (profileImg && userData.profilePicture) profileImg.src = userData.profilePicture;
+      
+      // Update avatar image if profile picture exists
+      if (userAvatar) {
+        // Create image element to handle loading
+        const img = new Image();
+        
+        // When image loads successfully
+        img.onload = function() {
+          // Replace the avatar div with the loaded image
+          const imgElement = document.createElement('img');
+          imgElement.src = this.src;
+          imgElement.alt = 'User';
+          imgElement.className = 'user-avatar';
+          userAvatar.parentNode.replaceChild(imgElement, userAvatar);
+        };
+        
+        // If image fails to load, keep the default avatar
+        img.onerror = function() {
+          userAvatar.innerHTML = '<i class="fas fa-user"></i>';
+          userAvatar.classList.remove('loading');
+        };
+        
+        // Check for base64 encoded image first
+        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+          img.src = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+        } 
+        // Then check for direct URL
+        else if (userData.profilePictureUrl) {
+          img.src = userData.profilePictureUrl;
+        }
+        // Fallback to photoURL if available
+        else if (userData.photoURL) {
+          img.src = userData.photoURL;
+        } else {
+          // No profile picture available, keep the default avatar
+          userAvatar.innerHTML = '<i class="fas fa-user"></i>';
+          userAvatar.classList.remove('loading');
+        }
+      }
       
       if (ordersLinkVendor) {
         ordersLinkVendor.addEventListener("click", () => {
