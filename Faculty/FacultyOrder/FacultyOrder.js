@@ -281,6 +281,18 @@ function initializeOrderPage(auth, db) {
     // Format date
     const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()
     const formattedDate = formatDate(orderDate)
+    
+    // Add status badge for cancelled orders
+    if (orderData.status === 'cancelled') {
+      const dateContainer = orderCard.querySelector(".order-date-container");
+      if (dateContainer) {
+        const statusBadge = document.createElement('div');
+        statusBadge.className = 'cancelled-badge';
+        statusBadge.textContent = 'Cancelled';
+        dateContainer.appendChild(statusBadge);
+      }
+    }
+    
     orderCard.querySelector(".order-date").textContent = `Ordered on ${formattedDate}`
 
     // Add items to order
@@ -316,16 +328,20 @@ function initializeOrderPage(auth, db) {
 
     if (orderData.status === "pending") {
       // Show all action buttons for pending orders
-      if (readyButton) readyButton.style.display = "inline-block";
-      if (pickedButton) pickedButton.style.display = "inline-block";
+      if (readyButton) readyButton.style.display = "inline-block"
+      if (pickedButton) pickedButton.style.display = "inline-block"
+
+      // Set up cancel order button
       if (cancelOrderBtn) {
-        cancelOrderBtn.style.display = "inline-block";
-        cancelOrderBtn.setAttribute("data-order", JSON.stringify(order)); // Store order data
+        cancelOrderBtn.style.display = "inline-block"
+        // Store the order data as a JSON string in a data attribute
+        cancelOrderBtn.setAttribute("data-order", JSON.stringify(order))
+        // Add click event listener for the cancel button
         cancelOrderBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const currentOrderData = JSON.parse(e.currentTarget.getAttribute("data-order"));
-          openCancelOrderModal(currentOrderData, auth, db);
-        });
+          e.stopPropagation()
+          const orderData = JSON.parse(cancelOrderBtn.getAttribute("data-order"))
+          openCancelOrderModal(orderData, auth, db)
+        })
       }
 
       // Set up ready button
@@ -354,7 +370,7 @@ function initializeOrderPage(auth, db) {
           try {
             await db.collection("orders").doc(orderId).update({
               status: "completed",
-              pickedUpAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+              pickedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
               updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
             })
             showMessageToast("Order marked as picked up!", "success")
@@ -366,11 +382,60 @@ function initializeOrderPage(auth, db) {
           }
         })
       }
-    } else {
-      // Hide action buttons for non-pending orders
-      if (readyButton) readyButton.style.display = "none";
-      if (pickedButton) pickedButton.style.display = "none";
-      if (cancelOrderBtn) cancelOrderBtn.style.display = "none";
+    } else if (orderData.status === "cancelled") {
+      // For cancelled orders, show the cancellation details
+      const orderFooter = orderCard.querySelector(".order-card-footer")
+      if (orderFooter) {
+        const cancellationReason = orderData.cancellationReason || 'No reason provided';
+        orderFooter.innerHTML = `
+          <div class="order-actions" style="margin-bottom: 15px;">
+            <button class="order-again-btn">
+              <i class="fas fa-redo"></i> Order Again
+            </button>
+          </div>
+          <div class="cancellation-details">
+            <div style="font-weight: bold; margin-bottom: 8px;">Cancellation Details</div>
+            <div class="cancellation-reason-box">
+              ${cancellationReason}
+            </div>
+          </div>
+        `
+
+        // Add event listener for Order Again button
+        const orderAgainBtn = orderFooter.querySelector(".order-again-btn")
+        if (orderAgainBtn) {
+          orderAgainBtn.addEventListener("click", (e) => {
+            e.stopPropagation()
+            // Redirect to menu page to place a new order
+            window.location.href = "../../MenuList.html"
+          })
+        }
+      }
+    } else if (orderData.status === "completed") {
+      // For completed orders, show the new footer
+      const orderFooter = orderCard.querySelector(".order-card-footer")
+      if (orderFooter) {
+        orderFooter.innerHTML = `
+          <div class="order-status">
+            <span class="status-badge">Order Completed</span>
+          </div>
+          <div class="order-actions">
+            <button class="order-again-btn">
+              <i class="fas fa-redo"></i> Order Again
+            </button>
+          </div>
+        `
+
+        // Add event listener for Order Again button
+        const orderAgainBtn = orderFooter.querySelector(".order-again-btn")
+        if (orderAgainBtn) {
+          orderAgainBtn.addEventListener("click", (e) => {
+            e.stopPropagation()
+            // Redirect to menu page to place a new order
+            window.location.href = "../../MenuList.html"
+          })
+        }
+      }
     }
 
     return orderCard.firstElementChild
@@ -488,14 +553,42 @@ function initializeOrderPage(auth, db) {
 
   // Function to show a message to the user (from StudentOrder.js)
   function showMessage(message, type = "info") {
+    // Check if message already exists to prevent duplicates
+    const existingMessages = document.querySelectorAll(`.message.${type}`);
+    if (existingMessages.length > 0) {
+      // Update existing message if found
+      existingMessages[0].textContent = message;
+      return;
+    }
+
     const messageDiv = document.createElement("div");
     messageDiv.className = `message ${type}`;
     messageDiv.textContent = message;
+    messageDiv.style.position = 'fixed';
+    messageDiv.style.top = '20px';
+    messageDiv.style.left = '50%';
+    messageDiv.style.transform = 'translateX(-50%)';
+    messageDiv.style.padding = '12px 24px';
+    messageDiv.style.borderRadius = '4px';
+    messageDiv.style.backgroundColor = type === 'error' ? '#f44336' : type === 'success' ? '#4CAF50' : '#2196F3';
+    messageDiv.style.color = 'white';
+    messageDiv.style.boxShadow = '0 2px 10px rgba(0,0,0,0.2)';
+    messageDiv.style.zIndex = '1000';
+    messageDiv.style.opacity = '0';
+    messageDiv.style.transition = 'opacity 0.3s';
 
     document.body.appendChild(messageDiv);
+    
+    // Trigger reflow
+    void messageDiv.offsetWidth;
+    
+    // Fade in
+    messageDiv.style.opacity = '1';
 
     setTimeout(() => {
-      messageDiv.classList.add("fade-out");
+      // Fade out
+      messageDiv.style.opacity = '0';
+      // Remove after fade out
       setTimeout(() => messageDiv.remove(), 300);
     }, 5000);
   }
