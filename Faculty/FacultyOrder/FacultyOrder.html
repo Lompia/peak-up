@@ -17,98 +17,6 @@
   <script src="../../shared-navigation.js"></script>
   <!-- Add cart service script -->
   <script src="../../cart-service.js"></script>
-  <style>
-    /* Loading Screen Styles */
-    .loading-screen {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(255, 255, 255, 0.9);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999;
-      transition: opacity 0.3s ease;
-    }
-
-    .loading-spinner {
-      width: 50px;
-      height: 50px;
-      border: 5px solid #f3f3f3;
-      border-top: 5px solid #376c03;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-bottom: 15px;
-    }
-
-    .loading-screen p {
-      color: #333;
-      font-size: 1.2rem;
-      margin-top: 10px;
-    }
-
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    
-    /* Message Styles */
-    @keyframes slideIn {
-      to {
-        transform: translateX(-50%) translateY(0);
-      }
-    }
-    
-    @keyframes fadeOut {
-      to {
-        opacity: 0;
-        transform: translateX(-50%) translateY(-20px);
-      }
-    }
-    
-    .message {
-      position: fixed;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-100px);
-      padding: 12px 24px;
-      border-radius: 6px;
-      color: white;
-      font-weight: 500;
-      z-index: 3000;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      animation: slideIn 0.3s forwards;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      max-width: 90%;
-      text-align: center;
-    }
-    
-    .message.success {
-      background-color: #2ecc71;
-    }
-    
-    .message.error {
-      background-color: #e74c3c;
-    }
-    
-    .message.info {
-      background-color: #3498db;
-    }
-    
-    .message.warning {
-      background-color: #f39c12;
-      color: #333;
-    }
-    
-    .message.fade-out {
-      animation: fadeOut 0.3s forwards;
-    }
-  </style>
 </head>
 <body>
   <!-- Side Menu -->
@@ -134,8 +42,8 @@
         <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
       </a>
       <div class="user-details">
-        <div class="user-name">Faculty Name</div>
-        <div class="user-email">faculty.name@example.com</div>
+        <div class="user-name">Loading...</div>
+        <div class="user-email"></div>
       </div>
       <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
     </div>
@@ -214,9 +122,6 @@
         <div class="order-actions">
           <button class="cancel-order-btn" data-order-id="">
             <i class="fas fa-times"></i> Cancel Order
-          </button>
-          <button class="order-ready-btn">
-            <i class="fas fa-bell"></i> Order is Ready
           </button>
           <button class="order-picked-btn">
             <i class="fas fa-check"></i> Order Picked Up
