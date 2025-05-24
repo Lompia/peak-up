@@ -270,6 +270,15 @@ function initializeOrderPage() {
     // Format date
     const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()
     const formattedDate = formatDate(orderDate)
+    
+    // Add cancelled status badge if order is cancelled
+    if (orderData.status === 'cancelled') {
+      const statusBadge = document.createElement('div')
+      statusBadge.className = 'status-badge cancelled'
+      statusBadge.textContent = 'Cancelled'
+      orderCard.querySelector(".order-card-header").appendChild(statusBadge)
+    }
+    
     orderCard.querySelector(".order-date").textContent = `Ordered on ${formattedDate}`
 
     // Add items to order
@@ -359,8 +368,57 @@ function initializeOrderPage() {
           }
         })
       }
+    } else if (orderData.status === "completed") {
+      // For completed orders, show the new footer
+      const orderFooter = orderCard.querySelector(".order-card-footer")
+      orderFooter.innerHTML = `
+        <div class="order-status">
+          <span class="status-badge">Order Completed</span>
+        </div>
+        <div class="order-actions">
+          <button class="order-again-btn">
+            <i class="fas fa-redo"></i> Order Again
+          </button>
+        </div>
+      `
+
+      // Add event listener for Order Again button
+      const orderAgainBtn = orderFooter.querySelector(".order-again-btn")
+      if (orderAgainBtn) {
+        orderAgainBtn.addEventListener("click", (e) => {
+          e.stopPropagation()
+          // Redirect to menu page to place a new order
+          window.location.href = "../../MenuList.html"
+        })
+      }
+    } else if (orderData.status === "cancelled") {
+      // For cancelled orders, show Order Again button above cancellation details
+      const orderFooter = orderCard.querySelector(".order-card-footer")
+      const cancellationReason = orderData.cancellationReason || 'No reason provided';
+      
+      orderFooter.innerHTML = `
+        <div class="order-actions">
+          <button class="order-again-btn">
+            <i class="fas fa-redo"></i> Order Again
+          </button>
+        </div>
+        <div class="cancellation-details">
+          <div class="cancellation-label">Cancellation Details</div>
+          <div class="cancellation-reason">${cancellationReason}</div>
+        </div>
+      `
+      
+      // Add event listener for Order Again button
+      const orderAgainBtn = orderFooter.querySelector(".order-again-btn");
+      if (orderAgainBtn) {
+        orderAgainBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          // Redirect to menu page to place a new order
+          window.location.href = "../../MenuList.html";
+        });
+      }
     } else {
-      // Hide action buttons for non-pending orders
+      // Hide action buttons for other statuses (like cancelled)
       if (readyButton) readyButton.style.display = "none"
       if (pickedButton) pickedButton.style.display = "none"
       if (cancelOrderBtn) cancelOrderBtn.style.display = "none"
