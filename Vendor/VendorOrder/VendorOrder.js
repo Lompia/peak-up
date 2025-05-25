@@ -373,10 +373,25 @@ function setupEventListeners() {
     }
   });
   
-  // Sign out
-  const signOutButtons = document.querySelectorAll('#side-menu-signout, .signout-button');
-  signOutButtons.forEach(button => {
-    button.addEventListener('click', handleSignOut);
+  // Navigation and Sign out
+  document.addEventListener('click', (e) => {
+    // Handle dashboard item clicks
+    const dashboardItem = e.target.closest('.dashboard-item');
+    if (dashboardItem) {
+      e.preventDefault();
+      const target = dashboardItem.getAttribute('data-page');
+      if (target === 'menu') {
+        window.location.href = '/MenuListVendor.html';
+      } else if (target === 'orders') {
+        window.location.href = '/Vendor/VendorOrder/VendorOrder.html';
+      }
+    }
+    
+    // Handle sign out
+    if (e.target.closest('#side-menu-signout, .signout-button')) {
+      e.preventDefault();
+      handleSignOut();
+    }
   });
 }
 
@@ -407,153 +422,122 @@ function switchTab(tab) {
   renderOrders();
 }
 
+// Toggle side menu function
+function toggleSideMenu() {
+  const body = document.body;
+  const overlay = document.querySelector('.overlay');
+  const hamburger = document.getElementById('hamburger');
+  
+  // Toggle the drawer-open class on body
+  const isOpening = !body.classList.contains('drawer-open');
+
+  if (isOpening) {
+    // Add the class when opening
+    body.classList.add('drawer-open');
+    // Overlay display and opacity are now controlled by CSS via .drawer-open
+    
+    // Disable body scroll on mobile
+    if (window.innerWidth <= 1024) {
+      body.style.overflow = 'hidden';
+    }
+    
+    // Update hamburger icon
+    if (hamburger) {
+      hamburger.innerHTML = '<i class="fas fa-times"></i>';
+      hamburger.setAttribute('aria-expanded', 'true');
+    }
+    
+    localStorage.setItem('sideMenuOpen', 'true');
+  } else {
+    // Remove the class when closing
+    body.classList.remove('drawer-open');
+    // Overlay display and opacity are now controlled by CSS via .drawer-open
+    
+    // Re-enable body scroll
+    body.style.overflow = '';
+    
+    // Update hamburger icon
+    if (hamburger) {
+      hamburger.innerHTML = '<i class="fas fa-bars"></i>';
+      hamburger.setAttribute('aria-expanded', 'false');
+    }
+    
+    localStorage.removeItem('sideMenuOpen');
+  }
+}
+
 // Setup sidebar functionality
 function setupSidebar() {
   const hamburger = document.getElementById('hamburger');
-  const sideMenu = document.querySelector('.side-menu');
   const overlay = document.querySelector('.overlay');
-  const container = document.querySelector('.container');
-  const header = document.querySelector('.header');
-  
-  // Function to update menu state
-  function updateMenuState(isOpen) {
-    if (isOpen) {
-      // Menu is opening
-      document.body.classList.add('drawer-open');
-      
-      // Show overlay on mobile
-      if (window.innerWidth <= 992) {
-        if (overlay) {
-          overlay.style.display = 'block';
-          // Trigger reflow
-          void overlay.offsetWidth;
-          overlay.style.opacity = '1';
-        }
-        // Disable body scroll on mobile
-        document.body.style.overflow = 'hidden';
-      }
-      
-      // Update hamburger icon
-      if (hamburger) {
-        hamburger.innerHTML = '<i class="fas fa-times"></i>';
-        hamburger.setAttribute('aria-expanded', 'true');
-      }
-      
-      localStorage.setItem('sideMenuOpen', 'true');
-    } else {
-      // Menu is closing
-      document.body.classList.remove('drawer-open');
-      
-      // Hide overlay
-      if (overlay) {
-        overlay.style.opacity = '0';
-        // Remove overlay after transition
-        setTimeout(() => {
-          if (overlay) overlay.style.display = 'none';
-        }, 300);
-      }
-      
-      // Re-enable body scroll
-      document.body.style.overflow = '';
-      
-      // Update hamburger icon
-      if (hamburger) {
-        hamburger.innerHTML = '<i class="fas fa-bars"></i>';
-        hamburger.setAttribute('aria-expanded', 'false');
-      }
-      
-      localStorage.removeItem('sideMenuOpen');
-    }
-  }
   
   // Initialize hamburger button
   if (hamburger) {
     hamburger.addEventListener('click', (e) => {
       e.stopPropagation();
-      const isOpen = !document.body.classList.contains('drawer-open');
-      updateMenuState(isOpen);
+      toggleSideMenu();
     });
     
     // Add keyboard support
     hamburger.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        const isOpen = !document.body.classList.contains('drawer-open');
-        updateMenuState(isOpen);
+        toggleSideMenu();
       }
     });
     
     // Set initial ARIA attributes
+    hamburger.setAttribute('aria-expanded', 'false');
     hamburger.setAttribute('aria-label', 'Toggle menu');
     hamburger.setAttribute('tabindex', '0');
     hamburger.setAttribute('role', 'button');
   }
   
-  // Close menu when clicking on overlay (mobile only)
+  // Close menu when clicking on overlay
   if (overlay) {
     overlay.addEventListener('click', () => {
-      if (window.innerWidth <= 992 && document.body.classList.contains('drawer-open')) {
-        updateMenuState(false);
+      if (document.body.classList.contains('drawer-open')) {
+        toggleSideMenu();
       }
     });
   }
   
-  // Close menu when pressing Escape key or clicking outside on mobile
-  function handleOutsideClick(e) {
-    const isClickInside = sideMenu.contains(e.target) || hamburger.contains(e.target);
-    if (!isClickInside && window.innerWidth <= 992 && document.body.classList.contains('drawer-open')) {
-      updateMenuState(false);
-    }
-  }
-  
+  // Close menu when pressing Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) {
-      updateMenuState(false);
+      toggleSideMenu();
     }
   });
   
-  // Handle window resize
-  function handleResize() {
-    if (window.innerWidth > 992) {
-      // On desktop, ensure menu is open if it was open before
-      if (localStorage.getItem('sideMenuOpen') === 'true') {
-        document.body.classList.add('drawer-open');
-        if (overlay) overlay.style.display = 'none';
-      }
-    } else {
-      // On mobile, close menu if open when resizing to mobile
-      if (document.body.classList.contains('drawer-open')) {
-        if (overlay) {
-          overlay.style.display = 'block';
-          overlay.style.opacity = '1';
-        }
-      }
+  // Initialize side menu state on page load
+  if (localStorage.getItem('sideMenuOpen') === 'true') {
+    document.body.classList.add('drawer-open');
+    // Overlay display and opacity are now controlled by CSS via .drawer-open
+    // The 'overlay' variable in this scope is from querySelector for event listener, not for styling here.
+    if (hamburger) {
+      hamburger.innerHTML = '<i class="fas fa-times"></i>';
+      hamburger.setAttribute('aria-expanded', 'true');
+    }
+    // Disable body scroll on mobile
+    if (window.innerWidth <= 1024) {
+      document.body.style.overflow = 'hidden';
     }
   }
   
-  window.addEventListener('resize', handleResize);
-  
-  // Cleanup event listeners
-  return () => {
-    window.removeEventListener('resize', handleResize);
-    document.removeEventListener('click', handleOutsideClick);
-  };
-  
-  // Initialize side menu state on page load
-  if (localStorage.getItem('sideMenuOpen') === 'true') {
-    updateMenuState(true);
-  }
-  
   // Add click outside handler for mobile
-  document.addEventListener('click', handleOutsideClick);
+  document.addEventListener('click', (e) => {
+    const sideMenu = document.querySelector('.side-menu');
+    const hamburger = document.getElementById('hamburger');
+    const isClickInside = sideMenu?.contains(e.target) || hamburger?.contains(e.target);
+    
+    if (!isClickInside && window.innerWidth <= 1024 && document.body.classList.contains('drawer-open')) {
+      toggleSideMenu();
+    }
+  });
   
-  // Initial check for responsive behavior
-  handleResize();
-  
+  // Cleanup function (if needed in the future)
   return () => {
-    // Cleanup event listeners
-    window.removeEventListener('resize', handleResize);
-    document.removeEventListener('click', handleOutsideClick);
+    // Any cleanup code can go here
   };
 }
 
@@ -584,24 +568,198 @@ function showMessage(message, type = 'info') {
 }
 
 // Update user profile in the UI
-function updateUserProfile(user) {
-  // Update profile picture if available
-  if (user.photoURL) {
-    document.querySelectorAll('.user-avatar').forEach(img => {
-      img.src = user.photoURL;
+async function updateUserProfile(user) {
+  try {
+    let userDoc;
+    let userData;
+    
+    // Prioritize 'vendors' collection
+    const vendorDocRef = db.collection("vendors").doc(user.uid);
+    userDoc = await vendorDocRef.get();
+
+    if (userDoc.exists) {
+      userData = userDoc.data();
+      console.log("Displaying profile from 'vendors' collection.");
+    } else {
+      // Fallback to 'faculty' if marked as vendor
+      const facultyDocRef = db.collection("faculty").doc(user.uid);
+      userDoc = await facultyDocRef.get();
+      if (userDoc.exists && userDoc.data().isVendor === true) {
+        userData = userDoc.data();
+        console.log("Displaying profile from 'faculty' collection (as vendor).");
+      } else {
+        console.log("User data not found for profile display.");
+        // Set defaults or handle error
+        document.querySelectorAll(".user-name").forEach(el => {
+          el.textContent = "Vendor";
+        });
+        document.querySelectorAll(".user-email").forEach(el => {
+          el.textContent = user.email || "No email";
+        });
+        return;
+      }
+    }
+    
+    // Update all user name elements with first and last name
+    document.querySelectorAll(".user-name").forEach(el => {
+      // Try to get name from personalInfo first, then fall back to other fields
+      const firstName = userData.personalInfo?.firstName || userData.firstName || '';
+      const lastName = userData.personalInfo?.lastName || userData.lastName || '';
+      const fullName = `${firstName} ${lastName}`.trim();
+      
+      // Set the vendor's name with fallbacks
+      el.textContent = fullName || 
+                     userData.companyName || 
+                     userData.businessName ||
+                     userData.name || 
+                     user.email?.split('@')[0] || 
+                     'Vendor';
+    });
+
+    // Update all email elements
+    document.querySelectorAll(".user-email").forEach(el => {
+      el.textContent = userData.email || userData.account?.email || user.email || "No email";
+    });
+    
+    // Update all avatar images
+    document.querySelectorAll(".user-avatar, #user-avatar-img").forEach(avatarContainer => {
+      // If it's an image, we'll update its src
+      if (avatarContainer.tagName === 'IMG') {
+        const img = new Image();
+        img.onload = function() {
+          avatarContainer.src = this.src;
+          avatarContainer.classList.remove('loading');
+        };
+        img.onerror = function() {
+          // If image fails to load, keep the default icon
+          avatarContainer.classList.remove('loading');
+        };
+        
+        // Set the image source based on available data
+        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+          img.src = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+        } 
+        else if (userData.profilePictureUrl || userData.profilePicture) {
+          img.src = userData.profilePictureUrl || userData.profilePicture;
+        }
+        else if (userData.photoURL) {
+          img.src = userData.photoURL;
+        } else {
+          avatarContainer.classList.remove('loading');
+        }
+      } 
+      // If it's a div (inside an anchor), we'll update its content
+      else if (avatarContainer.tagName === 'DIV') {
+        // Create image element to handle loading
+        const img = new Image();
+        
+        // When image loads successfully
+        img.onload = function() {
+          // Create a new image element
+          const imgElement = document.createElement('img');
+          imgElement.src = this.src;
+          imgElement.alt = 'User';
+          imgElement.className = 'user-avatar';
+          
+          // Clear the container and append the image
+          while (avatarContainer.firstChild) {
+            avatarContainer.removeChild(avatarContainer.firstChild);
+          }
+          avatarContainer.appendChild(imgElement);
+          avatarContainer.classList.remove('loading');
+        };
+        
+        // If image fails to load, keep the default avatar
+        img.onerror = function() {
+          avatarContainer.innerHTML = '<i class="fas fa-user"></i>';
+          avatarContainer.classList.remove('loading');
+        };
+        
+        // Set the image source based on available data
+        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+          img.src = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+        } 
+        else if (userData.profilePictureUrl || userData.profilePicture) {
+          img.src = userData.profilePictureUrl || userData.profilePicture;
+        }
+        else if (userData.photoURL) {
+          img.src = userData.photoURL;
+        } else {
+          // No profile picture available
+          avatarContainer.innerHTML = '<i class="fas fa-user"></i>';
+          avatarContainer.classList.remove('loading');
+        }
+      } else if (userAvatar.tagName === 'DIV') {
+        // No profile picture available, keep the default avatar
+        userAvatar.innerHTML = '<i class="fas fa-user"></i>';
+        userAvatar.classList.remove('loading');
+      }
+    });
+    
+  } catch (error) {
+    console.error("Error fetching vendor data:", error);
+    // Fallback to basic user info
+    document.querySelectorAll(".user-name").forEach(el => {
+      el.textContent = user.displayName || "Vendor";
+    });
+    document.querySelectorAll(".user-email").forEach(el => {
+      el.textContent = user.email || "No email";
     });
   }
-  
-  // Update name and email
-  if (user.displayName) {
-    document.querySelectorAll('.user-name').forEach(el => {
-      el.textContent = user.displayName;
-    });
-  }
-  
-  if (user.email) {
-    document.querySelectorAll('.user-email').forEach(el => {
-      el.textContent = user.email;
+}
+
+// Handle user sign out
+function handleSignOut() {
+  // Show the sign-out confirmation modal
+  const signoutModal = document.getElementById('signout-modal');
+  if (signoutModal) {
+    signoutModal.style.display = 'block';
+    document.body.style.overflow = 'hidden'; // Prevent scrolling when modal is open
+    
+    // Add event listeners for the modal buttons
+    const cancelBtn = document.getElementById('cancel-signout');
+    const confirmBtn = document.getElementById('confirm-signout');
+    const closeBtn = document.getElementById('close-signout-modal');
+    
+    // Function to close the modal
+    const closeModal = () => {
+      signoutModal.style.display = 'none';
+      document.body.style.overflow = ''; // Re-enable scrolling
+    };
+    
+    // Event listeners for the modal
+    if (cancelBtn) {
+      cancelBtn.onclick = closeModal;
+    }
+    
+    if (closeBtn) {
+      closeBtn.onclick = closeModal;
+    }
+    
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        auth.signOut().then(() => {
+          // Sign-out successful.
+          window.location.href = '../../Vendor/VendorLogin/VendorLogin.html';
+        }).catch((error) => {
+          // An error happened.
+          console.error('Error signing out:', error);
+          showMessage('Error signing out. Please try again.', 'error');
+          closeModal();
+        });
+      };
+    }
+    
+    // Close modal when clicking outside of it
+    window.onclick = (event) => {
+      if (event.target === signoutModal) {
+        closeModal();
+      }
+    };
+  } else {
+    // Fallback if modal doesn't exist
+    auth.signOut().then(() => {
+      window.location.href = '../../Vendor/VendorLogin/VendorLogin.html';
     });
   }
 }

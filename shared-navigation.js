@@ -26,35 +26,39 @@ document.addEventListener("DOMContentLoaded", () => {
     fixNavigationPaths()
     fixProfilePictureNavigation()
   
-    // Check if side menu should be open (persistent state) immediately
-    if (localStorage.getItem("sideMenuOpen") === "true") {
-      document.body.classList.add("drawer-open")
-    }
-  
-    // Set up event listeners for the hamburger menu
-    const hamburger = document.getElementById("hamburger")
-    const menuOverlay = document.querySelector(".menu-overlay")
-  
-    if (hamburger) {
-      hamburger.addEventListener("click", () => {
-        // Toggle the drawer-open class on the body with animation
-        document.body.classList.toggle("drawer-open")
-  
-        // Store the current state in localStorage
-        const isOpen = document.body.classList.contains("drawer-open")
-        localStorage.setItem("sideMenuOpen", isOpen.toString())
-  
-        console.log("Menu toggled:", isOpen ? "opened" : "closed")
-      })
-    }
-  
-    // Add click event listener to the overlay to close the menu when clicked
-    if (menuOverlay) {
-      menuOverlay.addEventListener("click", () => {
-        document.body.classList.remove("drawer-open")
-        localStorage.setItem("sideMenuOpen", "false")
-      })
-    }
+    const isVendorOrderPage = window.location.pathname.includes("/Vendor/VendorOrder/");
+
+    if (!isVendorOrderPage) {
+      // Check if side menu should be open (persistent state) immediately
+      if (localStorage.getItem("sideMenuOpen") === "true") {
+        document.body.classList.add("drawer-open");
+      }
+    
+      // Set up event listeners for the hamburger menu
+      const hamburger = document.getElementById("hamburger");
+      const menuOverlay = document.querySelector(".menu-overlay"); // VendorOrder.html uses .overlay
+    
+      if (hamburger) {
+        hamburger.addEventListener("click", () => {
+          // Toggle the drawer-open class on the body with animation
+          document.body.classList.toggle("drawer-open");
+    
+          // Store the current state in localStorage
+          const isOpen = document.body.classList.contains("drawer-open");
+          localStorage.setItem("sideMenuOpen", isOpen.toString());
+    
+          console.log("Menu toggled:", isOpen ? "opened" : "closed");
+        });
+      }
+    
+      // Add click event listener to the overlay to close the menu when clicked
+      if (menuOverlay) {
+        menuOverlay.addEventListener("click", () => {
+          document.body.classList.remove("drawer-open");
+          localStorage.setItem("sideMenuOpen", "false");
+        });
+      }
+    } // End of !isVendorOrderPage check
   
     // Set up event listeners for the sign out button
     const signOutBtn = document.getElementById("side-menu-signout")
@@ -96,43 +100,45 @@ document.addEventListener("DOMContentLoaded", () => {
       })
     }
   
-    // Add swipe gesture support for mobile
-    let touchStartX = 0
-    let touchEndX = 0
-  
-    document.addEventListener(
-      "touchstart",
-      (e) => {
-        touchStartX = e.changedTouches[0].screenX
-      },
-      false,
-    )
-  
-    document.addEventListener(
-      "touchend",
-      (e) => {
-        touchEndX = e.changedTouches[0].screenX
-        handleSwipe()
-      },
-      false,
-    )
-  
-    function handleSwipe() {
-      const swipeThreshold = 100 // Minimum distance for swipe
-      const isOpen = document.body.classList.contains("drawer-open")
-  
-      // Right to left swipe (close menu)
-      if (touchEndX < touchStartX - swipeThreshold && isOpen) {
-        document.body.classList.remove("drawer-open")
-        localStorage.setItem("sideMenuOpen", "false")
+    if (!isVendorOrderPage) {
+      // Add swipe gesture support for mobile
+      let touchStartX = 0;
+      let touchEndX = 0;
+    
+      document.addEventListener(
+        "touchstart",
+        (e) => {
+          touchStartX = e.changedTouches[0].screenX;
+        },
+        false,
+      );
+    
+      document.addEventListener(
+        "touchend",
+        (e) => {
+          touchEndX = e.changedTouches[0].screenX;
+          handleSwipe();
+        },
+        false,
+      );
+    
+      function handleSwipe() {
+        const swipeThreshold = 100; // Minimum distance for swipe
+        const isOpen = document.body.classList.contains("drawer-open");
+    
+        // Right to left swipe (close menu)
+        if (touchEndX < touchStartX - swipeThreshold && isOpen) {
+          document.body.classList.remove("drawer-open");
+          localStorage.setItem("sideMenuOpen", "false");
+        }
+    
+        // Left to right swipe (open menu)
+        if (touchEndX > touchStartX + swipeThreshold && !isOpen) {
+          document.body.classList.add("drawer-open");
+          localStorage.setItem("sideMenuOpen", "true");
+        }
       }
-  
-      // Left to right swipe (open menu)
-      if (touchEndX > touchStartX + swipeThreshold && !isOpen) {
-        document.body.classList.add("drawer-open")
-        localStorage.setItem("sideMenuOpen", "true")
-      }
-    }
+    } // End of !isVendorOrderPage check
   })
   
   /**
@@ -250,11 +256,22 @@ document.addEventListener("DOMContentLoaded", () => {
     // Get user type from session storage
     const userType = sessionStorage.getItem("userType")
     const isFaculty = userType === "faculty"
+    const isVendor = userType === "vendor"
   
     // Find all profile picture links in the side menu
     const profileLinks = document.querySelectorAll(".user-profile .profile-link")
     profileLinks.forEach(link => {
-      // Remove existing href
+      // If it's a vendor, don't override the href
+      if (isVendor) {
+        // Make sure the link has the correct vendor profile path
+        const currentHref = link.getAttribute('href')
+        if (!currentHref || currentHref.includes('VendorProfile')) {
+          link.href = rootPath + 'Vendor/VendorProfile/VendorProfile.html';
+        }
+        return; // Skip the rest of the function for vendors
+      }
+      
+      // For non-vendors, handle as before
       link.removeAttribute("href")
   
       // Add click event listener

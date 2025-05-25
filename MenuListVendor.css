@@ -184,32 +184,30 @@ body {
 }
 
 .header-right {
-  margin-left: auto; /* Pushes button to the right */
+  margin-left: auto; 
 }
 
 .hamburger {
   font-size: 22px;
   cursor: pointer;
   color: white;
-  padding: 10px; /* Add some padding for easier clicking */
-  margin-right: 15px; /* Space between hamburger and logo */
+  padding: 10px; 
+  margin-right: 15px; 
 }
 
-/* .profile-section is no longer used directly for layout, .header-left and .header-right handle it */
 .header-profile-link img.profile-img {
-  height: 40px; /* Standardized size */
+  height: 40px; 
   width: 40px;
   border-radius: 50%;
   object-fit: cover;
-  margin-left: 15px; /* Space between logo and profile */
+  margin-left: 15px; 
 }
 
 .logo {
-  width: 36px; /* Slightly larger logo */
-  height: 36px;
+  width: 45px; 
+  height: 45px;
   object-fit: contain;
-  border-radius: 50%; /* If it's a round logo, keep it */
-  /* background-color: #376c03; Remove if logo has its own background or is transparent */
+  border-radius: 50%;
 }
 
 .main {

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manage Menu - Vendor</title>
+  <link rel="icon" href="data:;base64,iVBORw0KGgo=" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="MenuListVendor.css">
 </head>
@@ -15,14 +16,14 @@
         <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
       </div>
 
-      <a href="Vendor/VendorOrder/VendorOrder.html" class="dashboard-item" data-page="orders" id="orders-link-vendor">
+      <a href="#" class="dashboard-item" data-page="orders" id="orders-link-vendor">
         <i class="fas fa-box"></i>
-        <span>View Orders</span>
+        <span>Orders</span>
       </a>
-      <div class="dashboard-item active" data-page="menu">
-        <i class="fas fa-edit"></i>
-        <span>Manage Menu</span>
-      </div>
+      <a href="#" class="dashboard-item active" data-page="menu">
+        <i class="fas fa-utensils"></i>
+        <span>Menu</span>
+      </a>
     </div>
 
     <div class="user-profile">
@@ -207,7 +208,7 @@
   <!-- Loading Screen (Optional, if not globally available) -->
   <div id="loading-screen" class="loading-screen">
     <div class="loading-spinner"></div>
-    <p>Loading...</p>
+    <p>Loading Menu...</p>
   </div>
 
   <!-- Firebase SDKs -->
@@ -234,5 +235,6 @@
 
   <!-- Main JavaScript -->
   <script src="MenuListVendor.js"></script>
+  <script src="vendor-navigation.js"></script>
 </body>
 </html>

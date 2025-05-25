@@ -210,7 +210,7 @@ document.addEventListener("DOMContentLoaded", () => {
       
       if (ordersLinkVendor) {
         ordersLinkVendor.addEventListener("click", () => {
-          window.location.href = "Vendor/VendorOrder/VendorOrder.html"; 
+          window.location.href = "VendorOrder.html"; 
         });
       }
 
