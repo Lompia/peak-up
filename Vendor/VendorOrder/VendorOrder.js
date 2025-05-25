@@ -37,7 +37,25 @@ document.addEventListener('DOMContentLoaded', () => {
   checkAuthState();
   setupEventListeners();
   setupSidebar();
+  setupProfileLink();
 });
+
+// Set up profile link navigation
+function setupProfileLink() {
+  const profileLink = document.querySelector('.user-profile .profile-link');
+  if (profileLink) {
+    // Clear any existing click handlers
+    profileLink.onclick = null;
+    // Set the correct href
+    profileLink.href = '/Vendor/VendorProfile/VendorProfile.html';
+    // Add a new click handler to ensure navigation works
+    profileLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.location.href = '/Vendor/VendorProfile/VendorProfile.html';
+      return false;
+    });
+  }
+}
 
 // Check authentication state
 function checkAuthState() {
@@ -689,10 +707,6 @@ async function updateUserProfile(user) {
           avatarContainer.innerHTML = '<i class="fas fa-user"></i>';
           avatarContainer.classList.remove('loading');
         }
-      } else if (userAvatar.tagName === 'DIV') {
-        // No profile picture available, keep the default avatar
-        userAvatar.innerHTML = '<i class="fas fa-user"></i>';
-        userAvatar.classList.remove('loading');
       }
     });
     
@@ -713,7 +727,7 @@ function handleSignOut() {
   // Show the sign-out confirmation modal
   const signoutModal = document.getElementById('signout-modal');
   if (signoutModal) {
-    signoutModal.style.display = 'block';
+    signoutModal.classList.add('active');
     document.body.style.overflow = 'hidden'; // Prevent scrolling when modal is open
     
     // Add event listeners for the modal buttons
@@ -723,7 +737,7 @@ function handleSignOut() {
     
     // Function to close the modal
     const closeModal = () => {
-      signoutModal.style.display = 'none';
+      signoutModal.classList.remove('active');
       document.body.style.overflow = ''; // Re-enable scrolling
     };
     

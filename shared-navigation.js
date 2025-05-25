@@ -71,6 +71,17 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       })
     }
+
+    // Add event listener for the modal's close button (x)
+    const closeSignoutModalBtn = document.getElementById("close-signout-modal");
+    if (closeSignoutModalBtn) {
+      closeSignoutModalBtn.addEventListener("click", () => {
+        const signoutModal = document.getElementById("signout-modal");
+        if (signoutModal) {
+          signoutModal.style.display = "none";
+        }
+      });
+    }
   
     // Set up event listeners for the cancel and confirm sign out buttons
     const cancelSignoutBtn = document.getElementById("cancel-signout")
@@ -250,24 +261,29 @@ document.addEventListener("DOMContentLoaded", () => {
    * Fixes profile picture navigation links in the side menu
    */
   function fixProfilePictureNavigation() {
-    const currentPath = window.location.pathname.toLowerCase()
-    const rootPath = getPathToRoot()
-  
+    const currentPath = window.location.pathname.toLowerCase();
+    const rootPath = getPathToRoot();
+    
     // Get user type from session storage
-    const userType = sessionStorage.getItem("userType")
-    const isFaculty = userType === "faculty"
-    const isVendor = userType === "vendor"
+    const userType = sessionStorage.getItem("userType");
+    const isVendor = userType === "vendor";
+    const isFaculty = userType === "faculty";
   
     // Find all profile picture links in the side menu
-    const profileLinks = document.querySelectorAll(".user-profile .profile-link")
+    const profileLinks = document.querySelectorAll(".user-profile .profile-link");
     profileLinks.forEach(link => {
-      // If it's a vendor, don't override the href
+      // For vendors, ensure the link goes to the vendor profile
       if (isVendor) {
-        // Make sure the link has the correct vendor profile path
-        const currentHref = link.getAttribute('href')
-        if (!currentHref || currentHref.includes('VendorProfile')) {
-          link.href = rootPath + 'Vendor/VendorProfile/VendorProfile.html';
-        }
+        // Always set the vendor profile link
+        link.href = '/Vendor/VendorProfile/VendorProfile.html';
+        // Clear any existing click handlers
+        link.onclick = null;
+        // Add a new click handler that prevents default and navigates directly
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          window.location.href = '/Vendor/VendorProfile/VendorProfile.html';
+          return false;
+        });
         return; // Skip the rest of the function for vendors
       }
       
