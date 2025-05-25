@@ -600,21 +600,101 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Side Menu Functionality ---
   function toggleSideMenu() {
-    document.body.classList.toggle('drawer-open');
-    if (document.body.classList.contains('drawer-open')) {
+    const isOpen = document.body.classList.toggle('drawer-open');
+    const overlay = document.querySelector('.overlay');
+    
+    if (isOpen) {
+      // Menu is opening
+      if (overlay) {
+        overlay.style.display = 'block';
+        // Trigger reflow
+        void overlay.offsetWidth;
+        overlay.style.opacity = '1';
+      }
+      // Disable body scroll on mobile
+      if (window.innerWidth <= 1024) {
+        document.body.style.overflow = 'hidden';
+      }
+      // Update hamburger icon
+      if (hamburger) {
+        hamburger.innerHTML = '<i class="fas fa-times"></i>';
+      }
       localStorage.setItem('sideMenuOpen', 'true');
     } else {
+      // Menu is closing
+      if (overlay) {
+        overlay.style.opacity = '0';
+        // Remove overlay after transition
+        setTimeout(() => {
+          if (overlay) overlay.style.display = 'none';
+        }, 300);
+      }
+      // Re-enable body scroll
+      document.body.style.overflow = '';
+      // Update hamburger icon
+      if (hamburger) {
+        hamburger.innerHTML = '<i class="fas fa-bars"></i>';
+      }
       localStorage.removeItem('sideMenuOpen');
     }
   }
 
   function initSideMenu() {
+    const overlay = document.querySelector('.overlay');
+    
+    // Initialize hamburger button
     if (hamburger) {
-      hamburger.addEventListener('click', toggleSideMenu);
+      hamburger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSideMenu();
+      });
+      
+      // Add keyboard support
+      hamburger.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleSideMenu();
+        }
+      });
+      
+      // Set initial ARIA attributes
+      hamburger.setAttribute('aria-expanded', 'false');
+      hamburger.setAttribute('aria-label', 'Toggle menu');
+      hamburger.setAttribute('tabindex', '0');
+      hamburger.setAttribute('role', 'button');
     }
+    
+    // Close menu when clicking on overlay
+    if (overlay) {
+      overlay.addEventListener('click', () => {
+        if (document.body.classList.contains('drawer-open')) {
+          toggleSideMenu();
+        }
+      });
+    }
+    
+    // Close menu when pressing Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) {
+        toggleSideMenu();
+      }
+    });
+    
     // Initialize side menu state on page load
     if (localStorage.getItem('sideMenuOpen') === 'true') {
       document.body.classList.add('drawer-open');
+      if (overlay) {
+        overlay.style.display = 'block';
+        overlay.style.opacity = '1';
+      }
+      if (hamburger) {
+        hamburger.innerHTML = '<i class="fas fa-times"></i>';
+        hamburger.setAttribute('aria-expanded', 'true');
+      }
+      // Disable body scroll on mobile
+      if (window.innerWidth <= 1024) {
+        document.body.style.overflow = 'hidden';
+      }
     }
   }
 

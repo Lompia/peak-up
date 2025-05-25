@@ -102,20 +102,25 @@ async function loadOrders() {
   try {
     showLoading(true);
     
-    // Get all orders where vendorId matches current vendor
+    // First get all orders for the vendor
     const ordersSnapshot = await db
       .collection('orders')
       .where('vendorId', '==', currentVendorId)
-      .orderBy('createdAt', 'desc')
       .get();
     
+    // Convert to array and sort client-side
     orders = [];
     ordersSnapshot.forEach(doc => {
       orders.push({
         id: doc.id,
-        ...doc.data()
+        ...doc.data(),
+        // Ensure createdAt is a Date object
+        createdAt: doc.data().createdAt?.toDate() || new Date()
       });
     });
+    
+    // Sort by createdAt in descending order (newest first)
+    orders.sort((a, b) => b.createdAt - a.createdAt);
     
     renderOrders();
   } catch (error) {
@@ -406,34 +411,150 @@ function switchTab(tab) {
 function setupSidebar() {
   const hamburger = document.getElementById('hamburger');
   const sideMenu = document.querySelector('.side-menu');
+  const overlay = document.querySelector('.overlay');
+  const container = document.querySelector('.container');
+  const header = document.querySelector('.header');
   
+  // Function to update menu state
+  function updateMenuState(isOpen) {
+    if (isOpen) {
+      // Menu is opening
+      document.body.classList.add('drawer-open');
+      
+      // Show overlay on mobile
+      if (window.innerWidth <= 992) {
+        if (overlay) {
+          overlay.style.display = 'block';
+          // Trigger reflow
+          void overlay.offsetWidth;
+          overlay.style.opacity = '1';
+        }
+        // Disable body scroll on mobile
+        document.body.style.overflow = 'hidden';
+      }
+      
+      // Update hamburger icon
+      if (hamburger) {
+        hamburger.innerHTML = '<i class="fas fa-times"></i>';
+        hamburger.setAttribute('aria-expanded', 'true');
+      }
+      
+      localStorage.setItem('sideMenuOpen', 'true');
+    } else {
+      // Menu is closing
+      document.body.classList.remove('drawer-open');
+      
+      // Hide overlay
+      if (overlay) {
+        overlay.style.opacity = '0';
+        // Remove overlay after transition
+        setTimeout(() => {
+          if (overlay) overlay.style.display = 'none';
+        }, 300);
+      }
+      
+      // Re-enable body scroll
+      document.body.style.overflow = '';
+      
+      // Update hamburger icon
+      if (hamburger) {
+        hamburger.innerHTML = '<i class="fas fa-bars"></i>';
+        hamburger.setAttribute('aria-expanded', 'false');
+      }
+      
+      localStorage.removeItem('sideMenuOpen');
+    }
+  }
+  
+  // Initialize hamburger button
   if (hamburger) {
-    hamburger.addEventListener('click', () => {
-      sideMenu.classList.toggle('active');
+    hamburger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = !document.body.classList.contains('drawer-open');
+      updateMenuState(isOpen);
+    });
+    
+    // Add keyboard support
+    hamburger.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const isOpen = !document.body.classList.contains('drawer-open');
+        updateMenuState(isOpen);
+      }
+    });
+    
+    // Set initial ARIA attributes
+    hamburger.setAttribute('aria-label', 'Toggle menu');
+    hamburger.setAttribute('tabindex', '0');
+    hamburger.setAttribute('role', 'button');
+  }
+  
+  // Close menu when clicking on overlay (mobile only)
+  if (overlay) {
+    overlay.addEventListener('click', () => {
+      if (window.innerWidth <= 992 && document.body.classList.contains('drawer-open')) {
+        updateMenuState(false);
+      }
     });
   }
   
-  // Close sidebar when clicking outside
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.side-menu') && !e.target.closest('.hamburger')) {
-      sideMenu.classList.remove('active');
+  // Close menu when pressing Escape key or clicking outside on mobile
+  function handleOutsideClick(e) {
+    const isClickInside = sideMenu.contains(e.target) || hamburger.contains(e.target);
+    if (!isClickInside && window.innerWidth <= 992 && document.body.classList.contains('drawer-open')) {
+      updateMenuState(false);
+    }
+  }
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) {
+      updateMenuState(false);
     }
   });
-}
-
-// Handle sign out
-function handleSignOut() {
-  auth.signOut().then(() => {
-    // Clear any stored data
-    sessionStorage.clear();
-    localStorage.removeItem('vendorData');
-    
-    // Redirect to login
-    window.location.href = '../../Vendor/VendorLogin/VendorLogin.html';
-  }).catch((error) => {
-    console.error('Error signing out:', error);
-    showMessage('Error signing out', 'error');
-  });
+  
+  // Handle window resize
+  function handleResize() {
+    if (window.innerWidth > 992) {
+      // On desktop, ensure menu is open if it was open before
+      if (localStorage.getItem('sideMenuOpen') === 'true') {
+        document.body.classList.add('drawer-open');
+        if (overlay) overlay.style.display = 'none';
+      }
+    } else {
+      // On mobile, close menu if open when resizing to mobile
+      if (document.body.classList.contains('drawer-open')) {
+        if (overlay) {
+          overlay.style.display = 'block';
+          overlay.style.opacity = '1';
+        }
+      }
+    }
+  }
+  
+  window.addEventListener('resize', handleResize);
+  
+  // Cleanup event listeners
+  return () => {
+    window.removeEventListener('resize', handleResize);
+    document.removeEventListener('click', handleOutsideClick);
+  };
+  
+  // Initialize side menu state on page load
+  if (localStorage.getItem('sideMenuOpen') === 'true') {
+    updateMenuState(true);
+  }
+  
+  // Add click outside handler for mobile
+  document.addEventListener('click', handleOutsideClick);
+  
+  // Initial check for responsive behavior
+  handleResize();
+  
+  return () => {
+    // Cleanup event listeners
+    window.removeEventListener('resize', handleResize);
+    document.removeEventListener('click', handleOutsideClick);
+  };
 }
 
 // Show loading screen
