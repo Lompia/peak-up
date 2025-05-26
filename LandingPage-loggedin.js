@@ -44,7 +44,42 @@ const PROFILE_PATHS = {
   },
 }
 
+// Create a loading spinner element
+function createSpinner() {
+  const spinner = document.createElement('div');
+  spinner.className = 'auth-spinner';
+  spinner.innerHTML = `
+    <div class="spinner-border" role="status" style="width: 1rem; height: 1rem; border-width: 0.15em;">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  `;
+  return spinner;
+}
+
+// Show loading spinner in profile button
+function showProfileSpinner() {
+  const profileButton = document.querySelector('.profile-button');
+  if (profileButton) {
+    // Create and add spinner if it doesn't exist
+    if (!profileButton.querySelector('.auth-spinner')) {
+      const spinner = createSpinner();
+      profileButton.appendChild(spinner);
+    }
+  }
+}
+
+// Hide loading spinner in profile button
+function hideProfileSpinner() {
+  const spinner = document.querySelector('.profile-button .auth-spinner');
+  if (spinner) {
+    spinner.remove();
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  // Show loading spinner immediately when page loads
+  showProfileSpinner();
+  
   // Check authentication state and determine user type
   onAuthStateChanged(auth, async (user) => {
     if (user) {
@@ -70,6 +105,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Update profile button with user name
             updateProfileButton(userData, userType)
+            
+            // Hide loading spinner after data is loaded
+            hideProfileSpinner()
 
             // Store user data in sessionStorage for other pages
             sessionStorage.setItem(`${userType}Data`, JSON.stringify(userData))
@@ -253,7 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const options = [
       { text: "View Profile", href: paths.profile },
       { text: "My Orders", href: paths.orders },
-      { text: "Account Settings", href: paths.settings },
+      // Account Settings option removed as requested
     ]
 
     // Create or get dropdown content
@@ -307,14 +345,7 @@ document.addEventListener("DOMContentLoaded", () => {
       link.style.color = "#333"
       link.style.transition = "background-color 0.2s"
 
-      // Add special handling for faculty account settings
-      if (userType === USER_TYPES.FACULTY && option.text === "Account Settings") {
-        link.addEventListener("click", (e) => {
-          e.preventDefault()
-          console.log("Faculty account settings clicked - using direct navigation")
-          window.location.href = "Faculty/FacultyProfile/AccountSettingsFaculty.html"
-        })
-      }
+      // Account Settings option has been removed
 
       link.addEventListener("mouseover", () => {
         link.style.backgroundColor = "#f5f5f5"

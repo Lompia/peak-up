@@ -1201,12 +1201,12 @@ body.drawer-open {
 }
 
 .modal .confirm-button {
-  background-color: #376C03;
+  background-color: #a82a36;
   color: white;
 }
 
 .modal .confirm-button:hover {
-  background-color: #2c5007;
+  background-color: #691a22;
 }
 
 /* Enhanced responsive adjustments for the modal */
