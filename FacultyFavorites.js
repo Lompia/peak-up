@@ -8,7 +8,11 @@ import {
 import { 
   getFirestore, 
   doc, 
-  getDoc 
+  getDoc,
+  collection,
+  getDocs,
+  query,
+  where
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 // For debugging
@@ -31,89 +35,173 @@ const db = getFirestore(app);
 
 // DOM Elements
 const favoritesList = document.getElementById('favorites-list');
-const cartCount = document.getElementById('cart-count');
-const cartIcon = document.getElementById('cart-icon');
-const cartModal = document.getElementById('cart-modal');
-const closeCart = document.getElementById('close-cart');
-const cartItemsContainer = document.getElementById('cart-items');
-const cartTotalAmount = document.getElementById('cart-total-amount');
-const checkoutBtn = document.getElementById('checkout-btn');
 const messageToast = document.getElementById('message-toast');
 const messageContent = document.querySelector('.message-content');
 const sideMenuSignOut = document.getElementById('side-menu-signout');
 const userNameElement = document.querySelector('.user-name');
 const userEmailElement = document.querySelector('.user-email');
 
-// Cart state
-let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
+// Favorites state
+let favorites = [];
+
+// Handle favorite item actions
+function handleFavoriteItemAction(event) {
+  const target = event.target.closest('button');
+  if (!target) return;
+  
+  const itemId = target.dataset.id;
+  if (!itemId) return;
+  
+  if (target.classList.contains('remove-favorite')) {
+    removeFromFavorites(itemId);
+  }
+}
 
 // Initialize the page
-document.addEventListener('DOMContentLoaded', () => {
-  console.log('DOM fully loaded');
+function initializePage() {
+  console.log('Initializing page...');
+  
+  // Initialize app functionality
   checkAuthState();
   initializeEventListeners();
-  updateCartCount();
   
-  // Initialize sign out confirmation modal
+  // Add event delegation for favorite item actions
+  if (favoritesList) {
+    favoritesList.addEventListener('click', handleFavoriteItemAction);
+  }
+  
+  // Get DOM elements
   const signOutBtn = document.getElementById('side-menu-signout');
   const signOutModal = document.getElementById('signout-modal');
   const cancelSignOut = document.getElementById('cancel-signout');
   const confirmSignOut = document.getElementById('confirm-signout');
   
+  console.log('Sign out button:', signOutBtn);
+  console.log('Sign out modal:', signOutModal);
+  console.log('Cancel button:', cancelSignOut);
+  console.log('Confirm button:', confirmSignOut);
+  
+  // Add click event to sign out button
   if (signOutBtn) {
-    signOutBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (signOutModal) signOutModal.style.display = 'flex';
-    });
+    signOutBtn.addEventListener('click', handleSignOutClick);
+  } else {
+    console.error('Sign out button not found');
   }
   
+  // Add click event to cancel button
   if (cancelSignOut) {
-    cancelSignOut.addEventListener('click', () => {
-      if (signOutModal) signOutModal.style.display = 'none';
-    });
+    cancelSignOut.addEventListener('click', handleCancelSignOut);
+  } else {
+    console.error('Cancel sign out button not found');
   }
   
+  // Add click event to confirm sign out button
   if (confirmSignOut) {
-    confirmSignOut.addEventListener('click', handleSignOut);
+    confirmSignOut.addEventListener('click', handleConfirmSignOut);
+  } else {
+    console.error('Confirm sign out button not found');
   }
   
   // Close modal when clicking outside
   if (signOutModal) {
-    signOutModal.addEventListener('click', (e) => {
-      if (e.target === signOutModal) {
-        signOutModal.style.display = 'none';
-      }
-    });
+    signOutModal.addEventListener('click', handleModalOutsideClick);
+  } else {
+    console.error('Sign out modal not found');
   }
-});
+}
+
+// Handle sign out button click
+function handleSignOutClick(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  console.log('Sign out button clicked');
+  const signOutModal = document.getElementById('signout-modal');
+  if (signOutModal) {
+    signOutModal.style.display = 'flex';
+    document.body.style.overflow = 'hidden'; // Prevent scrolling when modal is open
+  }
+  return false;
+}
+
+// Handle cancel sign out
+function handleCancelSignOut(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  console.log('Cancel sign out clicked');
+  const signOutModal = document.getElementById('signout-modal');
+  if (signOutModal) {
+    signOutModal.style.display = 'none';
+    document.body.style.overflow = 'auto'; // Re-enable scrolling
+  }
+  return false;
+}
+
+// Handle confirm sign out
+async function handleConfirmSignOut(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  console.log('Confirm sign out clicked');
+  const signOutModal = document.getElementById('signout-modal');
+  if (signOutModal) {
+    signOutModal.style.display = 'none';
+    document.body.style.overflow = 'auto'; // Re-enable scrolling
+  }
+  try {
+    await handleSignOut();
+  } catch (error) {
+    console.error('Error in sign out:', error);
+    showMessage('Error signing out. Please try again.', 'error');
+  }
+  return false;
+}
+
+// Handle click outside modal
+function handleModalOutsideClick(e) {
+  if (e.target === this) {
+    e.preventDefault();
+    this.style.display = 'none';
+    document.body.style.overflow = 'auto'; // Re-enable scrolling
+  }
+}
+
+// Initialize the page when the DOM is fully loaded
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializePage);
+} else {
+  // DOM is already loaded
+  initializePage();
+}
 
 // Check authentication state
 function checkAuthState() {
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       // User is signed in
-      console.log('User is signed in:', user.uid);
+      const userId = user.uid;
+      console.log('User is signed in with ID:', userId);
       await updateUserProfile(user);
-      loadFavorites(user.uid);
+      loadFavorites(userId);
     } else {
       // No user is signed in, redirect to login
       console.log('No user signed in, redirecting to login');
-      window.location.href = 'login.html';
+      window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
     }
   });
 }
 
 // Update user profile in side menu
 async function updateUserProfile(user) {
-  console.log('Updating user profile for:', user.uid);
-  if (!user) {
-    console.error('No user provided to updateUserProfile');
+  console.log('Updating user profile for user ID:', user.uid);
+  const userId = user.uid;
+  
+  if (!userId) {
+    console.error('No user ID provided to updateUserProfile');
     return;
   }
 
   try {
     // Try to get faculty data first
-    const userDoc = await getDoc(doc(db, 'faculty', user.uid));
+    const userDoc = await getDoc(doc(db, 'faculty', userId));
     console.log('Faculty document exists:', userDoc.exists());
     
     if (userDoc.exists()) {
@@ -142,13 +230,36 @@ async function updateUserProfile(user) {
         console.error('userEmailElement not found in DOM');
       }
       
+      // Update profile picture if available
+      const userAvatar = document.querySelector('.user-avatar');
+      if (userAvatar) {
+        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+          // Handle Base64 encoded image
+          userAvatar.src = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+          console.log('Updated profile picture from Base64 data in faculty document');
+        } else if (userData.profilePicture) {
+          // Handle direct URL if available
+          userAvatar.src = userData.profilePicture;
+          console.log('Updated profile picture from URL in faculty document');
+        } else if (user.photoURL) {
+          userAvatar.src = user.photoURL;
+          console.log('Using auth photo URL');
+        } else {
+          // Set default avatar if no picture is available
+          userAvatar.src = 'https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4';
+          console.log('Using default profile picture');
+        }
+      } else {
+        console.error('User avatar element not found in the DOM');
+      }
+      
       return;
     }
     
     console.log('No faculty document found, trying users collection');
     
     // If not found in faculty, try users collection
-    const userDoc2 = await getDoc(doc(db, 'users', user.uid));
+    const userDoc2 = await getDoc(doc(db, 'users', userId));
     if (userDoc2.exists()) {
       const userData = userDoc2.data();
       console.log('User data from users collection:', userData);
@@ -200,23 +311,35 @@ async function updateUserProfile(user) {
   }
 }
 
-// Load user's favorites from Firestore
 async function loadFavorites(userId) {
   try {
-    const userFaveRef = db.collection('usersfave').doc(userId);
-    const doc = await userFaveRef.get();
+    console.log('Loading favorites for user:', userId);
+
+    // Get all favorites for the user from the 'fave' collection where userId matches
+    const q = query(collection(db, 'fave'), where('userId', '==', userId));
+    const favoritesSnapshot = await getDocs(q);
     
-    if (doc.exists) {
-      const userFaveData = doc.data();
-      const favorites = userFaveData.faveHistory || [];
-      
-      if (favorites.length > 0) {
-        renderFavorites(favorites);
-      } else {
-        showNoFavorites();
-      }
-    } else {
+    const favorites = [];
+    favoritesSnapshot.forEach(doc => {
+      favorites.push({ 
+        id: doc.id, 
+        ...doc.data()
+      });
+    });
+    
+    console.log('Favorites loaded:', favorites);
+    
+    // Hide loading overlay
+    const loadingOverlay = document.getElementById('loading-overlay');
+    if (loadingOverlay) {
+      loadingOverlay.style.display = 'none';
+    }
+    
+    if (favorites.length === 0) {
+      console.log('No favorites found for user:', userId);
       showNoFavorites();
+    } else {
+      renderFavorites(favorites);
     }
   } catch (error) {
     console.error('Error loading favorites:', error);
@@ -227,16 +350,22 @@ async function loadFavorites(userId) {
 
 // Render favorites in the grid
 function renderFavorites(favorites) {
-  favoritesList.innerHTML = '';
-  
-  if (favorites.length === 0) {
-    showNoFavorites();
+  if (!favoritesList) {
+    console.error('Favorites list element not found');
     return;
   }
   
+  favoritesList.innerHTML = '';
+  
   favorites.forEach(item => {
-    const favoriteItem = createFavoriteItemElement(item);
-    favoritesList.appendChild(favoriteItem);
+    try {
+      const favoriteItem = createFavoriteItemElement(item);
+      if (favoriteItem) {
+        favoritesList.appendChild(favoriteItem);
+      }
+    } catch (error) {
+      console.error('Error rendering favorite item:', error, item);
+    }
   });
 }
 
@@ -247,18 +376,15 @@ function createFavoriteItemElement(item) {
   favoriteItem.dataset.id = item.id;
   
   favoriteItem.innerHTML = `
-    <img src="${item.image || 'https://via.placeholder.com/300x200?text=No+Image'}" alt="${item.name}" class="favorite-item-image">
+    <div class="favorite-item-image-container">
+      <img src="${item.image || 'https://via.placeholder.com/300x200?text=No+Image'}" alt="${item.name}" class="favorite-item-image">
+      <button class="remove-favorite" data-id="${item.id}" title="Remove from Favorites">
+        <i class="fas fa-trash"></i>
+      </button>
+    </div>
     <div class="favorite-item-details">
       <h3 class="favorite-item-name">${item.name}</h3>
       <p class="favorite-item-price">₱${item.price.toFixed(2)}</p>
-      <div class="favorite-item-actions">
-        <button class="add-to-cart-btn" data-id="${item.id}">
-          <i class="fas fa-cart-plus"></i> Add to Cart
-        </button>
-        <button class="remove-favorite" data-id="${item.id}" title="Remove from Favorites">
-          <i class="fas fa-heart-broken"></i>
-        </button>
-      </div>
     </div>
   `;
   
@@ -267,6 +393,17 @@ function createFavoriteItemElement(item) {
 
 // Show no favorites message
 function showNoFavorites() {
+  // Hide loading overlay
+  const loadingOverlay = document.getElementById('loading-overlay');
+  if (loadingOverlay) {
+    loadingOverlay.style.display = 'none';
+  }
+  
+  if (!favoritesList) {
+    console.error('Favorites list element not found');
+    return;
+  }
+  
   favoritesList.innerHTML = `
     <div class="empty-favorites">
       <i class="fas fa-heart-broken" style="font-size: 4rem; margin-bottom: 20px; color: #e74c3c; opacity: 0.7;"></i>
@@ -281,253 +418,60 @@ function showNoFavorites() {
 
 // Initialize event listeners
 function initializeEventListeners() {
-  // Add to cart
-  favoritesList.addEventListener('click', (e) => {
-    const addToCartBtn = e.target.closest('.add-to-cart-btn');
-    if (addToCartBtn) {
-      e.preventDefault();
-      const itemId = addToCartBtn.dataset.id;
-      addToCart(itemId);
-      return;
-    }
-    
-    // Remove from favorites
-    const removeFavoriteBtn = e.target.closest('.remove-favorite');
-    if (removeFavoriteBtn) {
-      e.preventDefault();
-      const itemId = removeFavoriteBtn.dataset.id;
-      removeFromFavorites(itemId);
-    }
-  });
-  
-  // Cart icon click
-  if (cartIcon) {
-    cartIcon.addEventListener('click', toggleCart);
-  }
-  
-  // Close cart modal
-  if (closeCart) {
-    closeCart.addEventListener('click', toggleCart);
-  }
-  
-  // Checkout button
-  if (checkoutBtn) {
-    checkoutBtn.addEventListener('click', () => {
-      if (cartItems.length > 0) {
-        window.location.href = 'checkout.html';
-      }
-    });
-  }
-  
-  // Sign out
-  if (sideMenuSignOut) {
-    sideMenuSignOut.addEventListener('click', handleSignOut);
-  }
-  
-  // Close modals when clicking outside
-  window.addEventListener('click', (e) => {
-    if (e.target === cartModal) {
-      toggleCart();
-    }
-  });
-}
-
-// Add item to cart
-function addToCart(itemId) {
-  // Find the item in the favorites list
-  const favoriteItem = document.querySelector(`.favorite-item[data-id="${itemId}"]`);
-  if (!favoriteItem) return;
-  
-  const itemName = favoriteItem.querySelector('.favorite-item-name').textContent;
-  const itemPrice = parseFloat(favoriteItem.querySelector('.favorite-item-price').textContent.replace('₱', ''));
-  const itemImage = favoriteItem.querySelector('.favorite-item-image').src;
-  
-  // Check if item is already in cart
-  const existingItemIndex = cartItems.findIndex(item => item.id === itemId);
-  
-  if (existingItemIndex > -1) {
-    // Item already in cart, increment quantity
-    cartItems[existingItemIndex].quantity += 1;
-  } else {
-    // Add new item to cart
-    cartItems.push({
-      id: itemId,
-      name: itemName,
-      price: itemPrice,
-      quantity: 1,
-      image: itemImage
-    });
-  }
-  
-  // Save to localStorage
-  localStorage.setItem('cartItems', JSON.stringify(cartItems));
-  
-  // Update cart count
-  updateCartCount();
-  
-  // Show success message
-  showMessage(`${itemName} added to cart!`, 'success');
+  // Add any event listeners needed for favorites
 }
 
 // Remove item from favorites
 async function removeFromFavorites(itemId) {
   try {
     const user = auth.currentUser;
-    if (!user) return;
-    
-    const userFaveRef = db.collection('usersfave').doc(user.uid);
-    const doc = await userFaveRef.get();
-    
-    if (doc.exists) {
-      const userFaveData = doc.data();
-      const updatedFavorites = userFaveData.faveHistory.filter(item => item.id !== itemId);
-      
-      // Update Firestore
-      await userFaveRef.update({
-        faveHistory: updatedFavorites,
-        lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      
-      // Remove from UI
-      const favoriteItem = document.querySelector(`.favorite-item[data-id="${itemId}"]`);
-      if (favoriteItem) {
-        favoriteItem.remove();
-      }
-      
-      // Check if no favorites left
-      const remainingFavorites = document.querySelectorAll('.favorite-item').length;
-      if (remainingFavorites === 0) {
-        showNoFavorites();
-      }
-      
-      // Show success message
-      showMessage('Item removed from favorites', 'success');
+    if (!user) {
+      console.error('No user signed in');
+      return;
     }
+    
+    // Reference to the specific favorite item
+    const favoriteRef = doc(db, 'users', user.uid, 'favorites', itemId);
+    
+    // Delete the favorite document
+    await deleteDoc(favoriteRef);
+    
+    // Remove from UI
+    const favoriteItem = document.querySelector(`.favorite-item[data-id="${itemId}"]`);
+    if (favoriteItem) {
+      favoriteItem.remove();
+    }
+    
+    // Check if no favorites left
+    const remainingFavorites = document.querySelectorAll('.favorite-item').length;
+    if (remainingFavorites === 0) {
+      showNoFavorites();
+    }
+    
+    // Show success message
+    showMessage('Item removed from favorites', 'success');
   } catch (error) {
     console.error('Error removing from favorites:', error);
     showMessage('Failed to remove from favorites. Please try again.', 'error');
   }
 }
 
-// Toggle cart modal
-function toggleCart() {
-  if (cartModal.style.display === 'block') {
-    cartModal.style.display = 'none';
-  } else {
-    updateCartDisplay();
-    cartModal.style.display = 'block';
-  }
-}
-
-// Update cart display
-function updateCartDisplay() {
-  cartItemsContainer.innerHTML = '';
-  
-  if (cartItems.length === 0) {
-    cartItemsContainer.innerHTML = '<div class="cart-empty">Your cart is empty</div>';
-    document.getElementById('cart-total-amount').textContent = '0.00';
-    checkoutBtn.disabled = true;
-    return;
-  }
-  
-  let total = 0;
-  
-  cartItems.forEach((item, index) => {
-    const itemTotal = item.price * item.quantity;
-    total += itemTotal;
-    
-    const cartItem = document.createElement('div');
-    cartItem.className = 'cart-item';
-    cartItem.innerHTML = `
-      <img src="${item.image}" alt="${item.name}" class="cart-item-image">
-      <div class="cart-item-details">
-        <h4 class="cart-item-name">${item.name}</h4>
-        <p class="cart-item-price">₱${item.price.toFixed(2)} × ${item.quantity}</p>
-        <p class="cart-item-total">₱${itemTotal.toFixed(2)}</p>
-      </div>
-      <div class="cart-item-actions">
-        <button class="quantity-btn minus" data-index="${index}">-</button>
-        <span class="quantity">${item.quantity}</span>
-        <button class="quantity-btn plus" data-index="${index}">+</button>
-        <button class="remove-item" data-index="${index}">
-          <i class="fas fa-trash"></i>
-        </button>
-      </div>
-    `;
-    
-    cartItemsContainer.appendChild(cartItem);
-  });
-  
-  document.getElementById('cart-total-amount').textContent = total.toFixed(2);
-  checkoutBtn.disabled = false;
-  
-  // Add event listeners for quantity buttons
-  document.querySelectorAll('.quantity-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const index = parseInt(e.target.dataset.index);
-      if (e.target.classList.contains('plus')) {
-        cartItems[index].quantity += 1;
-      } else if (e.target.classList.contains('minus')) {
-        if (cartItems[index].quantity > 1) {
-          cartItems[index].quantity -= 1;
-        } else {
-          cartItems.splice(index, 1);
-        }
-      }
-      
-      localStorage.setItem('cartItems', JSON.stringify(cartItems));
-      updateCartCount();
-      updateCartDisplay();
-    });
-  });
-  
-  // Add event listeners for remove buttons
-  document.querySelectorAll('.remove-item').forEach((btn, index) => {
-    btn.addEventListener('click', () => {
-      cartItems.splice(index, 1);
-      localStorage.setItem('cartItems', JSON.stringify(cartItems));
-      updateCartCount();
-      updateCartDisplay();
-    });
-  });
-}
-
-// Update cart count
-function updateCartCount() {
-  const count = cartItems.reduce((total, item) => total + item.quantity, 0);
-  cartCount.textContent = count;
-  cartCount.style.display = count > 0 ? 'flex' : 'none';
-}
-
-// Show message toast
-function showMessage(message, type = 'success') {
-  messageContent.textContent = message;
-  messageToast.className = `message-toast ${type}`;
-  messageToast.style.display = 'flex';
-  
-  // Auto-hide after 3 seconds
-  setTimeout(() => {
-    messageToast.style.display = 'none';
-  }, 3000);
-}
-
 // Handle sign out
 async function handleSignOut() {
   console.log('Signing out...');
-  const signOutModal = document.getElementById('signout-modal');
   try {
-    // Close the modal if it's open
-    if (signOutModal) signOutModal.style.display = 'none';
-    
     // Sign out from Firebase
     await signOut(auth);
     console.log('User signed out');
     
-    // Clear cart from local storage
-    localStorage.removeItem('cartItems');
+    // Show success message
+    showMessage('You have been successfully signed out. Redirecting to login page...', 'success');
     
-    // Redirect to login page
-    window.location.href = 'UserLogin.html';
+    // Wait for the message to be displayed before redirecting
+    setTimeout(() => {
+      // Redirect to login page
+      window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
+    }, 1500); // Wait 1.5 seconds before redirecting
   } catch (error) {
     console.error('Error signing out:', error);
     showMessage('Failed to sign out. Please try again.', 'error');

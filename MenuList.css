@@ -1267,14 +1267,22 @@ body.drawer-open {
 }
 
 .modal .confirm-button {
-  background-color: #376C03;
+  background-color: #a82a36;
   color: white;
 }
 
 .modal .confirm-button:hover {
-  background-color: #2c5007;
+  background-color: #691a22;
 }
 
+.modal .confirm-button-cart {
+  background-color: #376C03;
+  color: white;
+}
+.modal .confirm-button-cart:hover {
+  background-color: #2c5007;
+  color: white;
+}
 /* Enhanced responsive adjustments for the modal */
 @media screen and (max-width: 768px) {
   .modal .modal-content {
