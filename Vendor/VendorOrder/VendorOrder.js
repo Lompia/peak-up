@@ -133,20 +133,39 @@ async function loadOrders() {
     }
 
     // Set up the real-time listener
+    // Since we only have one vendor, we'll fetch all orders regardless of vendorId
     unsubscribeOrders = db
       .collection('orders')
-      .where('vendorId', '==', currentVendorId)
-      .onSnapshot((querySnapshot) => {
+      .orderBy('createdAt', 'desc')
+      .onSnapshot(async (querySnapshot) => {
         orders = [];
+        const orderPromises = [];
+        
         querySnapshot.forEach(doc => {
-          orders.push({
+          const orderData = {
             id: doc.id,
             ...doc.data(),
             // Ensure createdAt is a Date object
             createdAt: doc.data().createdAt?.toDate() || new Date()
-          });
+          };
+          
+          // Add a promise to fetch customer info for each order
+          const customerPromise = fetchCustomerInfo(orderData)
+            .then(customerInfo => {
+              // Add customer info to order data
+              return { ...orderData, ...customerInfo };
+            })
+            .catch(error => {
+              console.error(`Error fetching customer info for order ${doc.id}:`, error);
+              return orderData; // Return original order data if customer fetch fails
+            });
+          
+          orderPromises.push(customerPromise);
         });
-
+        
+        // Wait for all customer info to be fetched
+        orders = await Promise.all(orderPromises);
+        
         // Sort by createdAt in descending order (newest first)
         orders.sort((a, b) => b.createdAt - a.createdAt);
 
@@ -163,6 +182,101 @@ async function loadOrders() {
   } finally {
     showLoading(false);
   }
+}
+
+// Fetch customer information based on order data
+async function fetchCustomerInfo(order) {
+  if (!order.userId) {
+    return { 
+      customerName: order.userName || 'Unknown Customer',
+      userType: order.userType || 'unknown'
+    };
+  }
+  
+  try {
+    // If order already has userName, use it
+    if (order.userName) {
+      return {
+        customerName: order.userName,
+        userType: order.userType || 'unknown'
+      };
+    }
+    
+    // First try to get from the collection specified in the order
+    let customerData = null;
+    let customerDoc = null;
+    
+    if (order.userType === 'student') {
+      customerDoc = await db.collection('students').doc(order.userId).get();
+      if (customerDoc.exists) {
+        customerData = customerDoc.data();
+        const firstName = customerData.personal?.givenName || customerData.firstName || '';
+        const lastName = customerData.personal?.familyName || customerData.lastName || '';
+        const middleInitial = customerData.personal?.middleInitial ? customerData.personal.middleInitial + '.' : '';
+        
+        return {
+          customerName: [firstName, middleInitial, lastName].filter(Boolean).join(' ') || 'Student',
+          userType: 'student',
+          studentId: customerData.studentId || customerData.id || ''
+        };
+      }
+    } else if (order.userType === 'faculty') {
+      customerDoc = await db.collection('faculty').doc(order.userId).get();
+      if (customerDoc.exists) {
+        customerData = customerDoc.data();
+        const firstName = customerData.personal?.givenName || customerData.firstName || '';
+        const lastName = customerData.personal?.familyName || customerData.lastName || '';
+        const middleInitial = customerData.personal?.middleInitial ? customerData.personal.middleInitial + '.' : '';
+        
+        return {
+          customerName: [firstName, middleInitial, lastName].filter(Boolean).join(' ') || 'Faculty',
+          userType: 'faculty',
+          facultyId: customerData.facultyId || customerData.id || ''
+        };
+      }
+    }
+    
+    // If not found in the specific collection, try the other one
+    if (!customerData) {
+      // Try students if userType was faculty, or vice versa
+      const altCollection = order.userType === 'student' ? 'faculty' : 'students';
+      customerDoc = await db.collection(altCollection).doc(order.userId).get();
+      
+      if (customerDoc.exists) {
+        customerData = customerDoc.data();
+        const firstName = customerData.personal?.givenName || customerData.firstName || '';
+        const lastName = customerData.personal?.familyName || customerData.lastName || '';
+        const middleInitial = customerData.personal?.middleInitial ? customerData.personal.middleInitial + '.' : '';
+        const userType = altCollection === 'students' ? 'student' : 'faculty';
+        
+        return {
+          customerName: [firstName, middleInitial, lastName].filter(Boolean).join(' ') || (userType === 'student' ? 'Student' : 'Faculty'),
+          userType: userType,
+          id: customerData.id || ''
+        };
+      }
+    }
+    
+    // If still not found, try users collection as fallback
+    if (!customerData) {
+      const userDoc = await db.collection('users').doc(order.userId).get();
+      if (userDoc.exists) {
+        const userData = userDoc.data();
+        return { 
+          customerName: userData.displayName || userData.name || userData.email || 'Unknown Customer',
+          userType: userData.userType || order.userType || 'unknown'
+        };
+      }
+    }
+  } catch (error) {
+    console.error(`Error fetching customer data for ${order.userId}:`, error);
+  }
+  
+  // If all else fails, use the order's userName or a default
+  return { 
+    customerName: order.userName || 'Unknown Customer',
+    userType: order.userType || 'unknown'
+  };
 }
 
 // Render orders based on current tab and filter
@@ -185,50 +299,67 @@ function renderOrders() {
   // Get the current tab content element
   const tabContent = document.getElementById(`${currentTab}-content`);
   
-  // Clear current content
-  tabContent.innerHTML = '';
+  // Get table, loader, and empty state elements
+  const tableContainer = tabContent.querySelector('.table-container');
+  const tableBody = tabContent.querySelector('tbody');
+  const loaderContainer = tabContent.querySelector('.loader-container');
+  const emptyState = tabContent.querySelector('.empty-state');
+  
+  // Clear current table content
+  if (tableBody) {
+    tableBody.innerHTML = '';
+  }
+  
+  // Show loader, hide table and empty state
+  if (loaderContainer) loaderContainer.style.display = 'flex';
+  if (tableContainer) tableContainer.style.display = 'none';
+  if (emptyState) emptyState.style.display = 'none';
   
   // Show empty state if no orders
   if (filteredOrders.length === 0) {
-    tabContent.innerHTML = `
-      <div class="empty-state">
-        <i class="fas fa-inbox"></i>
-        <h3>No orders found</h3>
-        <p>There are no ${currentTab} orders to display.</p>
-      </div>
-    `;
+    if (loaderContainer) loaderContainer.style.display = 'none';
+    if (tableContainer) tableContainer.style.display = 'none';
+    if (emptyState) {
+      emptyState.style.display = 'flex';
+      // Update empty state message based on current tab
+      const emptyStateTitle = emptyState.querySelector('h3');
+      const emptyStateText = emptyState.querySelector('p');
+      if (emptyStateTitle) emptyStateTitle.textContent = `No ${currentTab} orders`;
+      if (emptyStateText) emptyStateText.textContent = `There are no ${currentTab} orders to display.`;
+    }
     return;
   }
   
-  // Render each order
+  // Render orders in table
   filteredOrders.forEach(order => {
     const orderElement = createOrderElement(order);
-    tabContent.appendChild(orderElement);
+    if (tableBody) {
+      tableBody.appendChild(orderElement);
+    }
   });
+  
+  // Hide loader, show table
+  if (loaderContainer) loaderContainer.style.display = 'none';
+  if (tableContainer) tableContainer.style.display = 'block';
 }
 
 // Create order element from template
 function createOrderElement(order) {
   const orderElement = orderTemplate.content.cloneNode(true);
-  const orderCard = orderElement.querySelector('.order-card');
+  const orderRow = orderElement.querySelector('.order-row');
   
   // Set order ID
   orderElement.querySelector('.order-id').textContent = order.id.substring(0, 8).toUpperCase();
   
+  // Set customer info
+  const customerName = orderElement.querySelector('.customer-name');
+  customerName.textContent = order.customerName || 'Unknown Customer';
+  
   // Set order type (student/faculty)
   const orderType = orderElement.querySelector('.order-type');
-  orderType.textContent = order.userType === 'student' ? 'Student' : 'Faculty';
-  
-  // Set order time
-  const orderTime = orderElement.querySelector('.order-time');
-  if (order.createdAt) {
-    const date = order.createdAt.toDate();
-    orderTime.textContent = date.toLocaleString();
-  }
-  
-  // Set customer info
-  orderElement.querySelector('.customer-name').textContent = order.customerName || 'Unknown Customer';
-  orderElement.querySelector('.customer-id').textContent = `(${order.userType === 'student' ? 'ID: ' : ''}${order.userId || 'N/A'})`;
+  const userTypeText = order.userType === 'student' ? 'Student' : 
+                     order.userType === 'faculty' ? 'Faculty' : 'User';
+  orderType.textContent = userTypeText;
   
   // Set status
   const statusBadge = orderElement.querySelector('.status-badge');
@@ -238,62 +369,74 @@ function createOrderElement(order) {
   
   // Set order items
   const orderItemsContainer = orderElement.querySelector('.order-items');
+  // Set item quantities
+  const itemQuantitiesContainer = orderElement.querySelector('.item-quantities');
+  
+  // Clear existing content
+  orderItemsContainer.innerHTML = '';
+  itemQuantitiesContainer.innerHTML = '';
+  
+  // Add each item and its quantity
   order.items.forEach(item => {
+    // Create item name element
     const itemElement = document.createElement('div');
     itemElement.className = 'order-item';
-    itemElement.innerHTML = `
-      <div class="item-name">${item.name}</div>
-      <div class="item-quantity">x${item.quantity}</div>
-      <div class="item-price">₱${(item.price * item.quantity).toFixed(2)}</div>
-    `;
+    itemElement.textContent = item.name;
     orderItemsContainer.appendChild(itemElement);
+    
+    // Create quantity element
+    const quantityElement = document.createElement('div');
+    quantityElement.className = 'item-quantity';
+    quantityElement.textContent = item.quantity;
+    itemQuantitiesContainer.appendChild(quantityElement);
   });
-  
-  // Set total amount
-  const total = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  orderElement.querySelector('.total-amount').textContent = total.toFixed(2);
   
   // Set up action buttons
-  const acceptBtn = orderElement.querySelector('.btn-accept');
-  const rejectBtn = orderElement.querySelector('.btn-reject');
-  const readyBtn = orderElement.querySelector('.btn-ready');
-  const completeBtn = orderElement.querySelector('.btn-complete');
+  const actionsCell = orderElement.querySelector('.order-actions');
+  actionsCell.innerHTML = ''; // Clear existing buttons
   
-  // Show/hide buttons based on order status
+  // Create buttons based on order status
   if (order.status === 'pending') {
-    acceptBtn.style.display = 'inline-block';
-    rejectBtn.style.display = 'inline-block';
-    readyBtn.style.display = 'none';
-    completeBtn.style.display = 'none';
-    
+    // Accept button
+    const acceptBtn = document.createElement('button');
+    acceptBtn.className = 'btn btn-accept';
+    acceptBtn.textContent = 'Accept';
+    acceptBtn.title = 'Accept Order';
     acceptBtn.addEventListener('click', () => updateOrderStatus(order.id, 'preparing'));
+    actionsCell.appendChild(acceptBtn);
+    
+    // Reject button
+    const rejectBtn = document.createElement('button');
+    rejectBtn.className = 'btn btn-reject';
+    rejectBtn.textContent = 'Reject';
+    rejectBtn.title = 'Reject Order';
     rejectBtn.addEventListener('click', () => updateOrderStatus(order.id, 'cancelled'));
+    actionsCell.appendChild(rejectBtn);
   } else if (order.status === 'preparing') {
-    acceptBtn.style.display = 'none';
-    rejectBtn.style.display = 'none';
-    readyBtn.style.display = 'inline-block';
-    completeBtn.style.display = 'none';
-    
+    // Ready button
+    const readyBtn = document.createElement('button');
+    readyBtn.className = 'btn btn-ready';
+    readyBtn.textContent = 'Ready';
+    readyBtn.title = 'Mark as Ready for Pickup';
     readyBtn.addEventListener('click', () => updateOrderStatus(order.id, 'ready'));
+    actionsCell.appendChild(readyBtn);
   } else if (order.status === 'ready') {
-    acceptBtn.style.display = 'none';
-    rejectBtn.style.display = 'none';
-    readyBtn.style.display = 'none';
-    completeBtn.style.display = 'inline-block';
-    
+    // Complete button
+    const completeBtn = document.createElement('button');
+    completeBtn.className = 'btn btn-complete';
+    completeBtn.textContent = 'Complete';
+    completeBtn.title = 'Complete Order';
     completeBtn.addEventListener('click', () => updateOrderStatus(order.id, 'completed'));
-  } else {
-    // For completed or cancelled orders, hide all action buttons
-    const actionsDiv = orderElement.querySelector('.order-actions');
-    if (actionsDiv) actionsDiv.style.display = 'none';
+    actionsCell.appendChild(completeBtn);
   }
   
-  // Add click event to view order details
-  orderCard.addEventListener('click', (e) => {
-    if (!e.target.classList.contains('btn')) {
-      showOrderDetails(order);
-    }
-  });
+  // Always add details button
+  const detailsBtn = document.createElement('button');
+  detailsBtn.className = 'btn btn-details';
+  detailsBtn.textContent = 'Details';
+  detailsBtn.title = 'View Order Details';
+  detailsBtn.addEventListener('click', () => showOrderDetails(order));
+  actionsCell.appendChild(detailsBtn);
   
   return orderElement;
 }

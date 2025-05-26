@@ -197,25 +197,143 @@
 
           <!-- Orders list -->
           <div class="tab-content active" id="pending-content">
+            <div class="table-container">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Order rows will be dynamically inserted here -->
+                </tbody>
+              </table>
+            </div>
             <div class="loader-container">
               <div class="loader"></div>
+            </div>
+            <div class="empty-state" style="display: none;">
+              <i class="fas fa-inbox"></i>
+              <h3>No pending orders</h3>
+              <p>There are no pending orders to display.</p>
             </div>
           </div>
 
           <div class="tab-content" id="preparing-content">
-            <!-- Preparing orders will be loaded here -->
+            <div class="table-container">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Order rows will be dynamically inserted here -->
+                </tbody>
+              </table>
+            </div>
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
+            <div class="empty-state" style="display: none;">
+              <i class="fas fa-inbox"></i>
+              <h3>No preparing orders</h3>
+              <p>There are no orders currently being prepared.</p>
+            </div>
           </div>
 
           <div class="tab-content" id="ready-content">
-            <!-- Ready for pickup orders will be loaded here -->
+            <div class="table-container">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Order rows will be dynamically inserted here -->
+                </tbody>
+              </table>
+            </div>
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
+            <div class="empty-state" style="display: none;">
+              <i class="fas fa-inbox"></i>
+              <h3>No orders ready for pickup</h3>
+              <p>There are no orders ready for pickup at the moment.</p>
+            </div>
           </div>
 
           <div class="tab-content" id="completed-content">
-            <!-- Completed orders will be loaded here -->
+            <div class="table-container">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Order rows will be dynamically inserted here -->
+                </tbody>
+              </table>
+            </div>
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
+            <div class="empty-state" style="display: none;">
+              <i class="fas fa-check-circle"></i>
+              <h3>No completed orders</h3>
+              <p>There are no completed orders to display.</p>
+            </div>
           </div>
 
           <div class="tab-content" id="cancelled-content">
-            <!-- Cancelled orders will be loaded here -->
+            <div class="table-container">
+              <table class="orders-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Order rows will be dynamically inserted here -->
+                </tbody>
+              </table>
+            </div>
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
+            <div class="empty-state" style="display: none;">
+              <i class="fas fa-times-circle"></i>
+              <h3>No cancelled orders</h3>
+              <p>There are no cancelled orders to display.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -224,35 +342,39 @@
 
   <!-- Order Template for dynamic creation -->
   <template id="order-template">
-    <div class="order-card">
-      <div class="order-header">
-        <div class="order-info">
-          <span class="order-number">Order #<span class="order-id"></span></span>
-          <span class="order-type"></span>
-          <span class="order-time"></span>
+    <tr class="order-row">
+      <td class="order-id-cell" data-label="Order ID">
+        <span class="order-id"></span>
+      </td>
+      <td class="customer-cell" data-label="Customer">
+        <div class="customer-info">
+          <span class="customer-name"></span>
+          <span class="order-type" style="font-size: 0.8em; color: #666;"></span>
         </div>
-        <div class="order-status">
-          <span class="status-badge"></span>
+      </td>
+      <td class="items-cell" data-label="Items">
+        <div class="order-items">
+          <!-- Order items will be populated here -->
         </div>
-      </div>
-      <div class="order-customer">
-        <i class="fas fa-user"></i>
-        <span class="customer-name"></span>
-        <span class="customer-id"></span>
-      </div>
-      <div class="order-items">
-        <!-- Order items will be populated here -->
-      </div>
-      <div class="order-total">
-        <span>Total: ₱<span class="total-amount"></span></span>
-      </div>
-      <div class="order-actions">
-        <button class="btn btn-accept">Accept Order</button>
-        <button class="btn btn-reject">Reject</button>
-        <button class="btn btn-ready" style="display: none;">Mark as Ready</button>
-        <button class="btn btn-complete" style="display: none;">Complete Order</button>
-      </div>
-    </div>
+      </td>
+      <td class="quantity-cell" data-label="Quantity">
+        <div class="item-quantities">
+          <!-- Item quantities will be populated here -->
+        </div>
+      </td>
+      <td class="status-cell" data-label="Status">
+        <span class="status-badge"></span>
+      </td>
+      <td class="actions-cell" data-label="Actions">
+        <div class="order-actions">
+          <button class="btn btn-accept" title="Accept Order">Accept</button>
+          <button class="btn btn-reject" title="Reject Order">Reject</button>
+          <button class="btn btn-ready" style="display: none;" title="Mark as Ready for Pickup">Ready</button>
+          <button class="btn btn-complete" style="display: none;" title="Complete Order">Complete</button>
+          <button class="btn btn-details" title="View Order Details">Details</button>
+        </div>
+      </td>
+    </tr>
   </template>
 
   <!-- Order Details Modal -->

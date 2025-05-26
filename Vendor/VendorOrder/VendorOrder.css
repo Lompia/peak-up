@@ -1239,3 +1239,276 @@ body.drawer-open .side-menu {
     min-width: 100%;
   }
 }
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  margin-bottom: 20px;
+  background-color: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  padding: 0;
+  table-layout: fixed;
+}
+
+.orders-table thead {
+  background-color: var(--primary-light);
+}
+
+.orders-table th {
+  padding: 12px 15px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--primary-color);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.orders-table td {
+  padding: 12px 15px;
+  text-align: left;
+  vertical-align: middle;
+  font-size: 14px;
+}
+
+.orders-table tr:last-child td {
+  border-bottom: none;
+}
+
+.orders-table tr:hover {
+  background-color: rgba(139, 195, 74, 0.05);
+}
+
+.order-id-cell {
+  width: 15%;
+}
+
+.customer-cell {
+  width: 20%;
+}
+
+.items-cell {
+  width: 25%;
+}
+
+.quantity-cell {
+  width: 10%;
+}
+
+.status-cell {
+  width: 10%;
+}
+
+.actions-cell {
+  width: 20%;
+}
+
+.order-id {
+  font-weight: 600;
+  color: var(--text-color);
+  font-family: monospace;
+}
+
+.customer-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.customer-name {
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.order-items, .item-quantities {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-item, .item-quantity {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Status badge styling */
+.status-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  min-width: 80px;
+}
+
+.status-badge.pending {
+  background-color: #FFF3E0;
+  color: #E65100;
+}
+
+.status-badge.preparing {
+  background-color: #E3F2FD;
+  color: #376C03;
+}
+
+.status-badge.ready {
+  background-color: #E8F5E9;
+  color: #2E7D32;
+}
+
+.status-badge.completed {
+  background-color: #E0F2F1;
+  color: #00695C;
+}
+
+.status-badge.cancelled {
+  background-color: #FFEBEE;
+  color: #B71C1C;
+}
+
+.order-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.order-actions .btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: none;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.btn-accept {
+  background-color: #376C03;
+  color: white;
+}
+
+.btn-reject {
+  background-color: #a82a36;
+  color: white;
+}
+
+.btn-ready {
+  background-color: #376C03;
+  color: white;
+}
+
+.btn-complete {
+  background-color: #376C03;
+  color: white;
+}
+
+.btn-details {
+  background-color: #E0E0E0;
+  color: var(--text-color);
+}
+.btn-details:hover {
+  background-color: #b6adad;
+  color: var(--text-color);
+}
+
+.btn-ready:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  background-color: #2c5007;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  background-color: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.empty-state i {
+  font-size: 48px;
+  color: #E0E0E0;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  font-size: 18px;
+  color: var(--text-color);
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-size: 14px;
+  color: var(--text-light);
+}
+
+/* Responsive table */
+@media screen and (max-width: 768px) {
+  .orders-table {
+    border: 0;
+  }
+  
+  .orders-table thead {
+    display: none;
+  }
+  
+  .orders-table tr {
+    margin-bottom: 20px;
+    display: block;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  }
+  
+  .orders-table td {
+    display: block;
+    text-align: right;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border-color);
+    position: relative;
+    padding-left: 50%;
+  }
+  
+  .orders-table td:last-child {
+    border-bottom: 0;
+  }
+  
+  .orders-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 15px;
+    width: 45%;
+    padding-right: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: left;
+    color: var(--primary-color);
+  }
+  
+  .order-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* Loader positioning */
+.loader-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 0;
+  background-color: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
