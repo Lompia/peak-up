@@ -688,7 +688,7 @@ body {
   border-radius: 8px;
   overflow: hidden;
   width: 100%;
-  max-width: 400px;
+  max-width: 550px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   animation: modalFadeIn 0.3s ease-out;
 }
@@ -717,7 +717,7 @@ body {
   margin: 0;
   font-size: 1.25rem;
   color: #212529;
-  font-weight: 500;
+  font-weight: bold;
 }
 
 .close-modal {

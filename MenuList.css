@@ -648,10 +648,6 @@ body {
   position: relative;
 }
 
-.modal-body {
-  padding: 20px;
-}
-
 .modal-footer {
   padding: 15px 20px;
   border-top: 1px solid #eee;
@@ -1062,10 +1058,6 @@ body.drawer-open {
 
 .close-modal:hover {
   color: #dc3545;
-}
-
-.modal .modal-body {
-  padding: 20px;
 }
 
 .item-image-container {
