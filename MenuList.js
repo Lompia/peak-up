@@ -29,14 +29,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const db = window.firebase.firestore()
 
   // Global variables
-  let cartItems = JSON.parse(localStorage.getItem("cartItems") || "[]")
+  let cartItems = []
   let isCartOpen = false
   let currentItem = null
+  
+  // Clear cart from localStorage when page loads
+  localStorage.removeItem("cartItems")
 
   // Check authentication status
   auth.onAuthStateChanged(async (user) => {
     if (user) {
       console.log("User is authenticated:", user.uid)
+      // Clear any existing cart items
+      cartItems = []
+      // Update cart display
+      updateCartCount()
+      updateCartDisplay()
       // Update user profile in side menu
       await updateUserProfile(user)
       // Load menu items from Firebase
@@ -45,6 +53,8 @@ document.addEventListener("DOMContentLoaded", () => {
       initializeUIInteractions()
     } else {
       console.log("User is not authenticated")
+      // Clear cart before redirecting
+      localStorage.removeItem("cartItems")
       // Redirect to login page
       window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
     }
@@ -331,13 +341,21 @@ document.addEventListener("DOMContentLoaded", () => {
       menuItem.setAttribute("data-description", item.description)
     }
 
+    // Determine image source - check both image and imageUrl properties
+    const imageSrc = item.image || item.imageUrl || "FinalAssets/MainDish.png"
+    
     // Create the HTML structure
     menuItem.innerHTML = `
-      <img src="${item.image || "FinalAssets/MainDish.png"}" alt="${item.name}" 
-           onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
-      <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
-      <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
-      <p>${item.name}</p>
+      <div class="menu-item-image-container">
+        <img src="${imageSrc}" alt="${item.name}" class="menu-item-image"
+             onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
+        <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
+        <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
+      </div>
+      <div class="menu-item-details">
+        <p class="menu-item-name">${item.name}</p>
+        <p class="menu-item-price">₱${parseFloat(item.price).toFixed(2)}</p>
+      </div>
     `
 
     return menuItem
