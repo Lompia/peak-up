@@ -18,6 +18,11 @@ function hideLoadingScreen() {
   }
 }
 
+// Make firebase and auth globally available
+let firebaseApp;
+let auth;
+let db;
+
 document.addEventListener("DOMContentLoaded", async () => {
   // Show loading screen when starting to load
   showLoadingScreen()
@@ -39,15 +44,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Check if Firebase is already initialized
     if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig)
+      firebaseApp = firebase.initializeApp(firebaseConfig)
+    } else {
+      firebaseApp = firebase.app()
     }
 
-    const auth = firebase.auth()
-    const db = firebase.firestore()
+    auth = firebase.auth()
+    db = firebase.firestore()
     console.log("Firebase initialized successfully in StudentOrder.js")
 
+    // Initialize sign out modal functionality first
+    initializeSignOutModal()
+    
     // Initialize the order page functionality
     await initializeOrderPage()
+    
   } catch (error) {
     console.error("Error initializing Firebase:", error)
   } finally {
@@ -55,6 +66,115 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTimeout(hideLoadingScreen, 500)
   }
 })
+
+// Function to initialize sign out functionality
+function initializeSignOutModal() {
+  console.log('Initializing signout functionality...');
+  const signoutModal = document.getElementById('signout-modal');
+  const signoutBtn = document.getElementById('side-menu-signout');
+  const confirmSignoutBtn = document.getElementById('confirm-signout');
+  const cancelSignoutBtn = document.getElementById('cancel-signout');
+  const closeModalBtn = document.querySelector('#signout-modal .close-modal');
+  
+  if (!signoutModal) {
+    console.error('Signout modal not found!');
+    return;
+  }
+  
+  // Function to show the signout modal
+  function showSignoutModal() {
+    console.log('Showing signout modal');
+    signoutModal.style.display = 'flex';
+    // Add modal backdrop
+    document.body.classList.add('modal-open');
+  }
+  
+  // Function to hide the signout modal
+  function hideSignoutModal() {
+    console.log('Hiding signout modal');
+    signoutModal.style.display = 'none';
+    // Remove modal backdrop
+    document.body.classList.remove('modal-open');
+  }
+  
+  // Close modal when clicking on the X button or outside the modal
+  if (closeModalBtn) {
+    closeModalBtn.addEventListener('click', hideSignoutModal);
+  }
+  
+  // Close modal when clicking outside the modal content
+  signoutModal.addEventListener('click', function(e) {
+    if (e.target === signoutModal) {
+      hideSignoutModal();
+    }
+  });
+  
+  // Close modal with Escape key
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && signoutModal.style.display === 'flex') {
+      hideSignoutModal();
+    }
+  });
+  
+  // Add click event to signout button
+  if (signoutBtn) {
+    console.log('Adding click event to signout button');
+    signoutBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      console.log('Signout button clicked');
+      showSignoutModal();
+    });
+  } else {
+    console.error('Signout button not found!');
+  }
+  
+  // Add click event to confirm signout button
+  if (confirmSignoutBtn) {
+    confirmSignoutBtn.addEventListener('click', async function() {
+      try {
+        console.log('User confirmed signout');
+        if (!auth) {
+          console.error('Auth not initialized');
+          return;
+        }
+        
+        await auth.signOut();
+        console.log('User signed out');
+        
+        // Clear any stored user data
+        localStorage.removeItem('userType');
+        sessionStorage.clear();
+        
+        // Redirect to login page
+        window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
+      } catch (error) {
+        console.error('Error signing out:', error);
+        hideSignoutModal();
+      }
+    });
+  } else {
+    console.error('Confirm signout button not found!');
+  }
+  
+  // Add click event to cancel button
+  if (cancelSignoutBtn) {
+    cancelSignoutBtn.addEventListener('click', function() {
+      hideSignoutModal();
+    });
+  }
+  
+  // Close modal when clicking outside
+  window.addEventListener('click', function(event) {
+    if (event.target === signoutModal) {
+      hideSignoutModal();
+    }
+  });
+  
+  // Debug: Check if the button is actually present and clickable
+  console.log('Signout button found:', signoutBtn !== null);
+  console.log('Signout modal found:', signoutModal !== null);
+}
 
 // Function to initialize order page functionality
 function initializeOrderPage() {
@@ -185,45 +305,111 @@ function initializeOrderPage() {
 
   // Function to update user profile in side menu
   async function updateUserProfile(user) {
+    console.log('Updating user profile for user:', user.uid);
+    if (!user) {
+      console.log('No user provided to updateUserProfile');
+      return;
+    }
+    
     try {
-      let userDoc = await db.collection("students").doc(user.uid).get()
-
+      // Set default profile picture URL
+      const defaultProfilePic = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4";
+      
+      console.log('Fetching user data from Firestore...');
+      // First, try to get user data from the students collection
+      let userDoc = await db.collection("students").doc(user.uid).get();
+      let source = 'students collection';
+      
+      // If not found in students, try the users collection
       if (!userDoc.exists) {
-        userDoc = await db.collection("users").doc(user.uid).get()
+        userDoc = await db.collection("users").doc(user.uid).get();
+        source = 'users collection';
       }
 
+      let userData = { email: user.email };
       if (userDoc.exists) {
-        const userData = userDoc.data()
+        userData = { ...userData, ...userDoc.data() };
+        console.log('User data found in', source, ':', userData);
+      } else {
+        console.log('No user data found in Firestore for user:', user.uid);
+      }
 
-        // Update user name
-        const userName = document.querySelector(".user-name")
-        if (userName) {
-          if (userData.personal) {
-            // Student collection format
-            userName.textContent =
-              `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Student"
-          } else {
-            // Users collection format
-            userName.textContent = userData.name || "User"
-          }
-        }
-
-        // Update user email
-        const userEmail = document.querySelector(".user-email")
-        if (userEmail) {
-          userEmail.textContent = userData.account?.email || userData.email || user.email || "No email"
-        }
-
-        // Update profile image if available
-        const userAvatar = document.querySelector(".user-avatar")
-        const profileImg = document.querySelector(".profile-img")
-        if (userData.profilePicture) {
-          if (userAvatar) userAvatar.src = userData.profilePicture
-          if (profileImg) profileImg.src = userData.profilePicture
+      // Update user name
+      const userName = document.querySelector(".user-name");
+      if (userName) {
+        if (userData.personal) {
+          // Student collection format
+          const name = `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Student";
+          console.log('Setting user name (from personal):', name);
+          userName.textContent = name;
+        } else {
+          // Users collection format or fallback
+          const name = userData.name || userData.email?.split('@')[0] || "User";
+          console.log('Setting user name (fallback):', name);
+          userName.textContent = name;
         }
       }
+
+      // Update user email
+      const userEmail = document.querySelector(".user-email");
+      if (userEmail) {
+        const email = userData.account?.email || userData.email || user.email || "No email";
+        console.log('Setting user email:', email);
+        userEmail.textContent = email;
+      }
+
+      // Function to update profile images
+      const updateProfileImages = (url, source) => {
+        console.log(`Updating profile images with URL (from ${source}):`, url);
+        const images = document.querySelectorAll(".user-avatar, .profile-img, .profile-picture");
+        console.log(`Found ${images.length} image elements to update`);
+        
+        images.forEach((img, index) => {
+          console.log(`Updating image ${index + 1}:`, img);
+          if (img) {
+            img.src = url;
+            // Ensure the image has the correct styling
+            img.style.border = '1px solid #4CAF50';
+            img.style.borderRadius = '50%';
+            img.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.1)';
+            img.style.objectFit = 'cover';
+            
+            // Log when the image loads or fails to load
+            img.onload = () => {
+              console.log(`Image ${index + 1} loaded successfully from:`, url);
+            };
+            
+            img.onerror = (e) => {
+              console.error(`Error loading image ${index + 1} from:`, url, 'Error:', e);
+              console.log('Falling back to default profile picture');
+              img.src = defaultProfilePic;
+            };
+          }
+        });
+      };
+
+      // Check for profile picture in different possible locations
+      if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+        console.log('Using profile picture from base64 data');
+        const base64Url = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+        updateProfileImages(base64Url, 'base64');
+      } else if (userData.profilePicture) {
+        console.log('Using profile picture from userData.profilePicture');
+        updateProfileImages(userData.profilePicture, 'userData.profilePicture');
+      } else if (userData.photoURL) {
+        console.log('Using profile picture from userData.photoURL');
+        updateProfileImages(userData.photoURL, 'userData.photoURL');
+      } else if (user.photoURL) {
+        console.log('Using profile picture from user.photoURL');
+        updateProfileImages(user.photoURL, 'user.photoURL');
+      } else {
+        // If no profile picture is found, use the default
+        console.log('No profile picture found, using default');
+        updateProfileImages(defaultProfilePic, 'default');
+      }
+      
     } catch (error) {
-      console.error("Error fetching user data:", error)
+      console.error("Error updating user profile:", error);
     }
   }
 

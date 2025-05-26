@@ -81,14 +81,14 @@ body {
 /* Header */
 .header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   height: 64px;
-  padding: 22px 30px;
+  padding: 0 30px;
   background-color: #376c03;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   position: relative;
   z-index: 999;
+  gap: 15px; /* Add gap between hamburger and logo */
 }
 
 .hamburger {
@@ -99,6 +99,7 @@ body {
   z-index: 1001;
   display: flex;
   align-items: center;
+  margin-right: 15px; /* Add margin between hamburger and logo */
   justify-content: center;
   width: 40px;
   height: 40px;
@@ -120,29 +121,16 @@ body {
   width: auto;
   max-width: 48px;
   border-radius: 50%;
-  margin-left: 10px;
+  margin-left: -15px;
 }
 
 .logo {
   width: 32px;
   height: 32px;
   object-fit: contain;
-  border-radius: 50%;
-  background-color: #376c03;
-  margin-left: 20px;
-}
-
-#cart-icon {
-  position: relative;
-  margin-left: auto;
-  margin-right: 20px;
-  color: white;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-#cart-icon:hover {
-  transform: scale(1.1);
+  border-radius: 4px;
+  background-color: #376C03;
+  padding: 2px;
 }
 
 .fa-lg {
@@ -224,8 +212,11 @@ body {
 .user-avatar {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.user-avatar:hover {
+  transform: scale(1.05);
 }
 
 .user-details {
@@ -294,6 +285,13 @@ body {
   border-radius: 50%;
   object-fit: cover;
   margin-left: 10px;
+  border: 3px solid #4CAF50;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease;
+}
+
+.profile-img:hover {
+  transform: scale(1.05);
 }
 
 /* Order Container */
@@ -669,69 +667,103 @@ body {
 .modal {
   display: none;
   position: fixed;
-  top: 0;
   left: 0;
+  top: 0;
   width: 100%;
   height: 100%;
   background-color: rgba(0, 0, 0, 0.5);
-  z-index: 2000;
-  justify-content: center;
+  z-index: 1000;
   align-items: center;
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  justify-content: center;
   padding: 20px;
   box-sizing: border-box;
 }
 
-.modal.active {
-  display: flex;
-  opacity: 1;
+.modal-open {
+  overflow: hidden;
 }
 
 .modal-content {
   background-color: white;
-  padding: 25px;
-  border-radius: 12px;
+  border-radius: 8px;
+  overflow: hidden;
   width: 100%;
-  max-width: 450px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-  transform: translateY(-20px);
-  transition: transform 0.3s ease, opacity 0.3s ease;
-  opacity: 0;
-  max-height: 90vh;
-  overflow-y: auto;
+  max-width: 400px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  animation: modalFadeIn 0.3s ease-out;
 }
 
-.modal.active .modal-content {
-  transform: translateY(0);
-  opacity: 1;
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .modal-header {
+  padding: 16px 20px;
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #e9ecef;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid #eee;
 }
 
 .modal-header h3 {
   margin: 0;
-  color: #333;
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  color: #212529;
+  font-weight: 500;
 }
 
 .close-modal {
-  font-size: 24px;
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #6c757d;
   cursor: pointer;
-  color: #666;
+  padding: 0 8px;
+  line-height: 1;
   transition: color 0.2s;
 }
 
 .close-modal:hover {
-  color: #333;
+  color: #212529;
+  text-decoration: none;
+}
+
+/* Button styles for modal */
+.btn {
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+
+.btn-secondary {
+  background-color: #e9ecef;
+  color: #212529;
+}
+
+.btn-secondary:hover {
+  background-color: #dee2e6;
+}
+
+.btn-danger {
+  background-color: #a82a36;
+  color: white;
+}
+
+.btn-danger:hover {
+  background-color: #691a22;
 }
 
 .modal-body {

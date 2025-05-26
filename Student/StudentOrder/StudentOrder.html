@@ -168,18 +168,23 @@
     </div>
   </template>
 
-  <!-- Sign Out Confirmation Modal -->
+  <!-- Simple Sign Out Confirmation Modal -->
   <div id="signout-modal" class="modal">
-    <div class="modal-content">
+    <div class="modal-content" style="width: 90%; max-width: 400px;">
       <div class="modal-header">
         <h3>Sign Out Confirmation</h3>
+        <span class="close-modal">&times;</span>
       </div>
-      <div class="modal-body">
-        <p>Are you sure you want to sign out?</p>
+      <div style="padding: 20px; text-align: center;">
+        <p style="margin: 0 0 20px 0; color: #333; font-size: 16px;">Are you sure you want to sign out?</p>
       </div>
-      <div class="modal-footer">
-        <button id="cancel-signout" class="cancel-button">Cancel</button>
-        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      <div style="display: flex; justify-content: flex-end; padding: 10px 20px 20px; gap: 10px;">
+        <button id="cancel-signout" class="btn btn-secondary">
+          Cancel
+        </button>
+        <button id="confirm-signout" class="btn btn-danger">
+          Sign Out
+        </button>
       </div>
     </div>
   </div>

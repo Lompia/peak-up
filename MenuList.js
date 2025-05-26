@@ -118,9 +118,46 @@ document.addEventListener("DOMContentLoaded", () => {
         // Update profile image if available
         const userAvatar = document.querySelector(".user-avatar")
         const profileImg = document.querySelector(".profile-img")
-        if (userData.profilePicture) {
-          if (userAvatar) userAvatar.src = userData.profilePicture
-          if (profileImg) profileImg.src = userData.profilePicture
+        
+        // Handle profile picture based on user type
+        if (userType === "faculty") {
+          // For faculty, check both profilePicture and profilePictureUrl
+          const profilePic = userData.profilePicture || userData.profilePictureUrl || 
+                            (userData.personal && userData.personal.profilePicture) ||
+                            (userData.personal && userData.personal.profilePictureUrl)
+          
+          if (profilePic) {
+            const picSrc = typeof profilePic === 'string' && profilePic.startsWith('data:image/')
+              ? profilePic
+              : `data:image/jpeg;base64,${profilePic}`
+              
+            if (userAvatar) userAvatar.src = picSrc
+            if (profileImg) profileImg.src = picSrc
+          } else if (userData.profilePictureBase64) {
+            // Handle base64 encoded images
+            const picSrc = `data:image/jpeg;base64,${userData.profilePictureBase64}`
+            if (userAvatar) userAvatar.src = picSrc
+            if (profileImg) profileImg.src = picSrc
+          }
+        } else if (userType === "student") {
+          // For students, check both profilePicture and profilePictureUrl
+          const profilePic = userData.profilePicture || userData.profilePictureUrl || 
+                            (userData.personal && userData.personal.profilePicture) ||
+                            (userData.personal && userData.personal.profilePictureUrl)
+          
+          if (profilePic) {
+            const picSrc = typeof profilePic === 'string' && profilePic.startsWith('data:image/')
+              ? profilePic
+              : `data:image/jpeg;base64,${profilePic}`
+              
+            if (userAvatar) userAvatar.src = picSrc
+            if (profileImg) profileImg.src = picSrc
+          } else if (userData.profilePictureBase64) {
+            // Handle base64 encoded images
+            const picSrc = `data:image/jpeg;base64,${userData.profilePictureBase64}`
+            if (userAvatar) userAvatar.src = picSrc
+            if (profileImg) profileImg.src = picSrc
+          }
         }
 
         const profileURL =

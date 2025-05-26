@@ -109,12 +109,30 @@ function updateAllProfileFields(user, userData) {
   }
   
   // Update all profile picture elements on the page
-  document.querySelectorAll(".profile-picture, .profile-picture-mini").forEach((img) => {
-    img.src = profilePicUrl;
-    img.onerror = () => {
-      img.src = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4";
-    };
+  document.querySelectorAll(".profile-picture, .profile-picture-mini, .user-avatar, .profile-img").forEach((img) => {
+    if (img) {
+      img.src = profilePicUrl;
+      // Ensure the image has the correct styling
+      img.style.border = '3px solid #4CAF50';
+      img.style.borderRadius = '50%';
+      img.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.1)';
+      img.style.objectFit = 'cover';
+      
+      img.onerror = () => {
+        img.src = "https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4";
+      };
+    }
   });
+  
+  // Also update the profile picture in the navigation if it exists
+  const navProfileImg = document.querySelector('img[class*="profile-img"], img[class*="user-avatar"]');
+  if (navProfileImg) {
+    navProfileImg.src = profilePicUrl;
+    navProfileImg.style.border = '3px solid #4CAF50';
+    navProfileImg.style.borderRadius = '50%';
+    navProfileImg.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.1)';
+    navProfileImg.style.objectFit = 'cover';
+  }
 
   // Store data in sessionStorage for edit page
   const editData = {

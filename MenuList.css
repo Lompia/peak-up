@@ -1433,6 +1433,8 @@ body.drawer-open {
   border-radius: 50%;
   object-fit: cover;
   margin-left: 10px;
+  border: 3px solid #4CAF50; /* Green border */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
 }
 
 /* Update existing user-avatar styles */
@@ -1442,6 +1444,8 @@ body.drawer-open {
   border-radius: 50%;
   object-fit: cover;
   transition: transform 0.2s ease;
+  border: 1px solid #4CAF50; /* Green border */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
 }
 
 .profile-link:hover .user-avatar {
