@@ -28,15 +28,78 @@ function checkAuthState() {
 }
 
 // Update user profile in side menu
-function updateUserProfile(user) {
-  if (user.displayName) {
-    userNameElement.textContent = user.displayName;
-  } else {
-    // If no display name, use the part before @ in email
-    const nameFromEmail = user.email.split('@')[0];
-    userNameElement.textContent = nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1);
+async function updateUserProfile(user) {
+  try {
+    // Try to get user data from Firestore
+    const userDoc = await db.collection('students').doc(user.uid).get();
+    
+    if (userDoc.exists) {
+      const userData = userDoc.data();
+      
+      // Set user's full name (givenName + familyName)
+      const givenName = userData.personal?.givenName || '';
+      const familyName = userData.personal?.familyName || '';
+      const fullName = `${givenName} ${familyName}`.trim() || user.displayName || user.email.split('@')[0];
+      
+      // Update the user name display
+      if (userNameElement) {
+        userNameElement.textContent = fullName;
+      }
+      
+      // Update the user email
+      if (userEmailElement) {
+        userEmailElement.textContent = user.email || '';
+      }
+      
+      // Update the profile picture if available
+      const userAvatar = document.querySelector('.user-avatar');
+      if (userAvatar) {
+        // Add green border to the avatar
+        userAvatar.style.border = '2px solid #4CAF50';
+        userAvatar.style.borderRadius = '50%';
+        
+        // Set the profile picture if available
+        const profilePic = userData.profilePicture || 
+                          userData.profilePictureUrl || 
+                          (userData.personal && userData.personal.profilePicture) ||
+                          (userData.personal && userData.personal.profilePictureUrl);
+        
+        if (profilePic) {
+          // Check if it's a data URL or needs to be converted
+          const picSrc = typeof profilePic === 'string' && profilePic.startsWith('data:image/')
+            ? profilePic
+            : `data:image/jpeg;base64,${profilePic}`;
+            
+          userAvatar.src = picSrc;
+        } else if (userData.profilePictureBase64) {
+          // Handle base64 encoded images
+          userAvatar.src = `data:image/jpeg;base64,${userData.profilePictureBase64}`;
+        } else {
+          // Default avatar if no picture is set
+          userAvatar.src = 'https://via.placeholder.com/150?text=No+Image';
+        }
+      }
+    } else {
+      // Fallback if user data is not found in Firestore
+      if (userNameElement) {
+        const nameFromEmail = user.email.split('@')[0];
+        userNameElement.textContent = nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1);
+      }
+      if (userEmailElement) {
+        userEmailElement.textContent = user.email || '';
+      }
+    }
+  } catch (error) {
+    console.error('Error loading user profile:', error);
+    // Fallback to basic info if there's an error
+    if (userNameElement) {
+      const nameFromEmail = user.email.split('@')[0];
+      userNameElement.textContent = nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1);
+    }
+    if (userEmailElement) {
+      userEmailElement.textContent = user.email || '';
+    }
   }
-  userEmailElement.textContent = user.email;
 }
 
 // Load user's favorites from Firestore
@@ -215,7 +278,7 @@ function initializeEventListeners() {
     if (removeBtn) {
       e.stopPropagation();
       const itemId = removeBtn.dataset.id;
-      removeFromFavorites(itemId);
+      showRemoveConfirmation(itemId);
     }
   });
 
@@ -230,7 +293,7 @@ function initializeEventListeners() {
           window.location.href = 'MenuList.html';
           break;
         case 'orders':
-          window.location.href = 'StudentOrder.html';
+          window.location.href = '/Student/StudentOrder/StudentOrder.html';
           break;
         case 'favorites':
           // Already on favorites page
@@ -238,13 +301,76 @@ function initializeEventListeners() {
       }
     });
   });
+  
+  // Initialize remove favorite confirmation modal
+  const removeFavoriteModal = document.getElementById('remove-favorite-modal');
+  const closeRemoveFavoriteModal = document.getElementById('close-remove-favorite-modal');
+  const cancelRemoveFavorite = document.getElementById('cancel-remove-favorite');
+  
+  // Close modal when clicking the X button
+  if (closeRemoveFavoriteModal) {
+    closeRemoveFavoriteModal.addEventListener('click', () => {
+      removeFavoriteModal.style.display = 'none';
+      document.body.style.overflow = '';
+    });
+  }
+  
+  // Close modal when clicking cancel button
+  if (cancelRemoveFavorite) {
+    cancelRemoveFavorite.addEventListener('click', () => {
+      removeFavoriteModal.style.display = 'none';
+      document.body.style.overflow = '';
+    });
+  }
+  
+  // Close modal when clicking outside the modal content
+  if (removeFavoriteModal) {
+    window.addEventListener('click', (e) => {
+      if (e.target === removeFavoriteModal) {
+        removeFavoriteModal.style.display = 'none';
+        document.body.style.overflow = '';
+      }
+    });
+  }
+}
+
+// Show confirmation dialog before removing from favorites
+function showRemoveConfirmation(itemId) {
+  const modal = document.getElementById('remove-favorite-modal');
+  if (modal) {
+    modal.style.display = 'flex';
+    // Store the item ID in the confirm button's data attribute
+    const confirmBtn = document.getElementById('confirm-remove-favorite');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => removeFromFavorites(itemId);
+    }
+  } else {
+    // Fallback to direct removal if modal fails to load
+    removeFromFavorites(itemId);
+  }
 }
 
 // Remove item from favorites
 async function removeFromFavorites(itemId) {
   try {
     const user = auth.currentUser;
-    if (!user) return;
+    if (!user) {
+      showMessage('Please sign in to manage favorites', 'error');
+      return;
+    }
+    
+    // Close the modal if it's still open
+    const modal = document.getElementById('remove-favorite-modal');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+    
+    // Show loading state
+    const removeBtn = document.querySelector(`.favorite-remove-btn[data-id="${itemId}"]`);
+    if (removeBtn) {
+      removeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+      removeBtn.disabled = true;
+    }
     
     // First try to remove from usersfave collection
     const userFaveRef = db.collection('usersfave').doc(user.uid);
@@ -279,16 +405,20 @@ async function removeFromFavorites(itemId) {
       await Promise.all(deletePromises);
     }
     
-    // Remove from UI
+    // Remove from UI with animation
     const favoriteItem = document.querySelector(`.favorite-item[data-id="${itemId}"]`);
     if (favoriteItem) {
-      favoriteItem.remove();
-    }
-    
-    // Check if no favorites left
-    const remainingFavorites = document.querySelectorAll('.favorite-item').length;
-    if (remainingFavorites === 0) {
-      showNoFavorites();
+      favoriteItem.style.opacity = '0';
+      favoriteItem.style.transition = 'opacity 0.3s ease-out';
+      setTimeout(() => {
+        favoriteItem.remove();
+        
+        // Check if no favorites left
+        const remainingFavorites = document.querySelectorAll('.favorite-item').length;
+        if (remainingFavorites === 0) {
+          showNoFavorites();
+        }
+      }, 300);
     }
     
     // Show success message
@@ -296,6 +426,13 @@ async function removeFromFavorites(itemId) {
   } catch (error) {
     console.error('Error removing from favorites:', error);
     showMessage('Failed to remove from favorites. Please try again.', 'error');
+    
+    // Reset the remove button if there was an error
+    const removeBtn = document.querySelector(`.favorite-remove-btn[data-id="${itemId}"]`);
+    if (removeBtn) {
+      removeBtn.innerHTML = '<i class="fas fa-trash"></i>';
+      removeBtn.disabled = false;
+    }
   }
 }
 

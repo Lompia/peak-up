@@ -393,11 +393,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // Determine image source - check both image and imageUrl properties
     const imageSrc = item.image || item.imageUrl || "FinalAssets/MainDish.png"
     
-    // Create the HTML structure
+    // Create the HTML structure with heart icon directly in the HTML
     menuItem.innerHTML = `
       <div class="menu-item-image-container">
         <img src="${imageSrc}" alt="${item.name}" class="menu-item-image"
              onerror="this.onerror=null; this.src='FinalAssets/MainDish.png';">
+        <div class="favorite-icon"><i class="fas fa-heart"></i></div>
         <div class="cart-hover"><i class="fas fa-cart-plus"></i></div>
         <div class="cart-overlay"><i class="fas fa-check-circle"></i></div>
       </div>
@@ -551,14 +552,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const menuItems = document.querySelectorAll(".menu-item")
     menuItems.forEach((item) => {
       item.addEventListener("click", (e) => {
-        // Only handle click if we're not dragging
-        if (item.getAttribute("data-dragging") !== "true") {
+        // Only handle click if we're not dragging and the click wasn't on the heart icon
+        if (item.getAttribute("data-dragging") !== "true" && 
+            !e.target.closest('.favorite-icon') && 
+            !e.target.closest('.cart-hover')) {
           const itemData = {
             id: item.dataset.id,
             name: item.dataset.name,
             price: Number.parseFloat(item.dataset.price),
             category: item.dataset.category,
-            image: item.querySelector("img").src,
+            image: item.querySelector(".menu-item-image").src,
             description: item.dataset.description || null,
           }
 
@@ -658,30 +661,34 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
     
-    // Add heart icon to each menu item for favorites
+    // Initialize heart icons for each menu item
     document.querySelectorAll(".menu-item").forEach(item => {
-      const itemId = item.getAttribute("data-id")
-      const itemName = item.getAttribute("data-name")
-      const itemPrice = item.getAttribute("data-price")
-      const itemCategory = item.getAttribute("data-category")
-      const itemImage = item.querySelector(".menu-item-image").src
-      const vendorId = item.getAttribute("data-vendor-id") || "default_vendor_id"
+      const itemId = item.getAttribute("data-id");
+      const itemName = item.getAttribute("data-name");
+      const itemPrice = item.getAttribute("data-price");
+      const itemCategory = item.getAttribute("data-category");
+      const itemImage = item.querySelector(".menu-item-image").src;
+      const vendorId = item.getAttribute("data-vendor-id") || "default_vendor_id";
       
-      // Create heart icon for favorites
-      const heartIcon = document.createElement("div")
-      heartIcon.className = "favorite-icon"
-      heartIcon.innerHTML = `<i class="fas fa-heart"></i>`
+      // Find the heart icon that's already in the HTML
+      const heartIcon = item.querySelector(".favorite-icon");
+      
+      if (!heartIcon) return; // Skip if no heart icon found
       
       // Check if this item is already in favorites in Firestore
       checkIfItemIsFavorite(itemId).then(isFavorite => {
         if (isFavorite) {
-          heartIcon.classList.add("active")
+          heartIcon.classList.add("active");
+        } else {
+          heartIcon.classList.remove("active");
         }
-      })
+      });
       
       // Add click event to heart icon
-      heartIcon.addEventListener("click", (e) => {
-        e.stopPropagation() // Prevent menu item click event
+      heartIcon.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation(); // Prevent menu item click event
+        
         const itemData = {
           id: itemId,
           name: itemName,
@@ -690,14 +697,22 @@ document.addEventListener("DOMContentLoaded", () => {
           image: itemImage,
           vendorId: vendorId,
           timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        
+        // Toggle the active class immediately for instant feedback
+        heartIcon.classList.toggle("active");
+        
+        // Then update the database
+        try {
+          await toggleFavorite(itemData, heartIcon);
+        } catch (error) {
+          // If there's an error, revert the UI change
+          heartIcon.classList.toggle("active");
+          console.error("Error toggling favorite:", error);
+          showMessage("Error updating favorites. Please try again.", "error");
         }
-        toggleFavorite(itemData, heartIcon)
-      })
-      
-      // Add heart icon to menu item
-      const imageContainer = item.querySelector(".menu-item-image-container")
-      imageContainer.appendChild(heartIcon)
-    })
+      });
+    });
   }
   
   // Function to check if an item is in user's favorites
@@ -788,7 +803,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const user = auth.currentUser
       if (!user) {
         showMessage("Please log in to save favorites", "error")
-        return
+        return { success: false, isFavorite: false }
       }
       
       const faveRef = db.collection("fave")
@@ -814,8 +829,8 @@ document.addEventListener("DOMContentLoaded", () => {
           updateUserFaveHistory(user, item, 'add')
         ])
         
-        heartIcon.classList.add("active")
         showMessage(`${item.name} added to favorites`, "success")
+        return { success: true, isFavorite: true }
       } else {
         // Item is in favorites, remove it
         const docToDelete = snapshot.docs[0]
@@ -824,12 +839,13 @@ document.addEventListener("DOMContentLoaded", () => {
           updateUserFaveHistory(user, item, 'remove')
         ])
         
-        heartIcon.classList.remove("active")
         showMessage(`${item.name} removed from favorites`, "error")
+        return { success: true, isFavorite: false }
       }
     } catch (error) {
       console.error("Error toggling favorite:", error)
       showMessage("Error updating favorites. Please try again.", "error")
+      return { success: false, isFavorite: heartIcon?.classList.contains("active") }
     }
   }
   
