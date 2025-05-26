@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Favorites - Peak Up</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="MenuList.css">
+  <style>
+    .favorites-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .favorites-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    
+    .favorites-header h1 {
+      margin: 0;
+      font-size: 2rem;
+      color: #2c3e50;
+    }
+    
+    .favorites-header i {
+      margin-right: 15px;
+      color: #e74c3c;
+      font-size: 2rem;
+    }
+    
+    .favorites-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 25px;
+      padding: 20px 0;
+    }
+    
+    .favorite-item {
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+    }
+    
+    .favorite-item:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+    
+    .favorite-item-image {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+    
+    .favorite-item-details {
+      padding: 15px;
+    }
+    
+    .favorite-item-name {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin: 0 0 5px 0;
+      color: #2c3e50;
+    }
+    
+    .favorite-item-price {
+      font-size: 1.1rem;
+      color: #e74c3c;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+    }
+    
+    .favorite-item-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .add-to-cart-btn {
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.3s;
+    }
+    
+    .add-to-cart-btn:hover {
+      background-color: #219653;
+    }
+    
+    .remove-favorite {
+      background: none;
+      border: none;
+      color: #e74c3c;
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+    
+    .empty-favorites {
+      text-align: center;
+      padding: 50px 20px;
+      color: #7f8c8d;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 50px 20px;
+      color: #7f8c8d;
+    }
+    
+    .loading-spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #27ae60;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="side-menu">
+    <div class="menu-content">
+      <div class="navigation-logo">
+        <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+        <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
+      </div>
+
+      <div class="dashboard-item" data-page="orders" id="orders-link">
+        <i class="fas fa-box"></i>
+        <span>Orders</span>
+      </div>
+      <div class="dashboard-item" data-page="menu">
+        <i class="fas fa-utensils"></i>
+        <span>Menu</span>
+      </div>
+      <div class="dashboard-item active" data-page="favorites" id="favorites-link">
+        <i class="fas fa-heart"></i>
+        <span>Favorites</span>
+      </div>
+    </div>
+
+    <div class="user-profile">
+      <a href="Student/StudentProfile/StudentProfile.html" class="profile-link">
+        <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
+      </a>
+      <div class="user-details">
+        <div class="user-name">Loading...</div>
+        <div class="user-email"></div>
+      </div>
+      <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <div class="hamburger" id="hamburger" onclick="toggleSideMenu()">
+        <i class="fas fa-bars"></i>
+      </div>
+      <div class="profile-section">
+        <a href="landingpage-loggedin.html" class="logo-link">
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </a>
+      </div>
+      <div class="header-icons">
+        <div id="cart-icon" class="icon-container">
+          <i class="fas fa-shopping-cart fa-lg"></i>
+          <span id="cart-count" class="cart-count">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="favorites-container">
+        <div class="favorites-header">
+          <i class="fas fa-heart"></i>
+          <h1>My Favorites</h1>
+        </div>
+        
+        <div id="favorites-list" class="favorites-grid">
+          <!-- Favorites will be loaded here -->
+          <div class="loading">
+            <div class="loading-spinner"></div>
+            <p>Loading your favorites...</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Message Toast -->
+  <div id="message-toast" class="message-toast">
+    <div class="message-content"></div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div id="cart-modal" class="modal">
+    <div class="modal-content cart-content">
+      <div class="modal-header">
+        <h3>Your Cart</h3>
+        <button id="close-cart" class="close-modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="cart-items">
+          <!-- Cart items will be loaded here -->
+        </div>
+        <div id="cart-total">
+          <span>Total: ₱<span id="cart-total-amount">0.00</span></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  
+  <!-- Firebase Configuration -->
+  <script>
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+      authDomain: "login-3350f.firebaseapp.com",
+      projectId: "login-3350f",
+      storageBucket: "login-3350f.appspot.com",
+      messagingSenderId: "1043158610128",
+      appId: "1:1043158610128:web:0e5f4f3f8b6d3b0b4f2b86"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    
+    // Initialize Firebase services
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+  </script>
+  
+  <!-- Favorites Script -->
+  <script src="favorites.js"></script>
+  
+  <!-- Shared Scripts -->
+  <script>
+    // Toggle side menu
+    function toggleSideMenu() {
+      document.body.classList.toggle('drawer-open');
+      localStorage.setItem('sideMenuOpen', document.body.classList.contains('drawer-open'));
+    }
+    
+    // Initialize side menu state on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      if (localStorage.getItem('sideMenuOpen') === 'true') {
+        document.body.classList.add('drawer-open');
+      }
+      
+      // Close side menu when clicking on a menu item
+      document.querySelectorAll('.side-menu .dashboard-item').forEach(item => {
+        item.addEventListener('click', () => {
+          document.body.classList.remove('drawer-open');
+          localStorage.setItem('sideMenuOpen', 'false');
+        });
+      });
+    });
+  </script>
+</body>
+</html>

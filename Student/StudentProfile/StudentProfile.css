@@ -29,7 +29,7 @@ body {
   display: flex;
   min-height: 100vh;
   position: relative;
-  overflow-x: hidden;
+  /* Removed overflow-x: hidden to allow sticky positioning to work */
   transition: transform 0.3s ease;
 }
 
@@ -119,18 +119,20 @@ body {
 
 /* Header */
 .header {
-  width: 100%;
   background-color: #376c03;
-  height: 64px;
+  padding: 0 30px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 20px;
+  height: 64px;
   position: sticky;
   top: 0;
   left: 0;
-  z-index: 999;
+  right: 0;
+  z-index: 1000;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  margin: 0;
 }
 
 .header-left a {

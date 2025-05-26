@@ -177,11 +177,15 @@ body {
   justify-content: space-between;
   align-items: center;
   height: 64px;
-  padding: 22px 30px;
+  padding: 0 30px;
   background-color: #376c03;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  position: relative;
-  z-index: 999;
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  width: 100%;
 }
 
 .hamburger {

@@ -30,11 +30,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Global variables
   let cartItems = []
+  let favoriteItems = []
   let isCartOpen = false
   let currentItem = null
   
   // Clear cart from localStorage when page loads
   localStorage.removeItem("cartItems")
+  
+  // Load favorites from localStorage if available
+  const storedFavorites = localStorage.getItem("favoriteItems")
+  if (storedFavorites) {
+    try {
+      favoriteItems = JSON.parse(storedFavorites)
+    } catch (e) {
+      console.error("Error parsing favorites from localStorage:", e)
+      favoriteItems = []
+    }
+  }
 
   // Check authentication status
   auth.onAuthStateChanged(async (user) => {
@@ -400,24 +412,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Function to initialize UI interactions
   function initializeUIInteractions() {
+    // Initialize drag-to-scroll functionality
+    initializeDragToScroll()
     // Initialize menu item click handlers
     initializeMenuItems()
-
     // Initialize category toggles
     initializeCategoryToggles()
-
     // Initialize cart
     initializeCart()
-
+    // Initialize favorites
+    initializeFavorites()
     // Initialize modals
     initializeModals()
-
     // Initialize hamburger menu
     initializeHamburgerMenu()
-
-    // Initialize drag-to-scroll for all menu item containers
-    initializeDragToScroll()
-
     // Initialize orders link
     initializeOrdersLink()
   }
@@ -609,6 +617,222 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+
+
+  // Function to initialize favorites
+  async function initializeFavorites() {
+    // Add event listener to favorites link in side menu
+    const favoritesLink = document.getElementById("StudentFavorites");
+    if (favoritesLink) {
+      favoritesLink.addEventListener("click", async (e) => {
+        e.preventDefault();
+        
+        // Get current user
+        const user = auth.currentUser;
+        if (!user) {
+          window.location.href = 'login.html';
+          return;
+        }
+        
+        try {
+          // Check user type with a timeout to prevent hanging
+          const userType = await Promise.race([
+            checkUserType(user.uid),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000))
+          ]);
+          
+          // Redirect based on user type
+          if (userType === 'student') {
+            window.location.href = 'StudentFavorites.html';
+          } else if (userType === 'faculty') {
+            window.location.href = 'FacultyFavorites.html';
+          } else {
+            // Default to student if user type not found
+            window.location.href = 'StudentFavorites.html';
+          }
+        } catch (error) {
+          console.error('Error checking user type:', error);
+          // Show error message
+          showMessage('Failed to load favorites. Please try again.', 'error');
+        }
+      });
+    }
+    
+    // Add heart icon to each menu item for favorites
+    document.querySelectorAll(".menu-item").forEach(item => {
+      const itemId = item.getAttribute("data-id")
+      const itemName = item.getAttribute("data-name")
+      const itemPrice = item.getAttribute("data-price")
+      const itemCategory = item.getAttribute("data-category")
+      const itemImage = item.querySelector(".menu-item-image").src
+      const vendorId = item.getAttribute("data-vendor-id") || "default_vendor_id"
+      
+      // Create heart icon for favorites
+      const heartIcon = document.createElement("div")
+      heartIcon.className = "favorite-icon"
+      heartIcon.innerHTML = `<i class="fas fa-heart"></i>`
+      
+      // Check if this item is already in favorites in Firestore
+      checkIfItemIsFavorite(itemId).then(isFavorite => {
+        if (isFavorite) {
+          heartIcon.classList.add("active")
+        }
+      })
+      
+      // Add click event to heart icon
+      heartIcon.addEventListener("click", (e) => {
+        e.stopPropagation() // Prevent menu item click event
+        const itemData = {
+          id: itemId,
+          name: itemName,
+          price: parseFloat(itemPrice),
+          category: itemCategory,
+          image: itemImage,
+          vendorId: vendorId,
+          timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        }
+        toggleFavorite(itemData, heartIcon)
+      })
+      
+      // Add heart icon to menu item
+      const imageContainer = item.querySelector(".menu-item-image-container")
+      imageContainer.appendChild(heartIcon)
+    })
+  }
+  
+  // Function to check if an item is in user's favorites
+  async function checkIfItemIsFavorite(itemId) {
+    try {
+      const user = auth.currentUser
+      if (!user) return false
+      
+      const faveRef = db.collection("fave")
+        .where("userId", "==", user.uid)
+        .where("itemId", "==", itemId)
+        .limit(1)
+      
+      const snapshot = await faveRef.get()
+      return !snapshot.empty
+    } catch (error) {
+      console.error("Error checking favorite status:", error)
+      return false
+    }
+  }
+  
+  // Function to update or create user's favorite history
+  async function updateUserFaveHistory(user, item, action) {
+    try {
+      const userFaveRef = db.collection('usersfave').doc(user.uid)
+      const userDoc = await userFaveRef.get()
+      const timestamp = firebase.firestore.FieldValue.serverTimestamp()
+      const faveItem = {
+        itemId: item.id,
+        name: item.name,
+        price: item.price,
+        category: item.category,
+        image: item.image,
+        vendorId: item.vendorId,
+        timestamp: timestamp
+      }
+
+      // Get user type (student or faculty)
+      const userType = await checkUserType(user.uid)
+      
+      if (!userDoc.exists) {
+        // Create new user fave document
+        await userFaveRef.set({
+          email: user.email,
+          name: user.displayName || 'User',
+          createdAt: timestamp,
+          lastUpdated: timestamp,
+          faveHistory: action === 'add' ? [faveItem] : [],
+          userType: userType,
+          totalFavorites: action === 'add' ? 1 : 0
+        })
+      } else {
+        // Update existing user fave document
+        const updateData = {
+          lastUpdated: timestamp,
+          userType: userType // Ensure userType is always updated
+        }
+
+        if (action === 'add') {
+          // Check if item already exists in faveHistory
+          const existingFaves = userDoc.data().faveHistory || []
+          const itemExists = existingFaves.some(fave => fave.itemId === item.id)
+          
+          if (!itemExists) {
+            updateData.faveHistory = firebase.firestore.FieldValue.arrayUnion(faveItem)
+            updateData.totalFavorites = firebase.firestore.FieldValue.increment(1)
+          }
+        } else {
+          // When removing, we need to find the exact item in the array
+          const existingFaves = userDoc.data().faveHistory || []
+          const updatedFaves = existingFaves.filter(fave => fave.itemId !== item.id)
+          
+          updateData.faveHistory = updatedFaves
+          updateData.totalFavorites = firebase.firestore.FieldValue.increment(-1)
+        }
+
+        await userFaveRef.update(updateData)
+      }
+    } catch (error) {
+      console.error('Error updating user fave history:', error)
+      // Don't throw error to the user for this background update
+    }
+  }
+
+  // Function to toggle an item as favorite
+  async function toggleFavorite(item, heartIcon) {
+    try {
+      const user = auth.currentUser
+      if (!user) {
+        showMessage("Please log in to save favorites", "error")
+        return
+      }
+      
+      const faveRef = db.collection("fave")
+      const query = faveRef
+        .where("userId", "==", user.uid)
+        .where("itemId", "==", item.id)
+      
+      const snapshot = await query.get()
+      
+      if (snapshot.empty) {
+        // Item is not in favorites, add it
+        await Promise.all([
+          faveRef.add({
+            userId: user.uid,
+            itemId: item.id,
+            name: item.name,
+            price: item.price,
+            category: item.category,
+            image: item.image,
+            vendorId: item.vendorId,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+          }),
+          updateUserFaveHistory(user, item, 'add')
+        ])
+        
+        heartIcon.classList.add("active")
+        showMessage(`${item.name} added to favorites`, "success")
+      } else {
+        // Item is in favorites, remove it
+        const docToDelete = snapshot.docs[0]
+        await Promise.all([
+          docToDelete.ref.delete(),
+          updateUserFaveHistory(user, item, 'remove')
+        ])
+        
+        heartIcon.classList.remove("active")
+        showMessage(`${item.name} removed from favorites`, "error")
+      }
+    } catch (error) {
+      console.error("Error toggling favorite:", error)
+      showMessage("Error updating favorites. Please try again.", "error")
+    }
+  }
+  
   // Function to initialize cart
   function initializeCart() {
     const cartIcon = document.getElementById("cart-icon")

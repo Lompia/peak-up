@@ -86,8 +86,12 @@ body {
   padding: 0 30px;
   background-color: #376c03;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  position: relative;
-  z-index: 999;
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  width: 100%;
   gap: 15px; /* Add gap between hamburger and logo */
 }
 
@@ -247,14 +251,14 @@ body {
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: #376c03;
+  color: gray;
   cursor: pointer;
   font-size: 20px;
   transition: color 0.2s ease;
 }
 
 .profile-icon:hover {
-  color: #2a5002;
+  color: #a82a36;
 }
 
 .logo-link {
