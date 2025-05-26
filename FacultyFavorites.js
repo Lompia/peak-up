@@ -12,7 +12,8 @@ import {
   collection,
   getDocs,
   query,
-  where
+  where,
+  deleteDoc
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 // For debugging
@@ -72,9 +73,10 @@ function initializePage() {
   
   // Get DOM elements
   const signOutBtn = document.getElementById('side-menu-signout');
-  const signOutModal = document.getElementById('signout-modal');
-  const cancelSignOut = document.getElementById('cancel-signout');
-  const confirmSignOut = document.getElementById('confirm-signout');
+  const signOutModal = document.getElementById('sign-out-modal');
+  const cancelSignOut = document.getElementById('cancel-sign-out');
+  const confirmSignOut = document.getElementById('confirm-sign-out');
+  const closeSignOutModal = document.getElementById('close-sign-out-modal');
   
   console.log('Sign out button:', signOutBtn);
   console.log('Sign out modal:', signOutModal);
@@ -102,6 +104,11 @@ function initializePage() {
     console.error('Confirm sign out button not found');
   }
   
+  // Add click event to close button
+  if (closeSignOutModal) {
+    closeSignOutModal.addEventListener('click', handleCancelSignOut);
+  }
+  
   // Close modal when clicking outside
   if (signOutModal) {
     signOutModal.addEventListener('click', handleModalOutsideClick);
@@ -115,52 +122,52 @@ function handleSignOutClick(e) {
   e.preventDefault();
   e.stopPropagation();
   console.log('Sign out button clicked');
-  const signOutModal = document.getElementById('signout-modal');
+  const signOutModal = document.getElementById('sign-out-modal');
   if (signOutModal) {
     signOutModal.style.display = 'flex';
     document.body.style.overflow = 'hidden'; // Prevent scrolling when modal is open
+  } else {
+    console.error('Sign out modal not found in handleSignOutClick');
   }
-  return false;
 }
 
 // Handle cancel sign out
 function handleCancelSignOut(e) {
-  e.preventDefault();
-  e.stopPropagation();
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
   console.log('Cancel sign out clicked');
-  const signOutModal = document.getElementById('signout-modal');
+  const signOutModal = document.getElementById('sign-out-modal');
   if (signOutModal) {
     signOutModal.style.display = 'none';
-    document.body.style.overflow = 'auto'; // Re-enable scrolling
+    document.body.style.overflow = ''; // Restore scrolling
+  } else {
+    console.error('Sign out modal not found in handleCancelSignOut');
   }
-  return false;
 }
 
 // Handle confirm sign out
-async function handleConfirmSignOut(e) {
+function handleConfirmSignOut(e) {
   e.preventDefault();
   e.stopPropagation();
   console.log('Confirm sign out clicked');
-  const signOutModal = document.getElementById('signout-modal');
+  const signOutModal = document.getElementById('sign-out-modal');
   if (signOutModal) {
     signOutModal.style.display = 'none';
-    document.body.style.overflow = 'auto'; // Re-enable scrolling
+    document.body.style.overflow = ''; // Restore scrolling
+  } else {
+    console.error('Sign out modal not found in handleConfirmSignOut');
   }
-  try {
-    await handleSignOut();
-  } catch (error) {
-    console.error('Error in sign out:', error);
-    showMessage('Error signing out. Please try again.', 'error');
-  }
-  return false;
+  
+  // Perform sign out
+  handleSignOut();
 }
 
 // Handle click outside modal
 function handleModalOutsideClick(e) {
-  if (e.target === this) {
-    e.preventDefault();
-    this.style.display = 'none';
-    document.body.style.overflow = 'auto'; // Re-enable scrolling
+  if (e.target.id === 'sign-out-modal') {
+    handleCancelSignOut();
   }
 }
 
@@ -375,20 +382,43 @@ function createFavoriteItemElement(item) {
   favoriteItem.className = 'favorite-item';
   favoriteItem.dataset.id = item.id;
   
+  // Format the price properly
+  const price = typeof item.price === 'number' ? item.price.toFixed(2) : '0.00';
+  
+  // Get category icon
+  const categoryIcon = getCategoryIcon(item.category);
+  
   favoriteItem.innerHTML = `
     <div class="favorite-item-image-container">
       <img src="${item.image || 'https://via.placeholder.com/300x200?text=No+Image'}" alt="${item.name}" class="favorite-item-image">
-      <button class="remove-favorite" data-id="${item.id}" title="Remove from Favorites">
+      <button class="favorite-remove-btn" data-id="${item.id}" title="Remove from Favorites">
         <i class="fas fa-trash"></i>
       </button>
+      <div class="favorite-category-badge">${categoryIcon} ${item.category || 'Dish'}</div>
     </div>
     <div class="favorite-item-details">
       <h3 class="favorite-item-name">${item.name}</h3>
-      <p class="favorite-item-price">₱${item.price.toFixed(2)}</p>
+      <p class="favorite-item-price">₱${price}</p>
     </div>
   `;
   
   return favoriteItem;
+}
+
+// Get appropriate icon for category
+function getCategoryIcon(category) {
+  const categoryLower = (category || '').toLowerCase();
+  if (categoryLower.includes('beverage') || categoryLower.includes('drink')) {
+    return '<i class="fas fa-coffee"></i>';
+  } else if (categoryLower.includes('dessert') || categoryLower.includes('sweet')) {
+    return '<i class="fas fa-ice-cream"></i>';
+  } else if (categoryLower.includes('breakfast')) {
+    return '<i class="fas fa-egg"></i>';
+  } else if (categoryLower.includes('lunch') || categoryLower.includes('dinner')) {
+    return '<i class="fas fa-utensils"></i>';
+  } else {
+    return '<i class="fas fa-concierge-bell"></i>';
+  }
 }
 
 // Show no favorites message
@@ -418,7 +448,75 @@ function showNoFavorites() {
 
 // Initialize event listeners
 function initializeEventListeners() {
-  // Add any event listeners needed for favorites
+  // Add event listener for favorite item actions
+  if (favoritesList) {
+    favoritesList.addEventListener('click', (event) => {
+      // Check if the clicked element is a remove button or its child
+      const removeBtn = event.target.closest('.favorite-remove-btn');
+      if (removeBtn) {
+        event.preventDefault();
+        const itemId = removeBtn.dataset.id;
+        if (itemId) {
+          showRemoveConfirmation(itemId);
+        }
+      }
+    });
+  } else {
+    console.error('Favorites list element not found');
+  }
+  
+  // Set up remove favorite confirmation modal event listeners
+  const removeFavoriteModal = document.getElementById('remove-favorite-modal');
+  const closeRemoveFavoriteModal = document.getElementById('close-remove-favorite-modal');
+  const cancelRemoveFavorite = document.getElementById('cancel-remove-favorite');
+  const confirmRemoveFavorite = document.getElementById('confirm-remove-favorite');
+  
+  if (closeRemoveFavoriteModal) {
+    closeRemoveFavoriteModal.addEventListener('click', () => {
+      removeFavoriteModal.style.display = 'none';
+    });
+  }
+  
+  if (cancelRemoveFavorite) {
+    cancelRemoveFavorite.addEventListener('click', () => {
+      removeFavoriteModal.style.display = 'none';
+    });
+  }
+  
+  if (confirmRemoveFavorite) {
+    confirmRemoveFavorite.addEventListener('click', () => {
+      const itemId = confirmRemoveFavorite.dataset.itemId;
+      if (itemId) {
+        removeFromFavorites(itemId);
+      }
+      removeFavoriteModal.style.display = 'none';
+    });
+  }
+  
+  // Close modal when clicking outside
+  window.addEventListener('click', (event) => {
+    if (event.target === removeFavoriteModal) {
+      removeFavoriteModal.style.display = 'none';
+    }
+  });
+}
+
+// Show confirmation dialog before removing from favorites
+function showRemoveConfirmation(itemId) {
+  const modal = document.getElementById('remove-favorite-modal');
+  const confirmBtn = document.getElementById('confirm-remove-favorite');
+  
+  if (modal && confirmBtn) {
+    // Set the item ID on the confirm button
+    confirmBtn.dataset.itemId = itemId;
+    
+    // Show the modal
+    modal.style.display = 'flex';
+  } else {
+    console.error('Remove favorite modal elements not found');
+    // Fallback to direct removal if modal is not available
+    removeFromFavorites(itemId);
+  }
 }
 
 // Remove item from favorites
@@ -431,15 +529,18 @@ async function removeFromFavorites(itemId) {
     }
     
     // Reference to the specific favorite item
-    const favoriteRef = doc(db, 'users', user.uid, 'favorites', itemId);
+    // Using 'fave' collection based on the project structure
+    const favoriteRef = doc(db, 'fave', itemId);
     
     // Delete the favorite document
     await deleteDoc(favoriteRef);
+    console.log('Favorite document deleted successfully');
     
     // Remove from UI
     const favoriteItem = document.querySelector(`.favorite-item[data-id="${itemId}"]`);
     if (favoriteItem) {
       favoriteItem.remove();
+      console.log('Favorite item removed from UI');
     }
     
     // Check if no favorites left
@@ -454,6 +555,49 @@ async function removeFromFavorites(itemId) {
     console.error('Error removing from favorites:', error);
     showMessage('Failed to remove from favorites. Please try again.', 'error');
   }
+}
+
+// Show message toast
+function showMessage(message, type = 'success') {
+  // Create message toast if it doesn't exist
+  let messageToast = document.getElementById('message-toast');
+  
+  if (!messageToast) {
+    messageToast = document.createElement('div');
+    messageToast.id = 'message-toast';
+    messageToast.style.position = 'fixed';
+    messageToast.style.bottom = '20px';
+    messageToast.style.right = '20px';
+    messageToast.style.padding = '12px 20px';
+    messageToast.style.borderRadius = '4px';
+    messageToast.style.color = 'white';
+    messageToast.style.zIndex = '1000';
+    messageToast.style.transition = 'opacity 0.3s ease-in-out';
+    messageToast.style.opacity = '0';
+    messageToast.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.2)';
+    document.body.appendChild(messageToast);
+  }
+  
+  // Set message content and style based on type
+  messageToast.textContent = message;
+  
+  if (type === 'success') {
+    messageToast.style.backgroundColor = '#4CAF50';
+  } else if (type === 'error') {
+    messageToast.style.backgroundColor = '#F44336';
+  } else if (type === 'warning') {
+    messageToast.style.backgroundColor = '#FF9800';
+  } else {
+    messageToast.style.backgroundColor = '#2196F3';
+  }
+  
+  // Show the message
+  messageToast.style.opacity = '1';
+  
+  // Hide after 3 seconds
+  setTimeout(() => {
+    messageToast.style.opacity = '0';
+  }, 3000);
 }
 
 // Handle sign out

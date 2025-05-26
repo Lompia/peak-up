@@ -30,7 +30,7 @@
           <i class="fas fa-shopping-cart"></i>
           <span>Order Now</span>
         </a>
-        <a href="../../FacultyFave.html" class="nav-item">
+        <a href="../../FacultyFavorites.html" class="nav-item">
           <i class="fas fa-heart"></i>
           <span>Favorites</span>
         </a>
@@ -112,7 +112,7 @@
               <h3>Back to Landing</h3>
               <p>Return to main page</p>
             </a>
-            <a href="../../FacultyFave.html" class="action-card">
+            <a href="../../FacultyFavorites.html" class="action-card">
               <div class="action-icon">
                 <i class="fas fa-heart"></i>
               </div>
@@ -154,25 +154,22 @@
         <section class="favorites-section">
           <div class="section-header">
             <h2>Your Favorites</h2>
-            <a href="../../FacultyFave.html" class="view-all">View All <i class="fas fa-chevron-right"></i></a>
+            <a href="../../FacultyFavorites.html" class="view-all">View All <i class="fas fa-chevron-right"></i></a>
           </div>
           <div id="favorites-container" class="favorites-grid">
             <!-- Favorites will be populated by JavaScript -->
           </div>
         </section>
 
-        <!-- Announcements -->
         <section class="announcements-section">
           <div class="section-header">
             <h2>Announcements</h2>
           </div>
           <div class="announcement-list">
-            <!-- Announcements will be populated by JavaScript -->
           </div>
         </section>
       </div>
     </main>
-    <!-- Sign Out Confirmation Modal -->
     <div id="signout-modal" class="modal" style="display: none;">
       <div class="modal-content">
         <div class="modal-header">
@@ -194,7 +191,6 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      // Set up sign out buttons
       const signOutButtons = ['sidebar-signout', 'header-signout'];
       signOutButtons.forEach(id => {
         const button = document.getElementById(id);
@@ -209,7 +205,6 @@
         }
       });
 
-      // Set up edit buttons
       document.querySelectorAll('.edit-btn').forEach(button => {
         button.addEventListener('click', () => {
           window.location.href = '../FacultyEdit/FacultyEdit.html';
