@@ -398,7 +398,7 @@ body {
 }
 
 .menu-item-actions .edit-btn {
-  background-color: #ffc107; /* Amber */
+  background-color: #f9be0f;
   color: #fff;
   border: none;
 }
@@ -407,19 +407,18 @@ body {
 }
 
 .menu-item-actions .remove-btn {
-  background-color: #dc3545; /* Red */
+  background-color:#a82a36; 
   color: #fff;
   border: none;
 }
 .menu-item-actions .remove-btn:hover {
-  background-color: #c82333;
+  background-color: #691a22;
 }
 
-/* Add/Edit Dish Modal Styles */
 .image-source-options {
   display: flex;
-  gap: 15px; /* Spacing between radio options */
-  margin-bottom: 10px; /* Space below the radio group */
+  gap: 15px;
+  margin-bottom: 10px;
 }
 
 .image-source-options label {
@@ -523,42 +522,55 @@ body {
 
 .modal-footer {
   display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid #eee;
-  margin-top: 20px;
+  justify-content: flex-end; /* Aligns buttons to the right */
+  padding-top: 15px;
+  margin-top: 15px; /* Add some space above the footer */
+  border-top: 1px solid #eee; /* Optional separator */
 }
 
-.modal-footer .cancel-button,
 .modal-footer .confirm-button {
-  padding: 10px 20px;
-  border-radius: 5px;
-  font-size: 15px;
-  cursor: pointer;
+  background-color: #376C03; /* Green for confirmation/success */
+  color: white;
+  padding: 10px 15px;
   border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.9em;
+  font-weight: 500;
+  transition: background-color 0.3s ease;
+  min-width: 100px; 
+  text-align: center;
+}
+
+.modal-footer .confirm-button:hover {
+  background-color: #2c5007; 
+}
+
+.modal-footer .confirm-button.danger-button {
+  background-color: #a82a36; 
+}
+
+.modal-footer .confirm-button.danger-button:hover {
+  background-color: #691a22; 
 }
 
 .modal-footer .cancel-button {
-  background-color: #6c757d;
+  background-color: #6c757d; 
   color: white;
-}
-.modal-footer .cancel-button:hover {
-  background-color: #5a6268;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.9em;
+  font-weight: 500;
+  margin-right: 10px; /* Space between cancel and confirm */
+  transition: background-color 0.3s ease;
+  min-width: 100px; /* Ensure a minimum width */
+  text-align: center;
 }
 
-.modal-footer .confirm-button {
-  background-color: #376c03;
-  color: white;
-}
-.modal-footer .confirm-button.danger {
-  background-color: #a82a36;
-}
-.modal-footer .confirm-button:hover {
-  background-color: #2a5202;
-}
-.modal-footer .confirm-button.danger:hover {
-  background-color: #c82333;
+.modal-footer .cancel-button:hover {
+  background-color: #5a6268; /* Darker grey on hover */
 }
 
 /* Loader styles */
@@ -614,6 +626,30 @@ body {
   color: #333;
 }
 
+
+/* Hide spinners from number inputs */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  appearance: none; /* Standard property for compatibility */
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield; /* Firefox */
+  appearance: textfield; /* Standard property for Firefox-like behavior */
+}
+
+/* Form Error Message Styling */
+.form-error-message {
+  color: #dc3545; /* Red color for errors */
+  background-color: #f8d7da; /* Light red background for visibility */
+  border: 1px solid #f5c6cb; /* Red border */
+  padding: 10px 15px;
+  margin-bottom: 15px; /* Space below the error message */
+  border-radius: 5px;
+  font-size: 0.9em;
+  text-align: center; /* Center the text */
+}
 
 /* Responsive adjustments */
 @media screen and (max-width: 768px) {

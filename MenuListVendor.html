@@ -136,27 +136,28 @@
           <i class="fas fa-times"></i>
         </button>
       </div>
+      <!-- NEW ERROR MESSAGE CONTAINER -->
+      <div id="dish-form-error-message" class="form-error-message" style="display: none;"></div>
       <div class="modal-body">
         <form id="dish-form">
           <input type="hidden" id="dish-id">
           <div class="form-group">
             <label for="dish-name">Name:</label>
-            <input type="text" id="dish-name" required>
+            <input type="text" id="dish-name" required maxlength="30">
           </div>
           <div class="form-group">
             <label for="dish-price">Price (₱):</label>
-            <input type="number" id="dish-price" step="0.01" min="0" required>
+            <input type="number" id="dish-price" step="1" min="1" max="200" required>
           </div>
           <div class="form-group">
             <label for="dish-description">Description:</label>
-            <textarea id="dish-description" rows="3" required></textarea>
+            <textarea id="dish-description" rows="3" required maxlength="150"></textarea>
           </div>
           <div class="form-group">
             <label>Image Source:</label>
             <div class="image-source-options">
               <label><input type="radio" name="imageSource" value="url" checked> Enter URL</label>
               <label><input type="radio" name="imageSource" value="upload"> Upload Image</label>
-              <label><input type="radio" name="imageSource" value="generate"> Generate (Placeholder)</label>
             </div>
           </div>
           <div class="form-group" id="dish-image-url-group">
@@ -181,7 +182,27 @@
       </div>
       <div class="modal-footer">
         <button id="cancel-save-dish" class="cancel-button">Cancel</button>
-        <button id="confirm-save-dish" class="confirm-button">Save Dish</button>
+        <button type="submit" id="confirm-save-dish" class="confirm-button" form="dish-form">Save Dish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remove Dish Confirmation Modal -->
+  <div id="remove-dish-confirm-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Confirm Removal</h3>
+        <button id="close-remove-dish-modal" class="close-modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to remove this dish? This action cannot be undone.</p>
+        <p>Dish Name: <strong id="remove-dish-name-confirm"></strong></p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-remove-dish-btn" class="cancel-button">Cancel</button>
+        <button id="confirm-remove-dish-btn" class="confirm-button danger-button">Confirm Remove</button>
       </div>
     </div>
   </div>

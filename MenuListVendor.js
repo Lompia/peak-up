@@ -29,6 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // const addNewDishBtn = document.getElementById("add-new-dish-btn"); // Old button
   const addNewDishBtnHeader = document.getElementById("add-new-dish-btn-header"); // New button in header
   const hamburger = document.getElementById('hamburger');
+  // DOM Elements for Add/Edit Dish Modal
   const addEditDishModal = document.getElementById("add-edit-dish-modal");
   const closeAddEditDishModalBtn = document.getElementById("close-add-edit-dish-modal");
   const cancelSaveDishBtn = document.getElementById("cancel-save-dish");
@@ -42,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const dishImageUrlInput = document.getElementById("dish-image-url");
   const dishCategoryInput = document.getElementById("dish-category");
   const loadingScreen = document.getElementById('loading-screen');
+  const dishFormErrorMessage = document.getElementById("dish-form-error-message");
 
   // Image source elements for modal
   const imageSourceRadios = document.querySelectorAll('input[name="imageSource"]');
@@ -57,6 +59,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const cancelSignoutBtn = document.getElementById("cancel-signout");
   const confirmSignoutBtn = document.getElementById("confirm-signout");
 
+  // DOM Elements for Remove Dish Confirmation Modal
+  const removeDishConfirmModal = document.getElementById("remove-dish-confirm-modal");
+  const closeRemoveDishModalBtn = document.getElementById("close-remove-dish-modal");
+  const cancelRemoveDishBtn = document.getElementById("cancel-remove-dish-btn");
+  const confirmRemoveDishBtn = document.getElementById("confirm-remove-dish-btn");
+  const removeDishNameConfirmSpan = document.getElementById("remove-dish-name-confirm");
+
+  let dishIdToRemove = null; // Variable to store the ID of the dish to remove
+
   let currentEditingDishId = null;
 
   // --- Loading Screen Functions ---
@@ -65,6 +76,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   function hideLoadingScreen() {
     if (loadingScreen) loadingScreen.style.display = 'none';
+  }
+
+  function showDishFormError(message) {
+    if (dishFormErrorMessage) {
+      dishFormErrorMessage.textContent = message;
+      dishFormErrorMessage.style.display = "block";
+    }
+  }
+
+  function clearDishFormError() {
+    if (dishFormErrorMessage) {
+      dishFormErrorMessage.textContent = "";
+      dishFormErrorMessage.style.display = "none";
+    }
   }
 
   // --- Authentication --- 
@@ -336,97 +361,123 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll('.edit-btn').forEach(button => {
       button.addEventListener('click', handleEditDish);
     });
-    document.querySelectorAll('.btn-remove-item').forEach(button => {
+    document.querySelectorAll('.remove-btn').forEach(button => {
       button.addEventListener('click', handleRemoveDish);
     });
   }
 
   // --- Add/Edit Dish Modal & Actions ---
-  function openAddEditModal(dishData = null) {
-    dishForm.reset(); // Reset form fields
-    currentEditingDishId = null;
-    dishIdInput.value = '';
+function openAddEditModal(dishData = null) {
+  clearDishFormError(); // Clear previous errors
+  dishForm.reset(); // Reset form fields
+  currentEditingDishId = null;
+  dishIdInput.value = '';
 
-    // Image source handling
-    imageSourceRadios.forEach(radio => {
-      if (radio.value === 'url') {
-        radio.checked = true;
-      }
-    });
-    dishImageUrlGroup.style.display = 'block';
-    dishImageUploadGroup.style.display = 'none';
-    dishImageUrlInput.required = true;
-    dishImageUploadInput.value = ''; // Clear file input
-    dishImageUploadInput.required = false;
+  // Default to 'url' source and make URL optional
+  imageSourceRadios.forEach(radio => {
+    radio.checked = (radio.value === 'url');
+  });
 
-    if (dishData) {
-      modalTitle.textContent = "Edit Dish";
-      currentEditingDishId = dishData.id;
-      dishIdInput.value = dishData.id;
-      dishNameInput.value = dishData.name || '';
-      dishPriceInput.value = dishData.price || '';
-      dishDescriptionInput.value = dishData.description || '';
-      dishCategoryInput.value = dishData.category || 'Dishes';
-      // If editing and an imageUrl exists, populate it and keep 'url' selected
-      if (dishData.imageUrl) {
-        dishImageUrlInput.value = dishData.imageUrl;
-      } else {
-        dishImageUrlInput.value = ''; // Clear if no existing URL
-      }
-    } else {
-      modalTitle.textContent = "Add New Dish";
-      dishImageUrlInput.value = ''; // Clear for new dish
-    }
-    addEditDishModal.style.display = "block";
-  }
+  dishImageUrlGroup.style.display = 'block';
+  dishImageUploadGroup.style.display = 'none';
+  dishImageUrlInput.required = false; // Optional URL
+  dishImageUploadInput.value = ''; // Clear file input
+  dishImageUploadInput.required = false;
 
-  function closeAddEditModal() {
-    addEditDishModal.style.display = "none";
-    currentEditingDishId = null;
-  }
-
-  function handleImageSourceChange() {
-    const selectedSource = document.querySelector('input[name="imageSource"]:checked').value;
-    if (selectedSource === 'url') {
+  if (dishData) {
+    modalTitle.textContent = "Edit Dish";
+    currentEditingDishId = dishData.id;
+    dishIdInput.value = dishData.id;
+    dishNameInput.value = dishData.name || '';
+    dishPriceInput.value = dishData.price || '';
+    dishDescriptionInput.value = dishData.description || '';
+    dishCategoryInput.value = dishData.category || 'Dishes';
+    
+    if (dishData.imageUrl) {
+      dishImageUrlInput.value = dishData.imageUrl;
+      // Ensure 'url' is selected if there's an existing URL
+      imageSourceRadios.forEach(radio => {
+        radio.checked = (radio.value === 'url');
+      });
+      // Ensure correct groups are shown/hidden based on 'url'
       dishImageUrlGroup.style.display = 'block';
       dishImageUploadGroup.style.display = 'none';
-      dishImageUrlInput.required = true;
-      dishImageUploadInput.required = false;
-      dishImageUploadInput.value = ''; // Clear file input if user switches back to URL
-    } else if (selectedSource === 'upload') {
-      dishImageUrlGroup.style.display = 'none';
-      dishImageUploadGroup.style.display = 'block';
-      dishImageUrlInput.required = false;
-      dishImageUrlInput.value = ''; // Clear URL input
-      // HTML5 'required' for file input is tricky; validate in handleSaveDish
-      dishImageUploadInput.required = false; 
-    } else { // Generate
-      dishImageUrlGroup.style.display = 'none';
-      dishImageUploadGroup.style.display = 'none';
-      dishImageUrlInput.required = false;
-      dishImageUploadInput.required = false;
+    } else {
+      // No existing image URL, clear the input
       dishImageUrlInput.value = ''; 
-      dishImageUploadInput.value = ''; 
     }
+  } else {
+    modalTitle.textContent = "Add New Dish";
+    dishImageUrlInput.value = ''; // Clear for new dish
   }
+  addEditDishModal.style.display = "block";
+}
+
+function closeAddEditModal() {
+  addEditDishModal.style.display = "none";
+  currentEditingDishId = null;
+  // Optional: Reset form or image previews if needed
+  // dishForm.reset(); // This might be too aggressive if called by cancel
+}
+
+function handleImageSourceChange() {
+  const selectedSource = document.querySelector('input[name="imageSource"]:checked').value;
+  if (selectedSource === 'url') {
+    dishImageUrlGroup.style.display = 'block';
+    dishImageUploadGroup.style.display = 'none';
+    dishImageUrlInput.required = false; // Optional URL
+    dishImageUploadInput.required = false; // File input not relevant
+    dishImageUploadInput.value = ''; // Clear file input if user switches back to URL
+  } else if (selectedSource === 'upload') {
+    dishImageUrlGroup.style.display = 'none';
+    dishImageUploadGroup.style.display = 'block';
+    dishImageUrlInput.required = false; // URL input not relevant
+    dishImageUrlInput.value = ''; // Clear URL input
+    dishImageUploadInput.required = false; // Actual file validation is in handleSaveDish
+  }
+}
 
   async function handleSaveDish(event) {
-    event.preventDefault();
+  clearDishFormError(); // Clear previous errors
+  console.log("handleSaveDish called via event:", event.type); // DEBUG
+  event.preventDefault();
     showLoadingScreen();
     const currentUser = auth.currentUser;
     if (!currentUser) {
-      alert("Authentication error. Please sign in again.");
+      showDishFormError("Authentication error. Please sign in again.");
       hideLoadingScreen();
       return;
     }
 
     const name = dishNameInput.value.trim();
-    const price = parseFloat(dishPriceInput.value);
+    const price = parseInt(dishPriceInput.value, 10);
     const description = dishDescriptionInput.value.trim();
     const category = dishCategoryInput.value;
 
-    if (!name || isNaN(price) || price <= 0 || !description || !category) {
-      alert("Please fill all required fields (Name, valid Price, Description, Category) with valid data.");
+    if (!/^[a-zA-Z\s]*$/.test(name)) {
+    showDishFormError("Dish name can only contain letters and spaces.");
+    hideLoadingScreen();
+    return;
+  }
+  if (/\d/.test(description)) {
+    showDishFormError("Dish description cannot contain numbers.");
+    hideLoadingScreen();
+    return;
+  }
+
+  if (name.length > 30) {
+    showDishFormError("Dish name cannot exceed 30 characters.");
+    hideLoadingScreen();
+    return;
+  }
+  if (description.length > 150) {
+    showDishFormError("Dish description cannot exceed 150 characters.");
+    hideLoadingScreen();
+    return;
+  }
+
+  if (!name || isNaN(price) || !Number.isInteger(price) || price < 1 || price > 200 || !description || !category) {
+      showDishFormError("Please fill all fields. Price must be a whole number between 1 and 200.");
       hideLoadingScreen();
       return;
     }
@@ -445,14 +496,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       if (selectedImageSource === 'url') {
-        if (!dishImageUrlInput.value.trim()) {
-          alert("Please enter an image URL or choose another source.");
-          hideLoadingScreen();
-          return;
-        }
-        finalImageUrl = dishImageUrlInput.value.trim();
-      } else if (selectedImageSource === 'generate') {
-        finalImageUrl = `https://via.placeholder.com/300x200.png?text=${encodeURIComponent(name || 'New Dish')}`;
+        finalImageUrl = dishImageUrlInput.value.trim(); // Allow empty URL
       } else if (selectedImageSource === 'upload') {
         const file = dishImageUploadInput.files[0];
         if (file) {
@@ -471,7 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
             finalImageUrl = ''; // Fallback if doc is gone
           }
         } else { // New dish, upload selected, but no file provided
-          alert("Please select an image to upload or choose another image source.");
+          showDishFormError("Please select an image to upload or choose another image source.");
           hideLoadingScreen();
           return;
         }
@@ -499,13 +543,13 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (error.message) {
         errorMessage = "Failed to save dish: " + error.message;
       }
-      alert(errorMessage);
+      showDishFormError(errorMessage); // Display general errors in the modal too
     }
     hideLoadingScreen();
   }
 
   async function handleEditDish(event) {
-    const dishId = event.target.closest('.btn-edit-item').dataset.id;
+    const dishId = event.target.closest('.edit-btn').dataset.id;
     showLoadingScreen();
     try {
       const doc = await db.collection("menuItems").doc(dishId).get();
@@ -523,21 +567,37 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function handleRemoveDish(event) {
-    const dishId = event.target.closest('.remove-btn').dataset.id;
-    if (confirm("Are you sure you want to remove this dish? This action cannot be undone.")) {
-      showLoadingScreen();
-      try {
-        await db.collection("menuItems").doc(dishId).delete();
-        console.log("Dish removed successfully:", dishId);
-        // Optionally show success message
-        await loadMenuItemsFromFirebase(); // Refresh list
-      } catch (error) {
-        console.error("Error removing dish:", error);
-        alert("Error removing dish. Please try again.");
-      }
-      hideLoadingScreen();
-    }
+  const removeButton = event.target.closest('.remove-btn');
+  if (!removeButton) return;
+
+  dishIdToRemove = removeButton.dataset.id;
+  const menuItemElement = removeButton.closest('.menu-item');
+  const dishName = menuItemElement ? (menuItemElement.querySelector('.menu-item-name')?.textContent || 'this dish') : 'this dish';
+
+  if (removeDishNameConfirmSpan) {
+    removeDishNameConfirmSpan.textContent = dishName;
   }
+  if (removeDishConfirmModal) {
+    removeDishConfirmModal.style.display = "flex"; // Or 'block', depending on your modal CSS
+  }
+}
+
+async function proceedWithDishRemoval() {
+  if (!dishIdToRemove) return;
+  showLoadingScreen();
+  try {
+    await db.collection("menuItems").doc(dishIdToRemove).delete();
+    console.log("Dish removed successfully:", dishIdToRemove);
+    await loadMenuItemsFromFirebase(); // Refresh list
+  } catch (error) {
+    console.error("Error removing dish:", error);
+    alert("Error removing dish. Please try again.");
+  } finally {
+    if (removeDishConfirmModal) removeDishConfirmModal.style.display = "none";
+    dishIdToRemove = null;
+    hideLoadingScreen();
+  }
+}
   
   // --- UI Interactions (Category Toggles, Modals, Sign Out) ---
   function initializeUIInteractions() {
@@ -558,7 +618,29 @@ document.addEventListener("DOMContentLoaded", () => {
     // Modal close buttons
     if(closeAddEditDishModalBtn) closeAddEditDishModalBtn.addEventListener("click", closeAddEditModal);
     if(cancelSaveDishBtn) cancelSaveDishBtn.addEventListener("click", closeAddEditModal);
-    if(dishForm) dishForm.addEventListener("submit", handleSaveDish);
+    if(dishForm) {
+    console.log("Attaching submit listener to dishForm:", dishForm); // DEBUG
+    dishForm.addEventListener("submit", handleSaveDish);
+  }
+  // Remove Dish Confirmation Modal Listeners
+  if (closeRemoveDishModalBtn) {
+    closeRemoveDishModalBtn.addEventListener("click", () => {
+      if (removeDishConfirmModal) removeDishConfirmModal.style.display = "none";
+      dishIdToRemove = null;
+    });
+  }
+  if (cancelRemoveDishBtn) {
+    cancelRemoveDishBtn.addEventListener("click", () => {
+      if (removeDishConfirmModal) removeDishConfirmModal.style.display = "none";
+      dishIdToRemove = null;
+    });
+  }
+  if (confirmRemoveDishBtn) {
+    confirmRemoveDishBtn.addEventListener("click", proceedWithDishRemoval);
+  }
+ else {
+    console.error("dishForm element not found!"); // DEBUG
+  }
 
     // Sign Out Modal Listeners
     if (sideMenuSignoutBtn) {

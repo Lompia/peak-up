@@ -68,6 +68,10 @@ function checkAuthState() {
       updateUserProfile(user);
     } else {
       // No user is signed in, redirect to login
+      if (unsubscribeOrders) {
+        unsubscribeOrders(); // Clean up listener if user signs out
+        unsubscribeOrders = null;
+      }
       window.location.href = '../../Vendor/VendorLogin/VendorLogin.html';
     }
   });
@@ -116,31 +120,43 @@ function updateVendorUI(vendorData) {
 }
 
 // Load orders from Firestore
+// Store the unsubscribe function for the listener
+let unsubscribeOrders = null;
+
 async function loadOrders() {
   try {
     showLoading(true);
     
-    // First get all orders for the vendor
-    const ordersSnapshot = await db
+    // If there's an existing listener, unsubscribe from it first
+    if (unsubscribeOrders) {
+      unsubscribeOrders();
+    }
+
+    // Set up the real-time listener
+    unsubscribeOrders = db
       .collection('orders')
       .where('vendorId', '==', currentVendorId)
-      .get();
-    
-    // Convert to array and sort client-side
-    orders = [];
-    ordersSnapshot.forEach(doc => {
-      orders.push({
-        id: doc.id,
-        ...doc.data(),
-        // Ensure createdAt is a Date object
-        createdAt: doc.data().createdAt?.toDate() || new Date()
+      .onSnapshot((querySnapshot) => {
+        orders = [];
+        querySnapshot.forEach(doc => {
+          orders.push({
+            id: doc.id,
+            ...doc.data(),
+            // Ensure createdAt is a Date object
+            createdAt: doc.data().createdAt?.toDate() || new Date()
+          });
+        });
+
+        // Sort by createdAt in descending order (newest first)
+        orders.sort((a, b) => b.createdAt - a.createdAt);
+
+        renderOrders();
+        showLoading(false); // Hide loading after initial load or updates
+      }, (error) => {
+        console.error('Error fetching real-time orders:', error);
+        showMessage('Error fetching real-time orders', 'error');
+        showLoading(false);
       });
-    });
-    
-    // Sort by createdAt in descending order (newest first)
-    orders.sort((a, b) => b.createdAt - a.createdAt);
-    
-    renderOrders();
   } catch (error) {
     console.error('Error loading orders:', error);
     showMessage('Error loading orders', 'error');

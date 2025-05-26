@@ -322,7 +322,10 @@ document.addEventListener("DOMContentLoaded", () => {
     menuItem.setAttribute("data-id", item.id)
     menuItem.setAttribute("data-name", item.name)
     menuItem.setAttribute("data-price", item.price)
-    menuItem.setAttribute("data-category", item.category)
+    menuItem.setAttribute("data-category", item.category);
+    if (item.vendorId) {
+      menuItem.setAttribute("data-vendor-id", item.vendorId);
+    }
 
     if (item.description) {
       menuItem.setAttribute("data-description", item.description)
@@ -700,6 +703,7 @@ document.addEventListener("DOMContentLoaded", () => {
           price: Number.parseFloat(menuItem.dataset.price),
           image: menuItem.querySelector("img").src,
           quantity: 1,
+          vendorId: menuItem.dataset.vendorId, // Add vendorId here
         })
       }
     }
@@ -1201,7 +1205,7 @@ document.addEventListener("DOMContentLoaded", () => {
         status: "pending",
         pickupTime: firebase.firestore.Timestamp.fromDate(pickupDate),
         orderTime: timestamp,
-        vendorId: "default_vendor_id",
+        vendorId: cartItems[0]?.vendorId || "unknown_vendor", // Use vendorId from the first cart item
         paymentStatus: "unpaid",
         notes: "",
         createdAt: timestamp,

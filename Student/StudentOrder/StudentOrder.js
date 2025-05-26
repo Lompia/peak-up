@@ -140,6 +140,40 @@ function initializeOrderPage() {
         })
       }
 
+      // ---- START: Real-time listener for order ready notifications ----
+      const studentId = user.uid;
+      const ordersRef = db.collection("orders");
+
+      ordersRef
+        .where("userId", "==", studentId) // Assuming 'userId' in 'orders' collection refers to the student
+        .where("status", "==", "ready")
+        .where("notified", "==", false)
+        .onSnapshot(snapshot => {
+          snapshot.docChanges().forEach(change => {
+            if (change.type === "added" || change.type === "modified") {
+              const orderData = change.doc.data();
+              const orderId = change.doc.id;
+              
+              console.log(`Notification: Order ${orderId} is ready and not yet notified.`);
+              
+              // Display notification using the existing showMessage function
+              showMessage(`Your order #${orderId.substring(0, 6)} is ready for pickup!`, "success");
+              
+              // Mark the order as notified in Firestore
+              db.collection("orders").doc(orderId).update({ notified: true })
+                .then(() => {
+                  console.log(`Notification: Order ${orderId} marked as notified.`);
+                })
+                .catch(error => {
+                  console.error(`Notification: Error marking order ${orderId} as notified:`, error);
+                });
+            }
+          });
+        }, error => {
+          console.error("Error listening for ready order notifications:", error);
+        });
+      // ---- END: Real-time listener for order ready notifications ----
+
       // Load orders for the initial active tab
       loadOrders("to-pick-up")
     } else {
