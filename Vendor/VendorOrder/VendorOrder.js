@@ -500,7 +500,7 @@ function showOrderDetails(order) {
       </span></p>
       <p><strong>Customer:</strong> ${order.customerName || 'Unknown'}</p>
       <p><strong>Type:</strong> ${order.userType === 'student' ? 'Student' : 'Faculty'}</p>
-      <p><strong>Order Time:</strong> ${order.createdAt ? order.createdAt.toDate().toLocaleString() : 'N/A'}</p>
+      <p><strong>Order Time:</strong> ${formatOrderDate(order.createdAt)}</p>
     </div>
     
     <div class="order-detail-section">
@@ -516,6 +516,39 @@ function showOrderDetails(order) {
   
   // Show modal
   orderDetailsModal.classList.add('active');
+}
+
+// Helper function to format order date regardless of whether it's a Firestore Timestamp or Date object
+function formatOrderDate(dateValue) {
+  if (!dateValue) return 'N/A';
+  
+  try {
+    // Check if it's a Firestore Timestamp (has toDate method)
+    if (typeof dateValue.toDate === 'function') {
+      return dateValue.toDate().toLocaleString();
+    }
+    
+    // Check if it's already a Date object
+    if (dateValue instanceof Date) {
+      return dateValue.toLocaleString();
+    }
+    
+    // If it's a timestamp number
+    if (typeof dateValue === 'number') {
+      return new Date(dateValue).toLocaleString();
+    }
+    
+    // If it's an ISO string
+    if (typeof dateValue === 'string') {
+      return new Date(dateValue).toLocaleString();
+    }
+    
+    // Fallback
+    return 'Invalid Date';
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return 'Error formatting date';
+  }
 }
 
 // Setup event listeners
