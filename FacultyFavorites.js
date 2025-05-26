@@ -1,3 +1,34 @@
+// Firebase Imports
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+import { 
+  getAuth, 
+  onAuthStateChanged, 
+  signOut 
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { 
+  getFirestore, 
+  doc, 
+  getDoc 
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+// For debugging
+console.log('FacultyFavorites.js loaded');
+
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+  authDomain: "login-3350f.firebaseapp.com",
+  projectId: "login-3350f",
+  storageBucket: "login-3350f.appspot.com",
+  messagingSenderId: "39316395839",
+  appId: "1:39316395839:web:d685f27adbe81961d1658a"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
 // DOM Elements
 const favoritesList = document.getElementById('favorites-list');
 const cartCount = document.getElementById('cart-count');
@@ -18,35 +49,155 @@ let cartItems = JSON.parse(localStorage.getItem('cartItems')) || [];
 
 // Initialize the page
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('DOM fully loaded');
   checkAuthState();
   initializeEventListeners();
   updateCartCount();
+  
+  // Initialize sign out confirmation modal
+  const signOutBtn = document.getElementById('side-menu-signout');
+  const signOutModal = document.getElementById('signout-modal');
+  const cancelSignOut = document.getElementById('cancel-signout');
+  const confirmSignOut = document.getElementById('confirm-signout');
+  
+  if (signOutBtn) {
+    signOutBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (signOutModal) signOutModal.style.display = 'flex';
+    });
+  }
+  
+  if (cancelSignOut) {
+    cancelSignOut.addEventListener('click', () => {
+      if (signOutModal) signOutModal.style.display = 'none';
+    });
+  }
+  
+  if (confirmSignOut) {
+    confirmSignOut.addEventListener('click', handleSignOut);
+  }
+  
+  // Close modal when clicking outside
+  if (signOutModal) {
+    signOutModal.addEventListener('click', (e) => {
+      if (e.target === signOutModal) {
+        signOutModal.style.display = 'none';
+      }
+    });
+  }
 });
 
 // Check authentication state
 function checkAuthState() {
-  auth.onAuthStateChanged(user => {
+  onAuthStateChanged(auth, async (user) => {
     if (user) {
       // User is signed in
-      updateUserProfile(user);
+      console.log('User is signed in:', user.uid);
+      await updateUserProfile(user);
       loadFavorites(user.uid);
     } else {
       // No user is signed in, redirect to login
+      console.log('No user signed in, redirecting to login');
       window.location.href = 'login.html';
     }
   });
 }
 
 // Update user profile in side menu
-function updateUserProfile(user) {
-  if (user.displayName) {
-    userNameElement.textContent = user.displayName;
-  } else {
-    // If no display name, use the part before @ in email
-    const nameFromEmail = user.email.split('@')[0];
-    userNameElement.textContent = nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1);
+async function updateUserProfile(user) {
+  console.log('Updating user profile for:', user.uid);
+  if (!user) {
+    console.error('No user provided to updateUserProfile');
+    return;
   }
-  userEmailElement.textContent = user.email;
+
+  try {
+    // Try to get faculty data first
+    const userDoc = await getDoc(doc(db, 'faculty', user.uid));
+    console.log('Faculty document exists:', userDoc.exists());
+    
+    if (userDoc.exists()) {
+      const userData = userDoc.data();
+      console.log('User data from Firestore:', userData);
+      
+      const personal = userData.personal || {};
+      const account = userData.account || {};
+      
+      // Format full name from personal details if available
+      const fullName = `${personal.givenName || ''} ${personal.middleInitial ? personal.middleInitial + '.' : ''} ${personal.familyName || ''}`.trim();
+      
+      console.log('Formatted name:', fullName);
+      console.log('Email from account:', account.email || user.email);
+      
+      // Update the UI elements if they exist
+      if (userNameElement) {
+        userNameElement.textContent = fullName || 'Faculty';
+      } else {
+        console.error('userNameElement not found in DOM');
+      }
+      
+      if (userEmailElement) {
+        userEmailElement.textContent = account.email || user.email || '';
+      } else {
+        console.error('userEmailElement not found in DOM');
+      }
+      
+      return;
+    }
+    
+    console.log('No faculty document found, trying users collection');
+    
+    // If not found in faculty, try users collection
+    const userDoc2 = await getDoc(doc(db, 'users', user.uid));
+    if (userDoc2.exists()) {
+      const userData = userDoc2.data();
+      console.log('User data from users collection:', userData);
+      
+      if (userNameElement) {
+        const displayName = userData.name || user.displayName || user.email.split('@')[0];
+        userNameElement.textContent = displayName;
+        console.log('Set user name to:', displayName);
+      }
+      
+      if (userEmailElement) {
+        const email = userData.email || user.email || '';
+        userEmailElement.textContent = email;
+        console.log('Set user email to:', email);
+      }
+      
+      return;
+    }
+    
+    // Fallback to basic auth info
+    console.log('No user document found, using auth info');
+    if (userNameElement) {
+      const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'User');
+      userNameElement.textContent = displayName;
+      console.log('Set fallback user name to:', displayName);
+    }
+    
+    if (userEmailElement) {
+      const email = user.email || '';
+      userEmailElement.textContent = email;
+      console.log('Set fallback email to:', email);
+    }
+    
+  } catch (error) {
+    console.error('Error updating user profile:', error);
+    
+    // Fallback to basic info if there's an error
+    if (userNameElement) {
+      const displayName = user?.displayName || (user?.email ? user.email.split('@')[0] : 'User');
+      userNameElement.textContent = displayName;
+      console.log('Set error fallback name to:', displayName);
+    }
+    
+    if (userEmailElement) {
+      const email = user?.email || '';
+      userEmailElement.textContent = email;
+      console.log('Set error fallback email to:', email);
+    }
+  }
 }
 
 // Load user's favorites from Firestore
@@ -362,10 +513,21 @@ function showMessage(message, type = 'success') {
 
 // Handle sign out
 async function handleSignOut() {
+  console.log('Signing out...');
+  const signOutModal = document.getElementById('signout-modal');
   try {
-    await auth.signOut();
+    // Close the modal if it's open
+    if (signOutModal) signOutModal.style.display = 'none';
+    
+    // Sign out from Firebase
+    await signOut(auth);
+    console.log('User signed out');
+    
+    // Clear cart from local storage
     localStorage.removeItem('cartItems');
-    window.location.href = 'login.html';
+    
+    // Redirect to login page
+    window.location.href = 'UserLogin.html';
   } catch (error) {
     console.error('Error signing out:', error);
     showMessage('Failed to sign out. Please try again.', 'error');

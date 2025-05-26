@@ -157,40 +157,62 @@ function initializeOrderPage(auth, db) {
     try {
       // Try to get faculty data first
       let userDoc = await db.collection("faculty").doc(user.uid).get()
+      let isFaculty = true;
 
       if (!userDoc.exists) {
         // If not found in faculty collection, try users collection
         userDoc = await db.collection("users").doc(user.uid).get()
+        isFaculty = false;
       }
 
       if (userDoc.exists) {
         const userData = userDoc.data()
+        console.log("User data loaded:", userData);
 
         // Update user name
         const userName = document.querySelector(".user-name")
         if (userName) {
-          if (userData.personal) {
+          if (isFaculty && userData.personal) {
             // Faculty collection format
-            userName.textContent =
-              `${userData.personal?.givenName || ""} ${userData.personal?.familyName || ""}`.trim() || "Faculty"
+            const name = `${userData.personal.givenName || ""} ${userData.personal.middleInitial ? userData.personal.middleInitial + "." : ""} ${userData.personal.familyName || ""}`.replace(/\s+/g, ' ').trim();
+            userName.textContent = name || "Faculty";
+            console.log("Set faculty name:", name);
           } else {
             // Users collection format
             userName.textContent = userData.name || "User"
+            console.log("Set user name:", userData.name || "User");
           }
         }
+
 
         // Update user email
         const userEmail = document.querySelector(".user-email")
         if (userEmail) {
-          userEmail.textContent = userData.account?.email || userData.email || user.email || "No email"
+          const email = isFaculty ? 
+            (userData.account?.email || userData.email || user.email) : 
+            (userData.email || user.email);
+          userEmail.textContent = email || "No email"
+          console.log("Set email:", email);
         }
 
         // Update profile image if available
         const userAvatar = document.querySelector(".user-avatar")
         const profileImg = document.querySelector(".profile-img")
-        if (userData.profilePicture) {
-          if (userAvatar) userAvatar.src = userData.profilePicture
-          if (profileImg) profileImg.src = userData.profilePicture
+        
+        // Check for Base64 encoded image in the faculty profile
+        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
+          const dataUrl = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`;
+          if (userAvatar) userAvatar.src = dataUrl;
+          if (profileImg) profileImg.src = dataUrl;
+          console.log("Profile picture loaded from Base64 data");
+        } 
+        // Fallback to profilePicture URL if Base64 is not available
+        else if (userData.profilePicture) {
+          if (userAvatar) userAvatar.src = userData.profilePicture;
+          if (profileImg) profileImg.src = userData.profilePicture;
+          console.log("Profile picture loaded from URL");
+        } else {
+          console.log("No profile picture found in user data");
         }
       }
     } catch (error) {

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Favorites - Peak Up</title>
+  <link rel="icon" type="image/x-icon" href="FinalAssets/favicon.ico">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="MenuList.css">
   <style>
@@ -82,21 +83,6 @@
       align-items: center;
     }
     
-    .add-to-cart-btn {
-      background-color: #27ae60;
-      color: white;
-      border: none;
-      padding: 8px 15px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      transition: background-color 0.3s;
-    }
-    
-    .add-to-cart-btn:hover {
-      background-color: #219653;
-    }
-    
     .remove-favorite {
       background: none;
       border: none;
@@ -111,25 +97,70 @@
       color: #7f8c8d;
     }
     
-    .loading {
-      text-align: center;
-      padding: 50px 20px;
-      color: #7f8c8d;
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
     }
-    
+
+    .loading-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
     .loading-spinner {
-      border: 4px solid #f3f3f3;
-      border-top: 4px solid #27ae60;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #376C03;
       border-radius: 50%;
-      width: 30px;
-      height: 30px;
+      width: 50px;
+      height: 50px;
       animation: spin 1s linear infinite;
-      margin: 0 auto 15px;
+      margin-bottom: 20px;
+    }
+
+    .loading-text {
+      font-size: 1.2rem;
+      color: #2c3e50;
+      font-weight: 500;
+      margin-top: 15px;
     }
     
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
+    }
+    
+    .favorites-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 25px;
+      padding: 20px 0;
+      min-height: 300px;
+      position: relative;
+    }
+
+    /* Remove underline from dashboard item links */
+    .dashboard-item {
+      text-decoration: none;
+      color: inherit;
+    }
+    
+    .loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: #7f8c8d;
     }
   </style>
 </head>
@@ -141,14 +172,14 @@
         <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
       </div>
 
-      <div class="dashboard-item" data-page="orders" id="orders-link">
+      <a href="/Faculty/FacultyOrder/FacultyOrder.html" class="dashboard-item" data-page="orders" id="orders-link">
         <i class="fas fa-box"></i>
         <span>Orders</span>
-      </div>
-      <div class="dashboard-item" data-page="menu">
+      </a>
+      <a href="MenuList.html" class="dashboard-item" data-page="menu">
         <i class="fas fa-utensils"></i>
         <span>Menu</span>
-      </div>
+      </a>
       <div class="dashboard-item active" data-page="favorites" id="favorites-link">
         <i class="fas fa-heart"></i>
         <span>Favorites</span>
@@ -156,7 +187,7 @@
     </div>
 
     <div class="user-profile">
-      <a href="Student/StudentProfile/StudentProfile.html" class="profile-link">
+      <a href="Faculty/FacultyProfile/FacultyProfile.html" class="profile-link">
         <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="User" class="user-avatar">
       </a>
       <div class="user-details">
@@ -177,15 +208,16 @@
           <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
         </a>
       </div>
-      <div class="header-icons">
-        <div id="cart-icon" class="icon-container">
-          <i class="fas fa-shopping-cart fa-lg"></i>
-          <span id="cart-count" class="cart-count">0</span>
-        </div>
-      </div>
+      <div class="header-icons"></div>
     </header>
 
-    <main class="main">
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Loading your favorites...</div>
+  </div>
+
+  <main class="main">
       <div class="favorites-container">
         <div class="favorites-header">
           <i class="fas fa-heart"></i>
@@ -194,10 +226,6 @@
         
         <div id="favorites-list" class="favorites-grid">
           <!-- Favorites will be loaded here -->
-          <div class="loading">
-            <div class="loading-spinner"></div>
-            <p>Loading your favorites...</p>
-          </div>
         </div>
       </div>
     </main>
@@ -208,28 +236,7 @@
     <div class="message-content"></div>
   </div>
 
-  <!-- Cart Modal -->
-  <div id="cart-modal" class="modal">
-    <div class="modal-content cart-content">
-      <div class="modal-header">
-        <h3>Your Cart</h3>
-        <button id="close-cart" class="close-modal">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div id="cart-items">
-          <!-- Cart items will be loaded here -->
-        </div>
-        <div id="cart-total">
-          <span>Total: ₱<span id="cart-total-amount">0.00</span></span>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button id="checkout-btn" class="checkout-btn">Proceed to Checkout</button>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
@@ -260,6 +267,95 @@
   <script src="favorites.js"></script>
   
   <!-- Shared Scripts -->
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="btn btn-secondary">Cancel</button>
+        <button id="confirm-signout" class="btn btn-danger">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background-color: white;
+      padding: 20px;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-header {
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      color: #333;
+    }
+
+    .modal-body {
+      margin-bottom: 20px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.2s;
+    }
+
+    .btn-secondary {
+      background-color: #6c757d;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background-color: #5a6268;
+    }
+
+    .btn-danger {
+      background-color: #dc3545;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background-color: #c82333;
+    }
+  </style>
+
   <script>
     // Toggle side menu
     function toggleSideMenu() {
@@ -282,5 +378,8 @@
       });
     });
   </script>
+  
+  <!-- Load FacultyFavorites.js as a module -->
+  <script type="module" src="FacultyFavorites.js"></script>
 </body>
 </html>
