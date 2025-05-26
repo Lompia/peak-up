@@ -51,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const dishImageUploadGroup = document.getElementById("dish-image-upload-group");
   // const dishImageUrlInput = document.getElementById("dish-image-url"); // Already declared above with other dish form inputs
   const dishImageUploadInput = document.getElementById("dish-image-upload");
+  const dishImagePreview = document.getElementById("dish-image-preview");
 
   // Sign out elements
   const sideMenuSignoutBtn = document.getElementById("side-menu-signout");
@@ -69,6 +70,51 @@ document.addEventListener("DOMContentLoaded", () => {
   let dishIdToRemove = null; // Variable to store the ID of the dish to remove
 
   let currentEditingDishId = null;
+
+  // Event listener for image source radio buttons
+  if (imageSourceRadios.length > 0 && dishImageUrlGroup && dishImageUploadGroup && dishImagePreview) {
+    imageSourceRadios.forEach(radio => {
+      radio.addEventListener('change', (event) => {
+        if (event.target.value === 'upload') {
+          dishImageUrlGroup.style.display = 'none';
+          dishImageUploadGroup.style.display = 'block';
+          dishImageUrlInput.required = false;
+          dishImageUploadInput.required = (!currentEditingDishId && !dishImageUploadInput.files.length);
+          dishImageUrlInput.value = ''; // Clear URL input
+          // Show preview only if a file is already selected and preview has content
+          dishImagePreview.style.display = (dishImagePreview.src && dishImagePreview.src !== '#' && !dishImagePreview.src.endsWith('/#')) ? 'block' : 'none';
+        } else { // 'url' selected
+          dishImageUrlGroup.style.display = 'block';
+          dishImageUploadGroup.style.display = 'none';
+          dishImageUrlInput.required = false; // URL is optional
+          dishImageUploadInput.required = false;
+          dishImagePreview.style.display = 'none'; // Hide preview
+          // dishImageUploadInput.value = ''; // Optionally clear file input when switching away
+        }
+      });
+    });
+  }
+
+  // Event listener for file input change (image preview)
+  if (dishImageUploadInput && dishImagePreview) {
+    dishImageUploadInput.addEventListener('change', function(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          dishImagePreview.src = e.target.result;
+          dishImagePreview.style.display = 'block';
+        }
+        reader.readAsDataURL(file);
+        dishImageUploadInput.required = false; // File is selected
+      } else {
+        dishImagePreview.src = '#';
+        dishImagePreview.style.display = 'none';
+        // If new dish, and file selection was cancelled, it's still required
+        dishImageUploadInput.required = (!currentEditingDishId && !dishImageUploadInput.files.length);
+      }
+    });
+  }
 
   // --- Loading Screen Functions ---
   function showLoadingScreen() {
@@ -365,11 +411,18 @@ document.addEventListener("DOMContentLoaded", () => {
       button.addEventListener('click', handleRemoveDish);
     });
   }
-
-  // --- Add/Edit Dish Modal & Actions ---
 function openAddEditModal(dishData = null) {
   clearDishFormError(); // Clear previous errors
   dishForm.reset(); // Reset form fields
+
+  // Reset image preview and file input
+  if (dishImagePreview) {
+    dishImagePreview.src = '#';
+    dishImagePreview.style.display = 'none';
+  }
+  if (dishImageUploadInput) {
+    dishImageUploadInput.value = ''; // Clear file input
+  }
   currentEditingDishId = null;
   dishIdInput.value = '';
 
@@ -381,7 +434,6 @@ function openAddEditModal(dishData = null) {
   dishImageUrlGroup.style.display = 'block';
   dishImageUploadGroup.style.display = 'none';
   dishImageUrlInput.required = false; // Optional URL
-  dishImageUploadInput.value = ''; // Clear file input
   dishImageUploadInput.required = false;
 
   if (dishData) {
@@ -393,7 +445,7 @@ function openAddEditModal(dishData = null) {
     dishDescriptionInput.value = dishData.description || '';
     dishCategoryInput.value = dishData.category || 'Dishes';
     
-    if (dishData.imageUrl) {
+    if (dishData.imageUrl && !dishData.imageUrl.startsWith('data:image')) { // Existing Firebase URL
       dishImageUrlInput.value = dishData.imageUrl;
       // Ensure 'url' is selected if there's an existing URL
       imageSourceRadios.forEach(radio => {
@@ -402,13 +454,29 @@ function openAddEditModal(dishData = null) {
       // Ensure correct groups are shown/hidden based on 'url'
       dishImageUrlGroup.style.display = 'block';
       dishImageUploadGroup.style.display = 'none';
-    } else {
-      // No existing image URL, clear the input
-      dishImageUrlInput.value = ''; 
+    } else if (dishData.imageUrl && dishData.imageUrl.startsWith('data:image')) { // Existing Base64 image
+      imageSourceRadios.forEach(radio => { radio.checked = (radio.value === 'upload'); });
+      dishImageUrlGroup.style.display = 'none';
+      dishImageUploadGroup.style.display = 'block';
+      if (dishImagePreview) {
+        dishImagePreview.src = dishData.imageUrl;
+        dishImagePreview.style.display = 'block';
+      }
+      dishImageUrlInput.required = false;
+      dishImageUploadInput.required = false; // Already has an image
+    } else { // No image URL or new dish scenario within edit
+      imageSourceRadios.forEach(radio => { radio.checked = (radio.value === 'url'); });
+      dishImageUrlGroup.style.display = 'block';
+      dishImageUploadGroup.style.display = 'none';
+      dishImageUrlInput.value = '';
+      dishImageUrlInput.required = false;
+      dishImageUploadInput.required = false;
     }
   } else {
     modalTitle.textContent = "Add New Dish";
     dishImageUrlInput.value = ''; // Clear for new dish
+    // For new dish, default to URL, so upload is not required initially
+    dishImageUploadInput.required = false; 
   }
   addEditDishModal.style.display = "block";
 }
@@ -485,7 +553,8 @@ function handleImageSourceChange() {
     const selectedImageSource = document.querySelector('input[name="imageSource"]:checked').value;
     let finalImageUrl = '';
 
-    const itemData = {
+    // Initialize itemData without imageUrl first
+  const itemData = {
       name: name,
       price: price,
       description: description,
@@ -496,32 +565,44 @@ function handleImageSourceChange() {
 
     try {
       if (selectedImageSource === 'url') {
-        finalImageUrl = dishImageUrlInput.value.trim(); // Allow empty URL
+        finalImageUrl = dishImageUrlInput.value.trim(); // User provided a URL
       } else if (selectedImageSource === 'upload') {
-        const file = dishImageUploadInput.files[0];
-        if (file) {
-          const imageName = `${currentUser.uid}_${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '')}`;
-          const imageRef = storage.ref(`menuItems_images/${imageName}`);
-          const snapshot = await imageRef.put(file);
-          finalImageUrl = await snapshot.ref.getDownloadURL();
-        } else if (currentEditingDishId) { // Editing, upload selected, no new file chosen
-          // Try to retain the old image URL
+        const file = dishImageUploadInput.files[0]; // Get the selected file
+
+        if (file) { // New file selected for upload
+          // Optional: Check file size before converting to base64
+          if (file.size > 1 * 1024 * 1024) { // Example: 1MB limit
+            showDishFormError("Image size is too large (max 1MB for direct upload).");
+            hideLoadingScreen();
+            return;
+          }
+          // Use the base64 string from the preview (already generated by FileReader)
+          if (dishImagePreview && dishImagePreview.src && dishImagePreview.src.startsWith('data:image')) {
+            finalImageUrl = dishImagePreview.src;
+          } else {
+            // This case should ideally not be reached if a file is selected and preview worked
+            showDishFormError("Could not get image data from preview. Please re-select the image.");
+            hideLoadingScreen();
+            return;
+          }
+        } else if (currentEditingDishId) { // Editing, 'upload' selected, but no NEW file chosen
+          // Try to retain the old image URL (could be Firebase URL or previous base64)
           const docRef = db.collection("menuItems").doc(currentEditingDishId);
           const docSnap = await docRef.get();
-          if (docSnap.exists()) {
-            finalImageUrl = docSnap.data().imageUrl || ''; // Keep existing or set to empty if none was there
+          if (docSnap.exists) {
+            finalImageUrl = docSnap.data().imageUrl || '';
           } else {
             console.warn("Attempted to edit a dish that no longer exists in DB for image retention.");
-            finalImageUrl = ''; // Fallback if doc is gone
+            finalImageUrl = '';
           }
-        } else { // New dish, upload selected, but no file provided
-          showDishFormError("Please select an image to upload or choose another image source.");
+        } else { // New dish, 'upload' selected, but no file provided
+          showDishFormError("Please select an image to upload.");
           hideLoadingScreen();
           return;
         }
       }
       
-      itemData.imageUrl = finalImageUrl;
+      itemData.imageUrl = finalImageUrl; // Assign the determined URL or base64 string
 
       if (currentEditingDishId) {
         await db.collection("menuItems").doc(currentEditingDishId).update(itemData);
