@@ -121,7 +121,7 @@ function showNoFavorites() {
       <i class="fas fa-heart-broken" style="font-size: 4rem; margin-bottom: 20px; color: #e74c3c; opacity: 0.7;"></i>
       <h2>No favorites yet</h2>
       <p>You haven't added any items to your favorites. Browse the menu and click the heart icon to add items you love!</p>
-      <a href="MenuList.html" class="btn" style="display: inline-block; margin-top: 15px; padding: 10px 20px; background-color: #27ae60; color: white; text-decoration: none; border-radius: 5px;">
+      <a href="MenuList.html" class="btn" style="display: inline-block; margin-top: 15px; padding: 10px 20px; background-color: #376C03; color: white; text-decoration: none; border-radius: 5px;">
         Browse Menu
       </a>
     </div>

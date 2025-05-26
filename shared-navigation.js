@@ -160,8 +160,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const isInStudentOrder = currentPath.includes("studentorder")
     const isInStudentProfile = currentPath.includes("studentprofile")
     const isInFacultyOrder = currentPath.includes("facultyorder")
-    const isInMenuList =
-      currentPath.includes("menulist") || currentPath.endsWith("/") || currentPath.endsWith("index.html")
+    const isInMenuList = currentPath.includes("menulist") || currentPath.endsWith("/") || currentPath.endsWith("index.html")
+    const isInFavorites = currentPath.includes("studentfavorites") || currentPath.includes("facultyfavorites")
   
     // Get all dashboard items
     const dashboardItems = document.querySelectorAll(".dashboard-item")
@@ -181,7 +181,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (
           (pageType === "orders" && (isInStudentOrder || isInFacultyOrder)) ||
           (pageType === "menu" && isInMenuList) ||
-          (pageType === "profile" && isInStudentProfile)
+          (pageType === "profile" && isInStudentProfile) ||
+          (pageType === "studentfavorites" && isInFavorites)
         ) {
           console.log("Already on this page, preventing navigation")
           return false
@@ -203,7 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
           } else if (pageType === "menu") {
             // Navigate to menu page
             targetUrl =
-              isInStudentOrder || isInStudentProfile || isInFacultyOrder ? rootPath + "MenuList.html" : "MenuList.html"
+              isInStudentOrder || isInStudentProfile || isInFavorites ? rootPath + "MenuList.html" : "MenuList.html"
           } else if (pageType === "profile") {
             // Navigate to faculty profile page
             targetUrl = isInFacultyOrder
@@ -223,14 +224,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 : "StudentOrder.html"
           } else if (pageType === "menu") {
             // Navigate to menu page
-            targetUrl = isInStudentOrder || isInStudentProfile ? rootPath + "MenuList.html" : "MenuList.html"
+            targetUrl = isInStudentOrder || isInStudentProfile || isInFavorites ? rootPath + "MenuList.html" : "MenuList.html"
           } else if (pageType === "profile") {
             // Navigate to student profile page
             targetUrl = isInStudentOrder
               ? "../StudentProfile/StudentProfile.html"
-              : isInMenuList
+              : isInMenuList || isInFavorites
                 ? rootPath + "Student/StudentProfile/StudentProfile.html"
                 : "StudentProfile.html"
+          } else if (pageType === "studentfavorites") {
+            // Navigate to student favorites page
+            targetUrl = isInStudentOrder || isInStudentProfile || isInMenuList
+              ? rootPath + "StudentFavorites.html"
+              : "StudentFavorites.html"
           }
         }
   
@@ -248,7 +254,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (
         (pageType === "orders" && (isInStudentOrder || isInFacultyOrder)) ||
         (pageType === "menu" && isInMenuList) ||
-        (pageType === "profile" && isInStudentProfile)
+        (pageType === "profile" && isInStudentProfile) ||
+        (pageType === "studentfavorites" && isInFavorites)
       ) {
         item.classList.add("active")
       } else {
