@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
       currentUserId = user.uid;
       await loadVendorData(currentUserId);
       await loadLatestPendingOrders(currentUserId);
+      await loadSalesData(currentUserId);
       initializeProfileInteractions();
     } else {
       window.location.href = '../VendorLogin/VendorLogin.html';
@@ -365,6 +366,302 @@ function addOrdersStyles() {
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
+    }
+  `;
+
+  document.head.appendChild(styleSheet);
+}
+
+// Function to load and display sales data
+async function loadSalesData(vendorId) {
+  try {
+    const salesContainer = document.querySelector('.vendor-sales-section .list-content-placeholder');
+    if (!salesContainer) {
+      console.error('Sales container not found');
+      return;
+    }
+
+    // Clear any existing content and show loading spinner
+    salesContainer.innerHTML = '<div class="loading-spinner"></div>';
+
+    // Fetch billing data from Firestore
+    const billingSnapshot = await getDocs(
+      query(
+        collection(db, 'billing'),
+        orderBy('billingDate', 'desc')
+      )
+    );
+
+    if (billingSnapshot.empty) {
+      salesContainer.innerHTML = '<div class="no-data-message">No sales data available.</div>';
+      return;
+    }
+
+    // Process billing data to calculate sales by customer type and order status
+    const monthlyData = {};
+    const customersData = new Map();
+    let pendingTotal = 0;
+    let completedTotal = 0;
+    let cancelledTotal = 0;
+    let studentTotal = 0;
+    let facultyTotal = 0;
+    let studentCount = 0;
+    let facultyCount = 0;
+
+    billingSnapshot.forEach(doc => {
+      const billing = { id: doc.id, ...doc.data() };
+      
+      // Count by status
+      if (billing.status === 'pending') pendingTotal++;
+      else if (billing.status === 'completed') completedTotal++;
+      else if (billing.status === 'cancelled') cancelledTotal++;
+      
+      // Count by user type
+      if (billing.userType === 'student') {
+        studentTotal += billing.total || 0;
+        studentCount++;
+        customersData.set(billing.customerId, { type: 'student' });
+      } else if (billing.userType === 'faculty') {
+        facultyTotal += billing.total || 0;
+        facultyCount++;
+        customersData.set(billing.customerId, { type: 'faculty' });
+      }
+    });
+
+    // Calculate percentages
+    const totalOrders = pendingTotal + completedTotal + cancelledTotal;
+    const pendingPercentage = totalOrders > 0 ? Math.round((pendingTotal / totalOrders) * 100) : 0;
+    const completedPercentage = totalOrders > 0 ? Math.round((completedTotal / totalOrders) * 100) : 0;
+    const cancelledPercentage = totalOrders > 0 ? Math.round((cancelledTotal / totalOrders) * 100) : 0;
+
+    const totalSales = studentTotal + facultyTotal;
+    const studentPercentage = totalSales > 0 ? Math.round((studentTotal / totalSales) * 100) : 0;
+    const facultyPercentage = totalSales > 0 ? Math.round((facultyTotal / totalSales) * 100) : 0;
+
+    // Calculate average sales
+    const avgStudentSales = studentCount > 0 ? studentTotal / studentCount : 0;
+    const avgFacultySales = facultyCount > 0 ? facultyTotal / facultyCount : 0;
+
+    // Format currency
+    const formatCurrency = (amount) => `₱${parseFloat(amount).toFixed(2)}`;
+
+    // Create sales container with charts
+    const salesContent = document.createElement('div');
+    salesContent.className = 'sales-charts';
+    salesContent.innerHTML = `
+      <div class="sales-charts-container">
+        <div class="chart-column breakdown-chart">
+          <h3>Sales Breakdown</h3>
+          <div class="chart-container">
+            <canvas id="profile-sales-breakdown-chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-column customer-type-chart">
+          <h3>Sales by Customer Type</h3>
+          <div class="chart-container">
+            <canvas id="profile-customer-type-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Clear loading spinner and add sales content
+    salesContainer.innerHTML = '';
+    salesContainer.appendChild(salesContent);
+
+    // Add CSS for sales charts
+    addSalesChartStyles();
+
+    // Create the charts
+    createSalesBreakdownChart(pendingTotal, completedTotal, cancelledTotal, pendingPercentage, completedPercentage, cancelledPercentage);
+    createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, facultyPercentage, avgStudentSales, avgFacultySales, studentCount, facultyCount, formatCurrency);
+
+  } catch (error) {
+    console.error('Error loading sales data:', error);
+    const salesContainer = document.querySelector('.vendor-sales-section .list-content-placeholder');
+    if (salesContainer) {
+      salesContainer.innerHTML = '<div class="error-message">Error loading sales data. Please try again later.</div>';
+    }
+  }
+}
+
+// Function to create sales breakdown chart
+function createSalesBreakdownChart(pendingTotal, completedTotal, cancelledTotal, pendingPercentage, completedPercentage, cancelledPercentage) {
+  const ctx = document.getElementById('profile-sales-breakdown-chart');
+  if (!ctx) return;
+
+  // Create chart
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: [
+        `Pending: ${pendingPercentage}%`,
+        `Completed: ${completedPercentage}%`,
+        `Cancelled: ${cancelledPercentage}%`
+      ],
+      datasets: [{
+        data: [pendingTotal, completedTotal, cancelledTotal],
+        backgroundColor: ['#f1c40f', '#2ecc71', '#e74c3c'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: {
+            boxWidth: 12,
+            padding: 10,
+            font: {
+              size: 11
+            }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return `${context.label.split(':')[0]}: ${context.raw} orders`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Function to create customer type chart
+function createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, facultyPercentage, avgStudentSales, avgFacultySales, studentCount, facultyCount, formatCurrency) {
+  const ctx = document.getElementById('profile-customer-type-chart');
+  if (!ctx) return;
+
+  // Create chart
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: [
+        `Student: ${studentPercentage}%`,
+        `Faculty: ${facultyPercentage}%`
+      ],
+      datasets: [{
+        label: 'Sales by Customer Type',
+        data: [studentTotal, facultyTotal],
+        backgroundColor: ['#3498db', '#2ecc71'],
+        borderColor: ['#2980b9', '#27ae60'],
+        borderWidth: 1,
+        borderRadius: 5
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          callbacks: {
+            title: function(context) {
+              return context[0].label.split(':')[0];
+            },
+            label: function(context) {
+              const value = context.raw;
+              const percentage = context.dataIndex === 0 ? studentPercentage : facultyPercentage;
+              const avgSale = context.dataIndex === 0 ? avgStudentSales : avgFacultySales;
+              const customerCount = context.dataIndex === 0 ? studentCount : facultyCount;
+              
+              return [
+                `Total Sales: ${formatCurrency(value)}`,
+                `Percentage: ${percentage}%`,
+                `Customer Count: ${customerCount}`,
+                `Avg. Sale: ${formatCurrency(avgSale)}`
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: {
+            callback: function(value) {
+              return '₱' + value.toLocaleString();
+            },
+            font: {
+              size: 10
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// Function to add styles for sales charts
+function addSalesChartStyles() {
+  // Check if styles already exist
+  if (document.getElementById('sales-chart-styles')) {
+    return;
+  }
+
+  const styleSheet = document.createElement('style');
+  styleSheet.id = 'sales-chart-styles';
+  styleSheet.textContent = `
+    .sales-charts-container {
+      display: flex;
+      flex-direction: row;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    .chart-column {
+      flex: 1;
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-column h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #2c3e50;
+      margin: 0 0 10px 0;
+      text-align: center;
+    }
+    .chart-container {
+      height: 180px;
+      position: relative;
+    }
+    .no-data-message, .error-message {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+      font-style: italic;
+    }
+    .error-message {
+      color: #e74c3c;
+    }
+    .loading-spinner {
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .loading-spinner:after {
+      content: '';
+      width: 30px;
+      height: 30px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #376C03;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @media (max-width: 768px) {
+      .sales-charts-container {
+        flex-direction: column;
+      }
     }
   `;
 
