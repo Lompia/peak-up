@@ -975,22 +975,13 @@ document.addEventListener("DOMContentLoaded", () => {
       checkoutBtn.disabled = false
     }
 
-    // Calculate subtotal
-    const subtotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0)
+    // Calculate total price (subtotal only, no tax)
+    const totalPrice = cartItems.reduce((total, item) => total + item.price * item.quantity, 0)
   
-    // Calculate tax based on subtotal
-    const tax = calculateTax(subtotal)
-  
-    // Calculate total price (subtotal + tax)
-    const totalPrice = subtotal + tax
-  
-    // Update the cart total display with subtotal, tax, and total
+    // Update the cart total display
     if (cartItems.length > 0) {
       cartTotalPrice.innerHTML = `
         <div class="cart-total-breakdown">
-          <div class="cart-subtotal">Subtotal: ₱${subtotal.toFixed(2)}</div>
-          <div class="cart-tax">Tax: ₱${tax.toFixed(2)}</div>
-          <div class="cart-total-divider"></div>
           <div class="cart-total">Total: ₱${totalPrice.toFixed(2)}</div>
         </div>
       `
@@ -1158,23 +1149,6 @@ document.addEventListener("DOMContentLoaded", () => {
     })
   }
   
-  // Function to calculate tax based on subtotal price ranges
-  function calculateTax(subtotal) {
-    // Tax calculation based on price ranges
-    if (subtotal <= 99) {
-      return 5; // ₱5 tax for orders up to ₱99
-    } else if (subtotal <= 299) {
-      return 10; // ₱10 tax for orders between ₱100 and ₱299
-    } else if (subtotal <= 499) {
-      return 15; // ₱15 tax for orders between ₱300 and ₱499
-    } else if (subtotal <= 699) {
-      return 20; // ₱20 tax for orders between ₱500 and ₱699
-    } else if (subtotal <= 999) {
-      return 25; // ₱25 tax for orders between ₱700 and ₱999
-    } else {
-      return 30; // ₱30 tax for orders ₱1000 and above
-    }
-  }
 
   // Function to handle checkout
   function handleCheckout() {
@@ -1532,8 +1506,8 @@ document.addEventListener("DOMContentLoaded", () => {
           total: (Number(item.price) || 0) * (Number(item.quantity) || 1),
         })),
         subtotal: orderTotal,
-        tax: calculateTax(orderTotal), // Tax based on price ranges
-        total: orderTotal + calculateTax(orderTotal), // Total including tax
+        tax: 0, // No tax applied
+        total: orderTotal, // Total is the same as subtotal
         status: "pending",
         pickupTime: firebase.firestore.Timestamp.fromDate(pickupDate),
         orderTime: timestamp,
