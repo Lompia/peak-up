@@ -749,55 +749,6 @@ body {
   margin-bottom: 0.75rem;
 }
 
-/* Announcements Section */
-.announcements-section {
-  margin-bottom: 2rem;
-}
-
-.announcement-list {
-  background: white;
-  border-radius: 16px;
-  box-shadow: var(--card-shadow);
-  overflow: hidden;
-}
-
-.announcement-item {
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.announcement-item:last-child {
-  border-bottom: none;
-}
-
-.announcement-item i {
-  font-size: 1.5rem;
-  color: var(--primary-color);
-}
-
-.announcement-item.new i {
-  color: var(--accent-color);
-}
-
-.announcement-item.promo i {
-  color: var(--success-color);
-}
-
-.announcement-content h3 {
-  margin-bottom: 0.5rem;
-}
-
-.announcement-date {
-  color: #666;
-  font-size: 0.9rem;
-  display: block;
-  margin-top: 0.5rem;
-}
-
-/* Account Settings Section */
 .account-settings-section {
   margin-bottom: 2rem;
 }
