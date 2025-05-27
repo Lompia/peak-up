@@ -61,17 +61,19 @@ async function loadUserData(user) {
     if (vendorDoc.exists) {
       const vendorData = vendorDoc.data();
       
-      // Update name - use personal name if available, fallback to displayName or email
+      // Update name - use only the given name if available, fallback to displayName or email
       if (userNameElement) {
         const givenName = vendorData.personal?.givenName || '';
-        const familyName = vendorData.personal?.familyName || '';
-        const fullName = `${givenName} ${familyName}`.trim();
         
-        if (fullName) {
-          userNameElement.textContent = fullName;
+        if (givenName) {
+          // Only use the given name (first name)
+          userNameElement.textContent = givenName;
         } else if (user.displayName) {
-          userNameElement.textContent = user.displayName;
+          // If no given name, try to extract first name from displayName
+          const firstName = user.displayName.split(' ')[0];
+          userNameElement.textContent = firstName;
         } else {
+          // Fallback to email username if nothing else is available
           const emailUsername = user.email ? user.email.split('@')[0] : 'Vendor';
           userNameElement.textContent = emailUsername;
         }

@@ -245,7 +245,8 @@ const firebaseConfig = {
   // Update side menu with user information
   function updateSideMenuUserInfo() {
     if (userNameElement) {
-      userNameElement.textContent = vendorName;
+      // Display only the given name in the side menu
+      userNameElement.textContent = vendorGivenName || vendorName.split(' ')[0] || 'User';
     }
     
     if (userEmailElement) {
@@ -254,7 +255,7 @@ const firebaseConfig = {
     
     if (userAvatar) {
       userAvatar.src = vendorProfilePic;
-      userAvatar.alt = `${vendorName}'s profile picture`;
+      userAvatar.alt = `${vendorGivenName || 'User'}'s profile picture`;
       userAvatar.onerror = function() {
         // If image fails to load, use a default avatar
         this.src = 'https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y';
