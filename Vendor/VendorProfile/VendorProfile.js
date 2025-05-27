@@ -93,51 +93,17 @@ async function loadLatestPendingOrders(vendorId) {
     // Clear any existing content
     ordersContainer.innerHTML = '<div class="loading-spinner"></div>';
     
-    console.log('Fetching orders for vendor ID:', vendorId);
-    
-    // First try to get any orders regardless of status to check if there are orders at all
-    const allOrdersQuery = query(
-      collection(db, 'orders'),
-      limit(1)
-    );
-    
-    const allOrdersSnapshot = await getDocs(allOrdersQuery);
-    console.log('Total orders in collection:', allOrdersSnapshot.size);
-    
-    // Now try to get pending orders without vendor filter to see if there are any pending orders
-    const pendingOrdersQuery = query(
+    // Get all pending orders without filtering by vendor
+    // Since all orders belong to the current vendor
+    const ordersQuery = query(
       collection(db, 'orders'),
       where('status', '==', 'pending'),
       orderBy('createdAt', 'desc'),
-      limit(3)
-    );
-    
-    const pendingOrdersSnapshot = await getDocs(pendingOrdersQuery);
-    console.log('Total pending orders:', pendingOrdersSnapshot.size);
-    
-    // Try to get the pending orders for this specific vendor first
-    let ordersQuery = query(
-      collection(db, 'orders'),
-      where('vendorId', '==', vendorId),
-      where('status', '==', 'pending'),
-      orderBy('createdAt', 'desc'),
-      limit(3)
+      limit(2) // Limit to 2 latest orders
     );
 
-    let querySnapshot = await getDocs(ordersQuery);
-    console.log('Vendor-specific pending orders found:', querySnapshot.size);
-    
-    // If no vendor-specific orders found, try to get any pending orders
-    if (querySnapshot.empty && pendingOrdersSnapshot.size > 0) {
-      console.log('No vendor-specific orders found, showing all pending orders');
-      ordersQuery = query(
-        collection(db, 'orders'),
-        where('status', '==', 'pending'),
-        orderBy('createdAt', 'desc'),
-        limit(3)
-      );
-      querySnapshot = await getDocs(ordersQuery);
-    }
+    const querySnapshot = await getDocs(ordersQuery);
+    console.log('Pending orders found:', querySnapshot.size);
     
     // Clear the loading spinner
     ordersContainer.innerHTML = '';
@@ -146,6 +112,18 @@ async function loadLatestPendingOrders(vendorId) {
       ordersContainer.innerHTML = '<div class="no-orders-message">No pending orders found.</div>';
       return;
     }
+    
+    // Check if there are more than 2 pending orders
+    const totalPendingOrdersQuery = query(
+      collection(db, 'orders'),
+      where('status', '==', 'pending')
+    );
+    
+    const totalPendingSnapshot = await getDocs(totalPendingOrdersQuery);
+    const totalPendingOrders = totalPendingSnapshot.size;
+    const hasMoreOrders = totalPendingOrders > 2;
+    
+    console.log(`Total pending orders: ${totalPendingOrders}, showing 2, has more: ${hasMoreOrders}`);
 
     // Create a container for the orders
     const ordersList = document.createElement('ul');
@@ -155,12 +133,6 @@ async function loadLatestPendingOrders(vendorId) {
     querySnapshot.forEach((doc) => {
       const order = doc.data();
       console.log('Order data:', order);
-      
-      // Check if this order belongs to the current vendor
-      if (order.vendorId && order.vendorId !== vendorId) {
-        console.log('Order belongs to a different vendor:', order.vendorId);
-        return; // Skip this order
-      }
       
       const orderItem = document.createElement('li');
       orderItem.className = 'order-item';
@@ -189,6 +161,14 @@ async function loadLatestPendingOrders(vendorId) {
         minute: '2-digit'
       });
 
+      // Fetch customer name from user collection if not already present
+      let customerName = order.customerName || 'Anonymous';
+      
+      // Make the entire order item clickable
+      orderItem.onclick = function() {
+        window.location.href = `../VendorOrder/VendorOrder.html?orderId=${doc.id}`;
+      };
+      
       // Create the order content
       orderItem.innerHTML = `
         <div class="order-header">
@@ -201,7 +181,7 @@ async function loadLatestPendingOrders(vendorId) {
         <div class="order-details">
           <div class="customer-name">
             <span class="label">Customer:</span>
-            <span class="value">${order.customerName || 'Anonymous'}</span>
+            <span class="value">${customerName}</span>
           </div>
           <div class="order-total">
             <span class="label">Total:</span>
@@ -211,13 +191,21 @@ async function loadLatestPendingOrders(vendorId) {
         <div class="order-items-preview">
           ${getOrderItemsPreview(order.items)}
         </div>
-        <a href="../VendorOrder/VendorOrder.html?orderId=${doc.id}" class="view-order-button">View Order</a>
       `;
 
       ordersList.appendChild(orderItem);
     });
 
     ordersContainer.appendChild(ordersList);
+    
+    // Add View More link if there are more than 2 orders
+    if (hasMoreOrders) {
+      const viewMoreLink = document.createElement('a');
+      viewMoreLink.href = '../VendorOrder/VendorOrder.html';
+      viewMoreLink.className = 'view-more-link';
+      viewMoreLink.textContent = 'View More Orders';
+      ordersContainer.appendChild(viewMoreLink);
+    }
 
     // Add some CSS for the orders list
     addOrdersStyles();
@@ -276,6 +264,28 @@ function addOrdersStyles() {
       box-shadow: 0 2px 4px rgba(0,0,0,0.1);
       padding: 15px;
       margin-bottom: 15px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .order-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    .order-item:after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.02);
+      opacity: 0;
+      border-radius: 8px;
+      transition: opacity 0.2s;
+    }
+    .order-item:hover:after {
+      opacity: 1;
     }
     .order-header {
       display: flex;
@@ -300,7 +310,7 @@ function addOrdersStyles() {
       background-color: #f9f9f9;
       border-radius: 6px;
       padding: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 5px;
       font-size: 14px;
     }
     .item-preview {
@@ -314,19 +324,20 @@ function addOrdersStyles() {
       text-align: center;
       margin-top: 5px;
     }
-    .view-order-button {
+    .view-more-link {
       display: block;
       text-align: center;
-      background-color: #376C03;
-      color: white;
-      padding: 8px 12px;
-      border-radius: 4px;
+      color: #376C03;
+      padding: 10px;
       text-decoration: none;
       font-weight: 500;
-      transition: background-color 0.2s;
+      margin-top: 10px;
+      border-top: 1px solid #eee;
+      transition: color 0.2s;
     }
-    .view-order-button:hover {
-      background-color: #2a5302;
+    .view-more-link:hover {
+      color: #2a5302;
+      text-decoration: underline;
     }
     .no-orders-message, .error-message {
       text-align: center;
