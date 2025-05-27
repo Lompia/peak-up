@@ -308,7 +308,7 @@ const firebaseConfig = {
     });
   }
   
-  // Load sales data from Firestore
+  // Load sales data from Firestore billing collection
   async function loadSalesData() {
     try {
       showLoading(true);
@@ -324,12 +324,218 @@ const firebaseConfig = {
       const quarterStartDate = new Date(currentYear, quarterStartMonth, 1);
       const quarterEndDate = new Date(currentYear, quarterStartMonth + 3, 0);
       
-      // Query orders for the current vendor within the current quarter
-      const ordersSnapshot = await db.collection('orders')
-        .where('vendorId', '==', currentVendorId)
-        .where('createdAt', '>=', quarterStartDate)
-        .where('createdAt', '<=', quarterEndDate)
+      console.log('Fetching all billing data from the collection');
+      
+      // Query all billing collection data without filtering by vendor
+      const billingSnapshot = await db.collection('billing')
         .get();
+      
+      // Process billing data
+      ordersData = [];
+      monthlyData = {};
+      customersData = new Set();
+      
+      // We'll initialize the monthly data structure dynamically based on the billing data
+      // This ensures we show all months with data, not just the current quarter
+      console.log('Processing billing records...');
+      
+      console.log('Found billing records:', billingSnapshot.size);
+      
+      // Process each billing record
+      billingSnapshot.forEach(doc => {
+        const billing = { id: doc.id, ...doc.data() };
+        
+        // Convert Firestore timestamp to Date if needed
+        const dateField = billing.billingDate || billing.createdAt;
+        if (dateField && typeof dateField.toDate === 'function') {
+          billing.processedDate = dateField.toDate();
+        } else if (dateField && !(dateField instanceof Date)) {
+          billing.processedDate = new Date(dateField);
+        } else {
+          billing.processedDate = new Date(); // Fallback to current date
+        }
+        
+        // Add to orders array
+        ordersData.push(billing);
+        
+        // Add customer to unique customers set if we have customer info
+        if (billing.customerId) {
+          customersData.add(billing.customerId);
+        }
+        
+        // Track customer name for reporting if available
+        const customerName = billing.customerName || 'Unknown Customer';
+        
+        // Get month name and year for this billing record
+        const billingMonth = billing.processedDate.toLocaleString('default', { month: 'short' });
+        const billingYear = billing.processedDate.getFullYear();
+        const monthYearKey = `${billingMonth} ${billingYear}`;
+        
+        // Initialize this month's data if it doesn't exist yet
+        if (!monthlyData[monthYearKey]) {
+          monthlyData[monthYearKey] = {
+            month: billingMonth,
+            year: billingYear,
+            sales: 0,
+            orders: 0,
+            customers: new Set(),
+            studentSales: 0,
+            facultySales: 0,
+            pendingOrders: 0,
+            completedOrders: 0,
+            cancelledOrders: 0,
+            paymentMethods: {},
+            popularItems: {},
+            notes: [],
+            monthIndex: billing.processedDate.getMonth(),
+            fullDate: billing.processedDate
+          };
+        }
+        
+        // Update monthly data
+        // Calculate the order total - ensure it's a number
+        const orderTotal = parseFloat(billing.total || 0);
+        
+        // Only count revenue for paid or completed orders
+        if (billing.isPaid || billing.status === 'completed') {
+          monthlyData[monthYearKey].sales += orderTotal;
+          
+          // Track payment method if available
+          const paymentMethod = billing.paymentMethod || 'cash';
+          if (!monthlyData[monthYearKey].paymentMethods) {
+            monthlyData[monthYearKey].paymentMethods = {};
+          }
+          monthlyData[monthYearKey].paymentMethods[paymentMethod] = 
+            (monthlyData[monthYearKey].paymentMethods[paymentMethod] || 0) + orderTotal;
+        }
+        
+        monthlyData[monthYearKey].orders += 1;
+        
+        // Track customer information
+        if (billing.customerId) {
+          monthlyData[monthYearKey].customers.add(billing.customerId);
+        }
+          
+        // Track item details if available
+        if (billing.items && Array.isArray(billing.items)) {
+          if (!monthlyData[monthYearKey].popularItems) {
+            monthlyData[monthYearKey].popularItems = {};
+          }
+          
+          billing.items.forEach(item => {
+            const itemName = item.name || 'Unknown Item';
+            monthlyData[monthYearKey].popularItems[itemName] = 
+              (monthlyData[monthYearKey].popularItems[itemName] || 0) + (item.quantity || 1);
+          });
+        }
+        
+        // Track sales by user type
+        if (billing.isPaid || billing.status === 'completed') {
+          if (billing.userType === 'student') {
+            monthlyData[monthYearKey].studentSales += orderTotal;
+          } else if (billing.userType === 'faculty') {
+            monthlyData[monthYearKey].facultySales += orderTotal;
+          }
+        }
+        
+        // Track order status
+        if (billing.status === 'pending' || billing.status === 'preparing') {
+          monthlyData[monthYearKey].pendingOrders += 1;
+        } else if (billing.status === 'completed' || billing.status === 'ready') {
+          monthlyData[monthYearKey].completedOrders += 1;
+        } else if (billing.status === 'cancelled') {
+          monthlyData[monthYearKey].cancelledOrders += 1;
+        }
+        
+        // Track additional billing-specific data
+        if (!monthlyData[monthYearKey].lastBillingDate || 
+            billing.processedDate > monthlyData[monthYearKey].lastBillingDate) {
+          monthlyData[monthYearKey].lastBillingDate = billing.processedDate;
+        }
+        
+        // Track notes if available
+        if (billing.notes) {
+          if (!monthlyData[monthYearKey].notes) {
+            monthlyData[monthYearKey].notes = [];
+          }
+          monthlyData[monthYearKey].notes.push({
+            orderId: billing.orderId,
+            note: billing.notes
+          });
+        }
+      });
+      
+      // If no billing records found, try to get data from orders collection as fallback
+      if (billingSnapshot.size === 0) {
+        console.log('No billing records found, falling back to orders collection');
+        await loadSalesDataFromOrders(quarterStartDate, quarterEndDate);
+        return;
+      }
+      
+      // Sort monthly data by date (year and month)
+      const sortedMonthlyData = {};
+      
+      // Convert the object to an array for sorting
+      const monthDataArray = Object.entries(monthlyData).map(([key, data]) => {
+        return { key, data };
+      });
+      
+      // Sort by year and month
+      monthDataArray.sort((a, b) => {
+        // First sort by year
+        if (a.data.year !== b.data.year) {
+          return a.data.year - b.data.year;
+        }
+        // Then by month
+        return a.data.monthIndex - b.data.monthIndex;
+      });
+      
+      // Convert back to object
+      monthDataArray.forEach(item => {
+        sortedMonthlyData[item.key] = item.data;
+      });
+      
+      // Replace the original data with sorted data
+      monthlyData = sortedMonthlyData;
+      
+      console.log('Processed billing data for months:', Object.keys(monthlyData));
+      
+      // Update UI with the processed data
+      updateDashboard();
+      
+    } catch (error) {
+      console.error('Error loading sales data from billing collection:', error);
+      // Try to load from orders as fallback
+      console.log('Attempting to load from orders collection as fallback');
+      await loadSalesDataFromOrders();
+    } finally {
+      showLoading(false);
+    }
+  }
+  
+  // Fallback function to load sales data from orders collection
+  async function loadSalesDataFromOrders(startDate, endDate) {
+    try {
+      showLoading(true);
+      
+      // Get current date info for quarter calculations if not provided
+      if (!startDate || !endDate) {
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth();
+        const currentQuarter = Math.floor(currentMonth / 3);
+        
+        // Calculate quarter start and end dates
+        const quarterStartMonth = currentQuarter * 3;
+        startDate = new Date(currentYear, quarterStartMonth, 1);
+        endDate = new Date(currentYear, quarterStartMonth + 3, 0);
+      }
+      
+      // Query all orders without filtering by vendor
+      const ordersSnapshot = await db.collection('orders')
+        .get();
+      
+      console.log('Found orders as fallback:', ordersSnapshot.size);
       
       // Process orders data
       ordersData = [];
@@ -338,8 +544,9 @@ const firebaseConfig = {
       
       // Initialize monthly data structure for the quarter
       for (let i = 0; i < 3; i++) {
-        const monthIndex = quarterStartMonth + i;
-        const monthName = new Date(currentYear, monthIndex, 1).toLocaleString('default', { month: 'short' });
+        const monthIndex = startDate.getMonth() + i;
+        const year = startDate.getFullYear();
+        const monthName = new Date(year, monthIndex, 1).toLocaleString('default', { month: 'short' });
         monthlyData[monthName] = {
           sales: 0,
           orders: 0,
@@ -405,7 +612,7 @@ const firebaseConfig = {
       updateDashboard();
       
     } catch (error) {
-      console.error('Error loading sales data:', error);
+      console.error('Error loading sales data from orders:', error);
     } finally {
       showLoading(false);
     }
@@ -413,7 +620,7 @@ const firebaseConfig = {
   
   // Update dashboard with sales data
   function updateDashboard() {
-    // Calculate total revenue for the quarter
+    // Calculate total revenue from all billing data
     const totalRevenue = Object.values(monthlyData).reduce((sum, month) => sum + month.sales, 0);
     
     // Calculate average monthly sales
@@ -423,34 +630,45 @@ const firebaseConfig = {
     // Calculate total orders
     const totalOrders = Object.values(monthlyData).reduce((sum, month) => sum + month.orders, 0);
     
-    // Calculate progress towards quarterly target
-    const progressPercentage = Math.min(Math.round((totalRevenue / quarterlyTarget) * 100), 100);
+    // Count unique customers across all months
+    const uniqueCustomerCount = customersData.size;
     
-    // Update UI elements
+    // Update UI elements with formatted values
     averageMonthlySalesElement.textContent = formatCurrency(averageMonthlySales);
-    progressPercentageElement.textContent = `${progressPercentage}%`;
-    newCustomersCountElement.textContent = customersData.size;
+    newCustomersCountElement.textContent = uniqueCustomerCount;
     totalRevenueElement.textContent = formatCurrency(totalRevenue);
     totalOrdersElement.textContent = totalOrders;
     
-    // Create/update charts
+    // Update vendor name in the dashboard title if available
+    if (vendorName) {
+      if (vendorNameElement) {
+        vendorNameElement.textContent = vendorName;
+      }
+    }
+    
+    // Create/update charts with the latest data
     createMonthlySalesChart();
-    createProgressCircleChart(progressPercentage);
     createSalesBreakdownChart();
-    createSalesProjectionChart();
     createCustomerTypeChart();
     
-    // Generate next steps recommendations
-    generateNextSteps(totalRevenue, totalOrders, progressPercentage);
+    // Generate next steps recommendations based on the data
+    generateNextSteps(totalRevenue, totalOrders);
   }
   
   // Create monthly sales chart
   function createMonthlySalesChart() {
     const ctx = document.getElementById('monthly-sales-chart').getContext('2d');
     
-    // Prepare data
-    const labels = Object.keys(monthlyData);
-    const salesData = labels.map(month => monthlyData[month].sales);
+    // Prepare data - use only the month name for display, but keep the sort order
+    const labels = Object.keys(monthlyData).map(key => {
+      // Extract just the month name for display
+      const monthName = monthlyData[key].month;
+      // Add the year for clarity if we have data from multiple years
+      const hasMultipleYears = new Set(Object.values(monthlyData).map(m => m.year)).size > 1;
+      return hasMultipleYears ? `${monthName} ${monthlyData[key].year}` : monthName;
+    });
+    
+    const salesData = Object.values(monthlyData).map(month => month.sales);
     
     // Destroy existing chart if it exists
     if (monthlySalesChart) {
@@ -556,16 +774,39 @@ const firebaseConfig = {
     const completedTotal = Object.values(monthlyData).reduce((sum, month) => sum + month.completedOrders, 0);
     const cancelledTotal = Object.values(monthlyData).reduce((sum, month) => sum + month.cancelledOrders, 0);
     
+    // Calculate total and percentages
+    const totalOrders = pendingTotal + completedTotal + cancelledTotal;
+    const pendingPercentage = totalOrders > 0 ? Math.round((pendingTotal / totalOrders) * 100) : 0;
+    const completedPercentage = totalOrders > 0 ? Math.round((completedTotal / totalOrders) * 100) : 0;
+    const cancelledPercentage = totalOrders > 0 ? Math.round((cancelledTotal / totalOrders) * 100) : 0;
+    
     // Destroy existing chart if it exists
     if (salesBreakdownChart) {
       salesBreakdownChart.destroy();
     }
     
-    // Create new chart
+    // Only create chart if we have data
+    if (pendingTotal === 0 && completedTotal === 0 && cancelledTotal === 0) {
+      // No data to display
+      const noDataMessage = document.createElement('div');
+      noDataMessage.className = 'no-data-message';
+      noDataMessage.textContent = 'No order status data available';
+      
+      const chartContainer = document.getElementById('sales-breakdown-chart').parentNode;
+      chartContainer.innerHTML = '';
+      chartContainer.appendChild(noDataMessage);
+      return;
+    }
+    
+    // Create new chart with percentage labels
     salesBreakdownChart = new Chart(ctx, {
       type: 'doughnut',
       data: {
-        labels: ['Pending', 'Completed', 'Cancelled'],
+        labels: [
+          `Pending: ${pendingPercentage}%`, 
+          `Completed: ${completedPercentage}%`, 
+          `Cancelled: ${cancelledPercentage}%`
+        ],
         datasets: [{
           data: [pendingTotal, completedTotal, cancelledTotal],
           backgroundColor: ['#f1c40f', '#2ecc71', '#e74c3c'],
@@ -583,7 +824,21 @@ const firebaseConfig = {
             position: 'right',
             labels: {
               boxWidth: 15,
-              padding: 15
+              padding: 15,
+              font: {
+                weight: 'bold'
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const value = context.raw;
+                const percentage = context.dataIndex === 0 ? pendingPercentage : 
+                                 context.dataIndex === 1 ? completedPercentage : 
+                                 cancelledPercentage;
+                return `${context.label.split(':')[0]}: ${value} orders (${percentage}%)`;
+              }
             }
           }
         }
@@ -691,9 +946,15 @@ const firebaseConfig = {
   
   // Create customer type chart
   function createCustomerTypeChart() {
-    const ctx = document.getElementById('customer-type-chart').getContext('2d');
+    const ctx = document.getElementById('customer-type-chart');
+    if (!ctx) {
+      console.error('Customer type chart canvas not found');
+      return;
+    }
     
-    // Calculate totals by customer type
+    const context = ctx.getContext('2d');
+    
+    // Calculate totals for each customer type
     const studentTotal = Object.values(monthlyData).reduce((sum, month) => sum + month.studentSales, 0);
     const facultyTotal = Object.values(monthlyData).reduce((sum, month) => sum + month.facultySales, 0);
     
@@ -702,11 +963,39 @@ const firebaseConfig = {
       customerTypeChart.destroy();
     }
     
-    // Create new chart
-    customerTypeChart = new Chart(ctx, {
+    // Only create chart if we have data
+    if (studentTotal === 0 && facultyTotal === 0) {
+      // No data to display
+      const noDataMessage = document.createElement('div');
+      noDataMessage.className = 'no-data-message';
+      noDataMessage.textContent = 'No customer type data available';
+      
+      const chartContainer = ctx.parentNode;
+      chartContainer.innerHTML = '';
+      chartContainer.appendChild(noDataMessage);
+      return;
+    }
+    
+    // Calculate percentages and average sales for display
+    const total = studentTotal + facultyTotal;
+    const studentPercentage = total > 0 ? Math.round((studentTotal / total) * 100) : 0;
+    const facultyPercentage = total > 0 ? Math.round((facultyTotal / total) * 100) : 0;
+    
+    // Calculate average sales per customer type
+    const studentCount = Array.from(customersData.values()).filter(c => c.type === 'student').length;
+    const facultyCount = Array.from(customersData.values()).filter(c => c.type === 'faculty').length;
+    
+    const avgStudentSales = studentCount > 0 ? studentTotal / studentCount : 0;
+    const avgFacultySales = facultyCount > 0 ? facultyTotal / facultyCount : 0;
+    
+    // Create new chart with percentage labels
+    customerTypeChart = new Chart(context, {
       type: 'bar',
       data: {
-        labels: ['Student', 'Faculty'],
+        labels: [
+          `Student: ${studentPercentage}%`, 
+          `Faculty: ${facultyPercentage}%`
+        ],
         datasets: [{
           label: 'Sales by Customer Type',
           data: [studentTotal, facultyTotal],
@@ -722,8 +1011,9 @@ const firebaseConfig = {
         layout: {
           padding: 5
         },
+        indexAxis: 'y',  // Horizontal bar chart for better label display
         scales: {
-          y: {
+          x: {
             beginAtZero: true,
             grid: {
               display: true,
@@ -735,73 +1025,100 @@ const firebaseConfig = {
               }
             }
           },
-          x: {
+          y: {
             grid: {
               display: false
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            callbacks: {
+              title: function(context) {
+                return context[0].label.split(':')[0];
+              },
+              label: function(context) {
+                const value = context.raw;
+                const percentage = context.dataIndex === 0 ? studentPercentage : facultyPercentage;
+                const avgSale = context.dataIndex === 0 ? avgStudentSales : avgFacultySales;
+                const customerCount = context.dataIndex === 0 ? studentCount : facultyCount;
+                
+                return [
+                  `Total Sales: ${formatCurrency(value)}`,
+                  `Percentage: ${percentage}%`,
+                  `Customer Count: ${customerCount}`,
+                  `Avg. Sale: ${formatCurrency(avgSale)}`
+                ];
+              }
             }
           }
         }
       }
     });
   }
+
+// Generate next steps recommendations
+function generateNextSteps(totalRevenue, totalOrders) {
+  const recommendations = [];
+
+  // Clear existing recommendations
+  if (nextStepsListElement) {
+    nextStepsListElement.innerHTML = '';
+  }
   
-  // Generate next steps recommendations
-  function generateNextSteps(totalRevenue, totalOrders, progressPercentage) {
-    const recommendations = [];
+  // Add recommendations based on data
+  if (Object.keys(monthlyData).length > 0) {
+    const lastMonth = Object.keys(monthlyData)[Object.keys(monthlyData).length - 1];
+    const lastMonthData = monthlyData[lastMonth];
     
-    // Clear existing recommendations
-    if (nextStepsListElement) {
-      nextStepsListElement.innerHTML = '';
+    if (lastMonthData && lastMonthData.cancelledOrders > lastMonthData.completedOrders * 0.2) {
+      recommendations.push('High cancellation rate detected. Review order fulfillment process.');
     }
     
-    // Add recommendations based on data
-    if (progressPercentage < 50) {
-      recommendations.push('Sales target is only at ' + progressPercentage + '%. Consider running promotions to boost sales.');
+    // Analyze customer type distribution
+    if (lastMonthData && lastMonthData.studentSales > lastMonthData.facultySales * 2) {
+      recommendations.push('Student sales significantly higher than faculty. Consider faculty-targeted promotions.');
+    } else if (lastMonthData && lastMonthData.facultySales > lastMonthData.studentSales * 2) {
+      recommendations.push('Faculty sales significantly higher than student. Consider student-targeted promotions.');
     }
     
-    if (totalOrders < 10) {
-      recommendations.push('Low order volume. Try marketing your menu items to increase visibility.');
+    // Analyze popular items
+    if (lastMonthData && lastMonthData.popularItems && lastMonthData.popularItems.length > 0) {
+      recommendations.push(`Most popular item: ${lastMonthData.popularItems[0].name}. Consider promotions featuring this item.`);
     }
     
-    // Check if there are more student sales than faculty or vice versa
-    const studentTotal = Object.values(monthlyData).reduce((sum, month) => sum + month.studentSales, 0);
-    const facultyTotal = Object.values(monthlyData).reduce((sum, month) => sum + month.facultySales, 0);
+    // Analyze payment methods
+    const cashPayments = Object.values(monthlyData).reduce((sum, month) => sum + (month.paymentMethods?.cash || 0), 0);
+    const gcashPayments = Object.values(monthlyData).reduce((sum, month) => sum + (month.paymentMethods?.gcash || 0), 0);
     
-    if (studentTotal > facultyTotal * 2) {
-      recommendations.push('Student sales are significantly higher than faculty. Consider creating special offers for faculty members.');
-    } else if (facultyTotal > studentTotal * 2) {
-      recommendations.push('Faculty sales are significantly higher than student. Consider creating special offers for students.');
-    }
-    
-    // Check for cancelled orders
-    const cancelledTotal = Object.values(monthlyData).reduce((sum, month) => sum + month.cancelledOrders, 0);
-    const totalOrdersAll = Object.values(monthlyData).reduce((sum, month) => sum + month.orders, 0);
-    
-    if (cancelledTotal > 0 && totalOrdersAll > 0 && (cancelledTotal / totalOrdersAll) > 0.1) {
-      recommendations.push('High cancellation rate (' + Math.round((cancelledTotal / totalOrdersAll) * 100) + '%). Review order process to identify issues.');
-    }
-    
-    // Add default recommendations if none were generated
-    if (recommendations.length === 0) {
-      recommendations.push('Continue monitoring sales performance and adjust strategies as needed.');
-      recommendations.push('Consider adding new menu items to attract more customers.');
-    }
-    
-    // Add recommendations to the UI
-    if (nextStepsListElement) {
-      // Clear previous recommendations
-      nextStepsListElement.innerHTML = '';
-      
-      // Add new recommendations
-      recommendations.forEach(recommendation => {
-        const li = document.createElement('li');
-        li.textContent = recommendation;
-        nextStepsListElement.appendChild(li);
-      });
-    } else {
-      console.warn('Next steps list element not found in the DOM');
+    if (cashPayments > gcashPayments * 3) {
+      recommendations.push('Cash payments significantly higher than GCash. Consider promoting digital payment options.');
+    } else if (gcashPayments > cashPayments * 3) {
+      recommendations.push('GCash payments significantly higher than cash. Your digital payment adoption is excellent.');
     }
   }
+  
+  // Add default recommendations if none were generated
+  if (recommendations.length === 0) {
+    recommendations.push('Continue current sales strategy which is working well.');
+    recommendations.push('Consider expanding menu offerings to attract new customers.');
+    recommendations.push('Analyze customer feedback to identify areas for improvement.');
+  }
+  
+  // Add recommendations to the UI
+  if (nextStepsListElement) {
+    recommendations.forEach(recommendation => {
+      const li = document.createElement('li');
+      li.textContent = recommendation;
+      nextStepsListElement.appendChild(li);
+    });
+  } else {
+    console.warn('Next steps list element not found in the DOM');
+  }
+}
   
   // Format currency with PHP symbol
   function formatCurrency(amount) {

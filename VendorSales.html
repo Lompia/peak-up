@@ -99,13 +99,6 @@
 
             <!-- Key Metrics Section -->
             <div class="key-metrics">
-                <div class="sales-target">
-                    <h3>Sales Target Goal Progress</h3>
-                    <div class="progress-circle-container">
-                        <canvas id="progress-circle"></canvas>
-                        <div class="progress-percentage" id="progress-percentage">0%</div>
-                    </div>
-                </div>
 
                 <div class="metrics-cards">
                     <div class="metric-card new-customers">
@@ -126,22 +119,17 @@
                 </div>
             </div>
 
-            <!-- Sales Breakdown Section -->
-            <div class="sales-breakdown">
-                <div class="breakdown-chart">
+            <!-- Sales Breakdown and Customer Type Section (Side by Side) -->
+            <div class="charts-row">
+                <div class="chart-column breakdown-chart">
                     <h3>Sales Breakdown Percentage</h3>
                     <canvas id="sales-breakdown-chart"></canvas>
                 </div>
-                <div class="projection-chart">
-                    <h3>Sales Target Goal Projection</h3>
-                    <canvas id="sales-projection-chart"></canvas>
-                </div>
-            </div>
 
-            <!-- Sales by Customer Type Section -->
-            <div class="sales-by-customer">
-                <h3>Average Sales by Customer Type</h3>
-                <canvas id="customer-type-chart"></canvas>
+                <div class="chart-column customer-type-chart">
+                    <h3>Average Sales by Customer Type</h3>
+                    <canvas id="customer-type-chart"></canvas>
+                </div>
             </div>
             
             <!-- Next Steps Recommendations Section -->
