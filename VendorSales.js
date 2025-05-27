@@ -31,6 +31,16 @@ const firebaseConfig = {
   const confirmSignoutBtn = document.getElementById('confirm-signout');
   const loader = document.getElementById('loader');
   
+  // Side Menu Elements
+  const hamburger = document.getElementById('hamburger');
+  const sideMenu = document.querySelector('.side-menu');
+  const overlay = document.querySelector('.overlay');
+  const dashboardContainer = document.querySelector('.dashboard-container');
+  const userNameElement = document.querySelector('.user-name');
+  const userEmailElement = document.querySelector('.user-email');
+  const userAvatar = document.querySelector('.user-avatar img');
+  const dashboardItems = document.querySelectorAll('.dashboard-item');
+  
   // Chart instances
   let monthlySalesChart;
   let progressCircleChart;
@@ -42,17 +52,92 @@ const firebaseConfig = {
   let currentVendorId = null;
   let vendorName = '';
   let vendorGivenName = ''; // Added to store the given name separately
+  let vendorEmail = '';
+  let vendorProfilePic = '';
   let ordersData = [];
   let customersData = new Set();
   let monthlyData = {};
   let quarterlyTarget = 100000; // Default target, can be customized per vendor
+  let isSideMenuOpen = false;
   
   // Initialize the page
   document.addEventListener('DOMContentLoaded', () => {
     checkAuthState();
     setupEventListeners();
     displayCurrentDate();
+    
+    // Initialize side menu state
+    if (sideMenu) {
+      sideMenu.style.left = '-290px';
+    }
   });
+  
+  // Toggle side menu
+  function toggleSideMenu() {
+    isSideMenuOpen = !isSideMenuOpen;
+    
+    if (isSideMenuOpen) {
+      document.body.classList.add('drawer-open');
+      if (sideMenu) sideMenu.style.left = '0';
+      if (overlay) {
+        overlay.style.display = 'block';
+        setTimeout(() => overlay.style.opacity = '1', 10);
+      }
+    } else {
+      closeSideMenu();
+    }
+  }
+  
+  // Close side menu
+  function closeSideMenu() {
+    isSideMenuOpen = false;
+    document.body.classList.remove('drawer-open');
+    if (sideMenu) sideMenu.style.left = '-290px';
+    if (overlay) {
+      overlay.style.opacity = '0';
+      setTimeout(() => overlay.style.display = 'none', 300);
+    }
+  }
+  
+  // Handle navigation
+  function handleNavigation(e) {
+    e.preventDefault();
+    const target = this.getAttribute('data-target');
+    
+    if (target) {
+      closeSideMenu();
+      window.location.href = target;
+    }
+  }
+  
+  // Show sign out confirmation modal
+  function showSignoutModal() {
+    if (signoutModal) {
+      signoutModal.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+    }
+  }
+  
+  // Hide sign out confirmation modal
+  function hideSignoutModal() {
+    if (signoutModal) {
+      signoutModal.style.display = 'none';
+      document.body.style.overflow = 'auto';
+    }
+  }
+  
+  // Sign out user
+  async function signOut() {
+    try {
+      await auth.signOut();
+      window.location.href = 'Vendor/VendorLogin/VendorLogin.html';
+    } catch (error) {
+      console.error('Error signing out:', error);
+      alert('Error signing out. Please try again.');
+    } finally {
+      hideSignoutModal();
+    }
+  }
   
   // Display current date
   function displayCurrentDate() {
@@ -118,8 +203,24 @@ const firebaseConfig = {
           vendorGivenName = nameParts[0] || 'Vendor';
         }
         
+        // Get vendor email
+        vendorEmail = vendorData.email || '';
+        
+        // Get profile picture (prioritize base64, then URL)
+        if (vendorData.profilePictureBase64) {
+          vendorProfilePic = `data:image/jpeg;base64,${vendorData.profilePictureBase64}`;
+        } else if (vendorData.profilePicture) {
+          vendorProfilePic = vendorData.profilePicture;
+        } else {
+          // Default avatar if no picture is set
+          vendorProfilePic = 'https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y';
+        }
+        
         // Update the UI with vendor name
         vendorNameElement.textContent = vendorName;
+        
+        // Update the side menu with user info
+        updateSideMenuUserInfo();
         
         // Update the date display with vendor's given name
         displayCurrentDate();
@@ -129,20 +230,81 @@ const firebaseConfig = {
         console.error('Vendor document not found for ID:', currentVendorId);
         vendorNameElement.textContent = 'Unknown Vendor';
         vendorGivenName = 'Unknown';
+        updateSideMenuUserInfo();
         displayCurrentDate();
       }
     } catch (error) {
       console.error('Error loading vendor data:', error);
       vendorNameElement.textContent = 'Error Loading Vendor';
       vendorGivenName = 'Error';
+      updateSideMenuUserInfo();
       displayCurrentDate();
+    }
+  }
+  
+  // Update side menu with user information
+  function updateSideMenuUserInfo() {
+    if (userNameElement) {
+      userNameElement.textContent = vendorName;
+    }
+    
+    if (userEmailElement) {
+      userEmailElement.textContent = vendorEmail || 'No email provided';
+    }
+    
+    if (userAvatar) {
+      userAvatar.src = vendorProfilePic;
+      userAvatar.alt = `${vendorName}'s profile picture`;
+      userAvatar.onerror = function() {
+        // If image fails to load, use a default avatar
+        this.src = 'https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y';
+      };
     }
   }
   
   // Setup event listeners
   function setupEventListeners() {
-    // No event listeners needed after removing navigation buttons
-    // This function is kept for potential future additions
+    // Hamburger menu toggle
+    if (hamburger) {
+      hamburger.addEventListener('click', toggleSideMenu);
+    }
+    
+    // Close side menu when clicking overlay
+    if (overlay) {
+      overlay.addEventListener('click', closeSideMenu);
+    }
+    
+    // Close side menu when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!sideMenu.contains(e.target) && !hamburger.contains(e.target)) {
+        closeSideMenu();
+      }
+    });
+    
+    // Prevent closing when clicking inside the side menu
+    if (sideMenu) {
+      sideMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+    }
+    
+    // Sign out button
+    if (signOutBtn) {
+      signOutBtn.addEventListener('click', showSignoutModal);
+    }
+    
+    if (cancelSignoutBtn) {
+      cancelSignoutBtn.addEventListener('click', hideSignoutModal);
+    }
+    
+    if (confirmSignoutBtn) {
+      confirmSignoutBtn.addEventListener('click', signOut);
+    }
+    
+    // Navigation items
+    dashboardItems.forEach(item => {
+      item.addEventListener('click', handleNavigation);
+    });
   }
   
   // Load sales data from Firestore
@@ -625,11 +787,19 @@ const firebaseConfig = {
     }
     
     // Add recommendations to the UI
-    recommendations.forEach(recommendation => {
-      const li = document.createElement('li');
-      li.textContent = recommendation;
-      nextStepsListElement.appendChild(li);
-    });
+    if (nextStepsListElement) {
+      // Clear previous recommendations
+      nextStepsListElement.innerHTML = '';
+      
+      // Add new recommendations
+      recommendations.forEach(recommendation => {
+        const li = document.createElement('li');
+        li.textContent = recommendation;
+        nextStepsListElement.appendChild(li);
+      });
+    } else {
+      console.warn('Next steps list element not found in the DOM');
+    }
   }
   
   // Format currency with PHP symbol
