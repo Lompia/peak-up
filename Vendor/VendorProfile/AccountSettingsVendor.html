@@ -1,110 +1,155 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Vendor Edit</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendor Account Settings</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="AccountSettingsVendor.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="AccountSettingsVendor.css">
 </head>
 <body>
-  <a href="../VendorProfile/VendorProfile.html?success=true" class="exit-button">&times;</a>
-
-  <div id="auth-modal" class="auth-modal">
-    <div class="modal-content">
-      <h3>Reauthentication Required</h3>
-      <p>Please enter your current password to change your password:</p>
-      <div class="password-container">
-        <input type="password" id="current-password" placeholder="Current Password" required>
-        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('current-password', this)">
-          <i class="fas fa-eye-slash"></i>
-        </button>
-      </div>
-      <div id="auth-error" class="error-message"></div>
-      <div class="modal-buttons">
-        <button id="cancel-auth" class="cancel-button">Cancel</button>
-        <button id="confirm-auth" class="next-button">
-          <span id="confirm-text">Confirm</span>
-        </button>
-      </div>
+  <!-- Top Header -->
+  <header class="header">
+    <div class="header-left">
+      <a href="../../LandingPage-loggedin.html">
+        <img src="../../FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+      </a>
     </div>
-  </div>
-  
-  <div class="signup-container">
-    <div class="signup-left">
-      <div class="overlay"></div>
-      <h2 class="welcome-text">Welcome to</h2>
-      <div class="logo-circle">
-        <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo-image">
-      </div>
-      <div class="bottom-logos">
-        <img src="../../FinalAssets/faspec.jpg" alt="Logo 1" class="bottom-logo">
-        <img src="../../FinalAssets/ustplogopng.png" alt="Logo 2" class="bottom-logo">
-      </div>
+    <div class="header-right">
+      <a href="../../LandingPage-loggedin.html" class="home-button">Home</a>
+      <a href="../../CustomerLogin/UserLogin/UserLogin.html" class="sign-out-button">Sign Out</a>
     </div>
->
-    <div class="signup-right">
-      <div class="form-container">
-        <h1 class="signup-title">Edit Your Account</h1>
+  </header>
 
-        <form id="vendorEditForm">
-          <fieldset>
-            <legend>Personal Information</legend>
-            <div class="form-row">
-              <input type="text" id="familyName" placeholder="Family Name *" required>
-              <div class="name-group">
-                <input type="text" id="givenName" placeholder="Given Name *" required>
-                <input type="text" id="middleInitial" placeholder="M.I." class="middle-initial">
+  <!-- Content Wrapper -->
+  <div class="content-wrapper">
+    <div class="settings-container">
+      <header class="settings-header">
+        <div class="header-left">
+          <a href="VendorProfile.html" class="back-button">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Dashboard</span>
+          </a>
+        </div>
+        <h1>Account Settings</h1>
+      </header>
+
+      <main class="settings-content">
+        <!-- Personal Information -->
+        <section class="settings-section">
+          <div class="section-header">
+            <h2>Personal Information</h2>
+            <div class="button-group">
+              <button class="edit-btn" data-section="personal">
+                <i class="fas fa-edit"></i> Edit
+              </button>
+              <button class="save-btn" data-section="personal" style="display: none;">
+                <i class="fas fa-save"></i> Save
+              </button>
+            </div>
+          </div>
+          <div class="info-grid">
+            <div class="info-column">
+              <div class="info-item">
+                <label class="info-label">Family Name</label>
+                <input type="text" id="familyName" class="info-input" disabled>
+              </div>
+              <div class="info-item">
+                <label class="info-label">Given Name</label>
+                <input type="text" id="givenName" class="info-input" disabled>
+              </div>
+              <div class="info-item">
+                <label class="info-label">Middle Initial</label>
+                <input type="text" id="middleInitial" class="info-input" disabled>
               </div>
             </div>
-            <div class="form-row">
-              <input type="number" id="age" placeholder="Age *" required readonly>
-              <input type="date" id="birthDate" placeholder="Birth Date *" required>
-              <select id="sex" required>
-                <option value="" disabled selected>Sex *</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-              </select>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>Store Information</legend>
-            <div class="form-row">
-              <input type="text" id="storeName" placeholder="Store Name *" required>
-              <input type="text" id="storeDescription" placeholder="About the Store *" required>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>Vendor Information</legend>
-            <div class="user-info-row">
-              <div class="form-group">
-                <input type="email" id="email" placeholder="Email *" required readonly>
+            <div class="info-column">
+              <div class="info-item">
+                <label class="info-label">Age</label>
+                <input type="number" id="age" class="info-input" disabled>
               </div>
+              <div class="info-item">
+                <label class="info-label">Birth Date</label>
+                <input type="date" id="birthDate" class="info-input" disabled>
+              </div>
+              <div class="info-item">
+                <label class="info-label">Sex</label>
+                <select id="sex" class="info-input" disabled>
+                  <option value="">Select Sex</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
 
-              <div class="form-group">
+        <!-- Store Information -->
+        <section class="settings-section">
+          <div class="section-header">
+            <h2>Store Information</h2>
+            <div class="button-group">
+              <button class="edit-btn" data-section="store">
+                <i class="fas fa-edit"></i> Edit
+              </button>
+              <button class="save-btn" data-section="store" style="display: none;">
+                <i class="fas fa-save"></i> Save
+              </button>
+            </div>
+          </div>
+          <div class="info-grid">
+            <div class="info-column">
+              <div class="info-item">
+                <label class="info-label">Store Name</label>
+                <input type="text" id="storeName" class="info-input" disabled>
+              </div>
+              <div class="info-item full-width">
+                <label class="info-label">Store Description</label>
+                <textarea id="storeDescription" class="info-input" rows="3" disabled></textarea>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Account Information -->
+        <section class="settings-section">
+          <div class="section-header">
+            <h2>Account Information</h2>
+            <div class="button-group">
+              <button class="edit-btn" data-section="account">
+                <i class="fas fa-edit"></i> Edit
+              </button>
+              <button class="save-btn" data-section="account" style="display: none;">
+                <i class="fas fa-save"></i> Save
+              </button>
+            </div>
+          </div>
+          <div class="info-grid">
+            <div class="info-column">
+              <div class="info-item">
+                <label class="info-label">Email</label>
+                <input type="email" id="email" class="info-input" disabled>
+              </div>
+              <div class="info-item">
+                <label class="info-label">New Password</label>
                 <div class="password-container">
-                  <input type="password" id="password" placeholder="Enter new password">
+                  <input type="password" id="password" class="info-input" placeholder="Leave blank to keep current password" disabled>
                   <button type="button" class="password-toggle" onclick="togglePasswordVisibility('password', this)">
                     <i class="fas fa-eye-slash"></i>
                   </button>
                 </div>
               </div>
-
-              <div class="form-group">
+              <div class="info-item">
+                <label class="info-label">Confirm New Password</label>
                 <div class="password-container">
-                  <input type="password" id="confirm-password" placeholder="Confirm new password">
+                  <input type="password" id="confirm-password" class="info-input" placeholder="Confirm new password" disabled>
                   <button type="button" class="password-toggle" onclick="togglePasswordVisibility('confirm-password', this)">
                     <i class="fas fa-eye-slash"></i>
                   </button>
                 </div>
               </div>
             </div>
-            
-            <div id="password-strength" class="strength-indicator"></div>
-            <div id="email-error" class="error-message"></div>
             <div id="password-error" class="error-message"></div>
             <div id="password-match-error" class="error-message"></div>
             

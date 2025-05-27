@@ -1,407 +1,483 @@
 // Firebase configuration object
 const firebaseConfig = {
-    apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
-    authDomain: "login-3350f.firebaseapp.com",
-    projectId: "login-3350f",
-    storageBucket: "login-3350f.appspot.com",
-    messagingSenderId: "39316395839",
-    appId: "1:39316395839:web:d685f27adbe81961d1658a"
+  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+  authDomain: "login-3350f.firebaseapp.com",
+  projectId: "login-3350f",
+  storageBucket: "login-3350f.appspot.com",
+  messagingSenderId: "39316395839",
+  appId: "1:39316395839:web:d685f27adbe81961d1658a"
+};
+
+// Initialize Firebase
+let auth;
+let db;
+let currentUser = null;
+
+// DOM Elements
+const editButtons = document.querySelectorAll('.edit-btn');
+const saveButtons = document.querySelectorAll('.save-btn');
+const cancelButtons = document.querySelectorAll('.cancel-btn');
+const formInputs = document.querySelectorAll('.info-input');
+const passwordInput = document.getElementById('password');
+const confirmPasswordInput = document.getElementById('confirm-password');
+const passwordToggle = document.querySelector('.password-toggle');
+const passwordRules = document.getElementById('password-rules');
+const passwordStrength = document.getElementById('password-strength');
+const authModal = document.getElementById('auth-modal');
+const reauthForm = document.getElementById('reauth-form');
+const reauthPassword = document.getElementById('reauth-password');
+const reauthError = document.getElementById('reauth-error');
+
+// Toggle password visibility
+window.togglePasswordVisibility = function(inputId, toggleButton) {
+  const input = document.getElementById(inputId);
+  const icon = toggleButton.querySelector('i');
+  
+  if (input && icon) {
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.classList.replace('fa-eye-slash', 'fa-eye');
+    } else {
+      input.type = 'password';
+      icon.classList.replace('fa-eye', 'fa-eye-slash');
+    }
+  }
+};
+
+// Show error message
+function showError(input, message) {
+  if (!input) return;
+  
+  const errorElement = input.nextElementSibling;
+  if (errorElement && errorElement.classList.contains('error-message')) {
+    errorElement.textContent = message;
+    errorElement.style.display = 'block';
+  }
+  
+  input.classList.add('error');
+}
+
+// Clear error message
+function clearError(input) {
+  if (!input) return;
+  
+  const errorElement = input.nextElementSibling;
+  if (errorElement && errorElement.classList.contains('error-message')) {
+    errorElement.style.display = 'none';
+  }
+  
+  input.classList.remove('error');
+}
+
+// Check password strength
+function checkPasswordStrength(password) {
+  if (!password) return {
+    length: false,
+    upper: false,
+    lower: false,
+    number: false,
+    special: false,
+    score: 0,
+    isValid: false,
+    feedback: 'Password is required.'
   };
   
-  // Initialize Firebase variables at global scope but don't initialize yet
-  let auth;
-  let db;
-  
-  const authModal = document.getElementById('auth-modal');
-  
-  window.togglePasswordVisibility = function(inputId, toggleButton) {
-    const input = document.getElementById(inputId);
-    const icon = toggleButton.querySelector('i');
-    
-    if (input && icon) {
-      if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.replace('fa-eye-slash', 'fa-eye');
-      } else {
-        input.type = 'password';
-        icon.classList.replace('fa-eye', 'fa-eye-slash');
-      }
-    }
+  const strength = {
+    length: password.length >= 8,
+    upper: /[A-Z]/.test(password),
+    lower: /[a-z]/.test(password),
+    number: /[0-9]/.test(password),
+    special: /[^A-Za-z0-9]/.test(password)
   };
   
-  function showError(input, message) {
-    if (!input) return;
-    
-    clearError(input);
-    
-    if (input.id === 'email') {
-      const container = document.getElementById('email-error');
-      if (container) container.textContent = message;
-      if (container) container.style.display = 'block';
-    } else if (input.id === 'password') {
-      const container = document.getElementById('password-error');
-      if (container) container.textContent = message;
-      if (container) container.style.display = 'block';
-    } else if (input.id === 'confirm-password') {
-      const container = document.getElementById('password-match-error');
-      if (container) container.textContent = message;
-      if (container) container.style.display = 'block';
+  const score = Object.values(strength).filter(Boolean).length;
+  const strengthText = ['Weak', 'Fair', 'Good', 'Strong', 'Very Strong'][Math.min(4, score)];
+  const strengthColor = ['#dc3545', '#ffc107', '#28a745', '#20c997', '#198754'][Math.min(4, score)];
+  
+  return {
+    ...strength,
+    score,
+    strengthText,
+    strengthColor,
+    isValid: score >= 3 // At least 3 out of 5 rules must pass
+  };
+}
+
+// Toggle edit mode
+function toggleEditMode(section, isEditing) {
+  const inputs = section.querySelectorAll('input, textarea, select');
+  const editBtn = section.querySelector('.edit-btn');
+  const saveBtn = section.querySelector('.save-btn');
+  const cancelBtn = section.querySelector('.cancel-btn');
+  
+  inputs.forEach(input => {
+    input.disabled = !isEditing;
+    if (isEditing) {
+      input.classList.add('editing');
+    } else {
+      input.classList.remove('editing');
     }
-    
-    input.classList.add('error');
-  }
-  
-  function clearError(input) {
-    if (!input) return;
-    
-    input.classList.remove('error');
-    
-    if (input.id === 'email') {
-      const container = document.getElementById('email-error');
-      if (container) container.style.display = 'none';
-    } else if (input.id === 'password') {
-      const container = document.getElementById('password-error');
-      if (container) container.style.display = 'none';
-    } else if (input.id === 'confirm-password') {
-      const container = document.getElementById('password-match-error');
-      if (container) container.style.display = 'none';
-    }
-  }
-  
-  function checkPasswordStrength(password) {
-    if (!password) return {
-      length: false,
-      upper: false,
-      lower: false,
-      number: false,
-      special: false,
-      score: 0,
-      isValid: false,
-      feedback: 'Password is required.'
-    };
-    
-    const strength = {
-      length: password.length >= 8,
-      upper: /[A-Z]/.test(password),
-      lower: /[a-z]/.test(password),
-      number: /[0-9]/.test(password),
-      special: /[^A-Za-z0-9]/.test(password)
-    };
-    
-    const missingRequirements = [];
-    if (!strength.length) missingRequirements.push("at least 8 characters");
-    if (!strength.upper) missingRequirements.push("one uppercase letter");
-    if (!strength.lower) missingRequirements.push("one lowercase letter");
-    if (!strength.number) missingRequirements.push("one number");
-    if (!strength.special) missingRequirements.push("one special character");
-    
-    return {
-      ...strength,
-      score: Object.values(strength).filter(Boolean).length,
-      isValid: Object.values(strength).every(rule => rule),
-      feedback: missingRequirements.length > 0 
-        ? `Password must contain: ${missingRequirements.join(", ")}` 
-        : "Password meets all requirements"
-    };
-  }
-  
-  document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Firebase
-    try {
-      firebase.initializeApp(firebaseConfig);
-      auth = firebase.auth();
-      db = firebase.firestore();
-      console.log('Firebase initialized successfully');
-    } catch (error) {
-      console.error('Error initializing Firebase:', error);
-    }
-  
-    const form = document.getElementById('vendorEditForm');
-    if (!form) return;
-  
-    const familyNameInput = document.getElementById('familyName');
-    const givenNameInput = document.getElementById('givenName');
-    const middleInitialInput = document.getElementById('middleInitial');
-    const ageInput = document.getElementById('age');
-    const birthDateInput = document.getElementById('birthDate');
-    const sexSelect = document.getElementById('sex');
-    const storeNameInput = document.getElementById('storeName');
-    const storeDescriptionInput = document.getElementById('storeDescription');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const confirmPasswordInput = document.getElementById('confirm-password');
-    const strengthDisplay = document.getElementById('password-strength');
-    const passwordRules = document.getElementById('password-rules');
-    const saveButton = document.getElementById('submitButton');
-    
-    const errorMessages = document.querySelectorAll('.error-message');
-    errorMessages.forEach(msg => {
-      msg.style.display = 'none';
-    });
-  
-    if (passwordInput) {
-      passwordInput.addEventListener('focus', function() {
-        if (passwordRules) passwordRules.style.display = 'block';
-        if (strengthDisplay) {
-          strengthDisplay.style.display = 'block';
-          if (!strengthDisplay.textContent && this.value) {
-            const { score } = checkPasswordStrength(this.value);
-            const strengthText = ['Weak', 'Medium', 'Strong'][Math.min(2, Math.floor(score/2))];
-            const strengthColor = ['red', 'orange', 'green'][Math.min(2, Math.floor(score/2))];
-            strengthDisplay.textContent = `Password Strength: ${strengthText}`;
-            strengthDisplay.style.color = strengthColor;
-          }
-        }
-      });
-  
-      passwordInput.addEventListener('blur', function() {
-        if (passwordRules) passwordRules.style.display = 'none';
-        if (strengthDisplay && !this.value) {
-          strengthDisplay.style.display = 'none';
-        }
-        
-        if (this.value && this.value !== '') {
-          const { isValid, feedback } = checkPasswordStrength(this.value);
-          if (!isValid) {
-            showError(this, feedback);
-          } else {
-            clearError(this);
-          }
-        }
-      });
-  
-      passwordInput.addEventListener('input', function() {
-        const value = this.value;
-        const { length, upper, lower, number, special, score } = checkPasswordStrength(value);
-        
-        const strengthText = ['Weak', 'Medium', 'Strong'][Math.min(2, Math.floor(score/2))];
-        const strengthColor = ['red', 'orange', 'green'][Math.min(2, Math.floor(score/2))];
-        
-        if (strengthDisplay) {
-          strengthDisplay.textContent = `Password Strength: ${strengthText}`;
-          strengthDisplay.style.color = strengthColor;
-          strengthDisplay.style.display = value ? 'block' : 'none';
-        }
-  
-        if (passwordRules) {
-          const ruleLength = document.getElementById('rule-length');
-          const ruleUpper = document.getElementById('rule-uppercase');
-          const ruleLower = document.getElementById('rule-lowercase');
-          const ruleNumber = document.getElementById('rule-number');
-          const ruleSpecial = document.getElementById('rule-special');
-          
-          ruleLength.style.color = length ? 'green' : 'red';
-          ruleUpper.style.color = upper ? 'green' : 'red';
-          ruleLower.style.color = lower ? 'green' : 'red';
-          ruleNumber.style.color = number ? 'green' : 'red';
-          ruleSpecial.style.color = special ? 'green' : 'red';
-          
-          ruleLength.classList.toggle('valid', length);
-          ruleUpper.classList.toggle('valid', upper);
-          ruleLower.classList.toggle('valid', lower);
-          ruleNumber.classList.toggle('valid', number);
-          ruleSpecial.classList.toggle('valid', special);
-        }
-      });
-    }
-  
-    if (confirmPasswordInput && passwordInput) {
-      confirmPasswordInput.addEventListener('input', function() {
-        if (this.value && passwordInput.value) {
-          if (this.value !== passwordInput.value) {
-            showError(this, 'Passwords do not match');
-          } else {
-            clearError(this);
-          }
-        } else {
-          clearError(this);
-        }
-      });
-  
-      confirmPasswordInput.addEventListener('blur', function() {
-        if (this.value && passwordInput.value && this.value !== passwordInput.value) {
-          showError(this, 'Passwords do not match. Please try again.');
-        }
-      });
-    }
-  
-    auth.onAuthStateChanged(async (user) => {
-      if (!user) {
-        window.location.href = "../VendorLogin/VendorLogin.html";
-        return;
-      }
-      
-      try {
-        const sessionData = sessionStorage.getItem('vendorData');
-        let userData;
-        
-        if (sessionData) {
-          userData = JSON.parse(sessionData);
-          console.log('Loading data from sessionStorage');
-          
-          sessionStorage.removeItem('vendorData');
-        } else {
-          console.log('Fetching data from Firestore');
-          const userDoc = await db.collection("vendors").doc(user.uid).get();
-          if (userDoc.exists) {
-            userData = userDoc.data();
-          }
-        }
-        
-        if (userData) {
-          familyNameInput.value = userData.personal?.familyName || '';
-          givenNameInput.value = userData.personal?.givenName || '';
-          middleInitialInput.value = userData.personal?.middleInitial || '';
-          ageInput.value = userData.personal?.age || '';
-          birthDateInput.value = userData.personal?.birthDate || '';
-          sexSelect.value = userData.personal?.sex || '';
-          
-          storeNameInput.value = userData.store?.name || '';
-          storeDescriptionInput.value = userData.store?.description || '';
-  
-          emailInput.value = userData.account?.email || user.email || '';
-          
-          passwordInput.dataset.currentPassword = userData.account?.password || '';
-        }
-      } catch (error) {
-        console.error("Error loading user data:", error);
-        showError(document.getElementById('email'), "Error loading profile data. Please try again later.");
-      }
-    });
-  
-    form.addEventListener('submit', async function(e) {
-      e.preventDefault();
-  
-      if (saveButton) {
-        saveButton.disabled = true;
-        saveButton.innerHTML = `
-          <span class="loading-spinner"></span>
-          Saving...
-        `;
-        saveButton.style.opacity = '0.8';
-      }
-  
-      let isValid = true;
-  
-      if (passwordInput.value && confirmPasswordInput.value && passwordInput.value !== confirmPasswordInput.value) {
-        showError(confirmPasswordInput, 'Passwords do not match. Please try again.');
-        isValid = false;
-      }
-  
-      if (passwordInput.value) {
-        const { isValid: isPasswordValid, feedback } = checkPasswordStrength(passwordInput.value);
-        if (!isPasswordValid) {
-          showError(passwordInput, feedback);
-          isValid = false;
-        }
-      }
-      
-      if (!isValid) {
-        if (saveButton) {
-          saveButton.disabled = false;
-          saveButton.innerHTML = 'Save Changes';
-          saveButton.style.opacity = '1';
-        }
-        
-        const firstError = form.querySelector('.error');
-        if (firstError) {
-          firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        return;
-      }
-  
-      try {
-        const user = auth.currentUser;
-        if (!user) {
-          throw new Error('User not authenticated');
-        }
-  
-        const updatedData = {
-          personal: {
-            familyName: familyNameInput.value,
-            givenName: givenNameInput.value,
-            middleInitial: middleInitialInput.value,
-            age: ageInput.value,
-            birthDate: birthDateInput.value,
-            sex: sexSelect.value
-          },
-          store: {
-            name: storeNameInput.value,
-            description: storeDescriptionInput.value
-          },
-          account: {
-            email: emailInput.value
-          }
-        };
-  
-        if (passwordInput.value) {
-          authModal.style.display = 'flex';
-          
-          document.getElementById('cancel-auth').addEventListener('click', function() {
-            authModal.style.display = 'none';
-            
-            if (saveButton) {
-              saveButton.disabled = false;
-              saveButton.innerHTML = 'Save Changes';
-              saveButton.style.opacity = '1';
-            }
-          });
-          
-          document.getElementById('confirm-auth').addEventListener('click', async function() {
-            const currentPassword = document.getElementById('current-password').value;
-            const confirmButton = this;
-            const confirmText = document.getElementById('confirm-text');
-            const authError = document.getElementById('auth-error');
-            
-            if (!currentPassword) {
-              authError.textContent = 'Please enter your current password';
-              return;
-            }
-            
-            confirmButton.disabled = true;
-            confirmText.innerHTML = `<span class="loading-spinner"></span> Confirming...`;
-             
-            try {
-              const credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPassword);
-              await user.reauthenticateWithCredential(credential);
-              
-              await user.updatePassword(passwordInput.value);
-  
-              updatedData.account.passwordHash = btoa(passwordInput.value);
-              
-              await db.collection("vendors").doc(user.uid).update(updatedData);
-              
-              confirmText.innerHTML = `
-                <i class="fas fa-check"></i>
-                Success!
-              `;
-              
-              setTimeout(() => {
-                authModal.style.display = 'none';
-                window.location.href = "../VendorProfile/VendorProfile.html?success=true";
-              }, 1500);
-            } catch (error) {
-              console.error('Authentication error:', error);
-              authError.textContent = 'Incorrect password. Please try again.';
-              confirmButton.disabled = false;
-              confirmText.textContent = 'Confirm';
-            }
-          });
-        } else {
-          await db.collection("vendors").doc(user.uid).update(updatedData);
-          window.location.href = "../VendorProfile/VendorProfile.html?success=true";
-        }
-      } catch (error) {
-        console.error('Error updating profile:', error);
-        
-        if (saveButton) {
-          saveButton.disabled = false;
-          saveButton.innerHTML = 'Save Changes';
-          saveButton.style.opacity = '1';
-        }
-        
-        alert('Error updating profile. Please try again later.');
-      }
-    });
   });
   
+  if (editBtn) editBtn.style.display = isEditing ? 'none' : 'flex';
+  if (saveBtn) saveBtn.style.display = isEditing ? 'flex' : 'none';
+  if (cancelBtn) cancelBtn.style.display = isEditing ? 'flex' : 'none';
+  
+  // Special handling for password section
+  if (section.id === 'account-section') {
+    const passwordFields = section.querySelector('.password-fields');
+    if (passwordFields) {
+      passwordFields.style.display = isEditing ? 'block' : 'none';
+    }
+  }
+}
+  
+// Validate form section
+function validateSection(section) {
+  let isValid = true;
+  const inputs = section.querySelectorAll('input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])');
+  
+  inputs.forEach(input => {
+    clearError(input);
+    
+    // Skip validation for empty password fields if they're not required
+    if (input.type === 'password' && !input.value && !input.required) {
+      return;
+    }
+    
+    if (input.required && !input.value.trim()) {
+      showError(input, 'This field is required');
+      isValid = false;
+    } else if (input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value)) {
+      showError(input, 'Please enter a valid email address');
+      isValid = false;
+    } else if (input.id === 'confirm-password' && input.value !== passwordInput.value) {
+      showError(input, 'Passwords do not match');
+      isValid = false;
+    }
+  });
+  
+  return isValid;
+}
+
+// Save section data
+async function saveSection(section) {
+  if (!validateSection(section)) {
+    return false;
+  }
+  
+  const sectionId = section.id;
+  const data = {};
+  const inputs = section.querySelectorAll('input:not([type="hidden"]):not([type="password"]), textarea, select');
+  
+  // Collect form data
+  inputs.forEach(input => {
+    if (input.type === 'checkbox') {
+      data[input.name] = input.checked;
+    } else {
+      data[input.name] = input.value.trim();
+    }
+  });
+  
+  // Handle password update if in account section
+  if (sectionId === 'account-section' && passwordInput && passwordInput.value) {
+    try {
+      await currentUser.updatePassword(passwordInput.value);
+      showNotification('Password updated successfully', 'success');
+    } catch (error) {
+      console.error('Error updating password:', error);
+      showNotification('Failed to update password. ' + error.message, 'error');
+      return false;
+    }
+  }
+  
+  // Update user profile in Firestore
+  try {
+    await db.collection('vendors').doc(currentUser.uid).update(data);
+    toggleEditMode(section, false);
+    showNotification('Profile updated successfully', 'success');
+    return true;
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    showNotification('Failed to update profile. Please try again.', 'error');
+    return false;
+  }
+}
+
+// Show notification
+function showNotification(message, type = 'info') {
+  // Create notification element if it doesn't exist
+  let notification = document.querySelector('.notification');
+  if (!notification) {
+    notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    document.body.appendChild(notification);
+  }
+  
+  notification.textContent = message;
+  notification.className = `notification ${type} show`;
+  
+  // Remove notification after 5 seconds
+  setTimeout(() => {
+    notification.classList.remove('show');
+  }, 5000);
+}
+
+// Initialize the page
+document.addEventListener('DOMContentLoaded', function() {
+  // Initialize Firebase
+  try {
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    console.log('Firebase initialized successfully');
+  } catch (error) {
+    console.error('Error initializing Firebase:', error);
+    return;
+  }
+
+  // Check authentication state
+  auth.onAuthStateChanged(async (user) => {
+    if (!user) {
+      window.location.href = "../VendorLogin/VendorLogin.html";
+      return;
+    }
+
+    currentUser = user;
+    
+    try {
+      // Load vendor data
+      const vendorDoc = await db.collection('vendors').doc(user.uid).get();
+      if (vendorDoc.exists) {
+        const vendorData = vendorDoc.data();
+        
+        // Populate form fields with vendor data
+        const form = document.getElementById('vendorEditForm');
+        if (form) {
+          Object.keys(vendorData).forEach(key => {
+            const input = form.querySelector(`[name="${key}"]`);
+            if (input) {
+              input.value = vendorData[key] || '';
+            }
+          });
+        }
+      }
+      
+      // Set up event listeners for edit/save/cancel buttons
+      document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const section = e.target.closest('.settings-section');
+          if (section) {
+            toggleEditMode(section, true);
+          }
+        });
+      });
+      
+      document.querySelectorAll('.save-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const section = e.target.closest('.settings-section');
+          if (section) {
+            await saveSection(section);
+          }
+        });
+      });
+      
+      document.querySelectorAll('.cancel-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const section = e.target.closest('.settings-section');
+          if (section) {
+            toggleEditMode(section, false);
+          }
+        });
+      });
+      
+      // Password strength indicator
+      if (passwordInput) {
+        passwordInput.addEventListener('input', function() {
+          const { strengthText, strengthColor } = checkPasswordStrength(this.value);
+          if (passwordStrength) {
+            passwordStrength.textContent = `Strength: ${strengthText}`;
+            passwordStrength.style.color = strengthColor;
+          }
+        });
+      }
+      
+      // Confirm password validation
+      if (confirmPasswordInput && passwordInput) {
+        confirmPasswordInput.addEventListener('input', function() {
+          if (this.value && passwordInput.value) {
+            if (this.value !== passwordInput.value) {
+              showError(this, 'Passwords do not match');
+            } else {
+              clearError(this);
+            }
+          } else {
+            clearError(this);
+          }
+        });
+      }
+      
+      // Re-authentication form submission
+      if (reauthForm) {
+        reauthForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const password = reauthPassword.value.trim();
+          
+          try {
+            const credential = firebase.auth.EmailAuthProvider.credential(
+              currentUser.email,
+              password
+            );
+            
+            await currentUser.reauthenticateWithCredential(credential);
+            authModal.style.display = 'none';
+            reauthForm.reset();
+            reauthError.style.display = 'none';
+            
+            // Enable the form for editing
+            document.querySelectorAll('.settings-section').forEach(section => {
+              toggleEditMode(section, true);
+            });
+            
+          } catch (error) {
+            console.error('Re-authentication failed:', error);
+            reauthError.textContent = 'Incorrect password. Please try again.';
+            reauthError.style.display = 'block';
+          }
+        });
+      }
+      
+      // Show re-authentication modal when trying to edit sensitive sections
+      document.querySelectorAll('.settings-section').forEach(section => {
+        const editBtn = section.querySelector('.edit-btn');
+        if (editBtn) {
+          editBtn.addEventListener('click', () => {
+            // Only require re-auth for sensitive sections like account settings
+            if (section.id === 'account-section' && authModal) {
+              authModal.style.display = 'flex';
+              reauthPassword.focus();
+            }
+          });
+        }
+      });
+      
+    } catch (error) {
+      console.error('Error initializing page:', error);
+      showNotification('Error loading page. Please refresh and try again.', 'error');
+    }
+  });
+  
+  // Close modal when clicking outside
+  window.addEventListener('click', (e) => {
+    if (e.target === authModal) {
+      authModal.style.display = 'none';
+      reauthForm.reset();
+      reauthError.style.display = 'none';
+    }
+  });
+});
+
+// Save section data to Firestore
+async function saveSection(section) {
+  const saveButton = section.querySelector('.save-btn');
+  const editButton = section.querySelector('.edit-btn');
+  const inputs = section.querySelectorAll('input, select, textarea');
+  
+  try {
+    // Show loading state
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.innerHTML = '<span class="loading-spinner"></span> Saving...';
+    }
+    
+    // Collect form data
+    const formData = {};
+    inputs.forEach(input => {
+      if (input.name) {
+        formData[input.name] = input.value;
+      }
+    });
+    
+    // Update Firestore
+    await db.collection('vendors').doc(currentUser.uid).update(formData);
+    
+    // Show success message
+    showNotification('Changes saved successfully!', 'success');
+    
+    // Toggle back to view mode
+    toggleEditMode(section, false);
+    
+  } catch (error) {
+    console.error('Error saving section:', error);
+    showNotification('Failed to save changes. Please try again.', 'error');
+    
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = 'Save';
+    }
+  }
+}
+
+// Toggle edit mode for a section
+function toggleEditMode(section, isEdit) {
+  const inputs = section.querySelectorAll('input, select, textarea');
+  const editButton = section.querySelector('.edit-btn');
+  const saveButton = section.querySelector('.save-btn');
+  const cancelButton = section.querySelector('.cancel-btn');
+  
+  inputs.forEach(input => {
+    input.disabled = !isEdit;
+  });
+  
+  if (editButton) editButton.style.display = isEdit ? 'none' : 'inline-block';
+  if (saveButton) saveButton.style.display = isEdit ? 'inline-block' : 'none';
+  if (cancelButton) cancelButton.style.display = isEdit ? 'inline-block' : 'none';
+  
+  // Focus first input when entering edit mode
+  if (isEdit && inputs.length > 0) {
+    inputs[0].focus();
+  }
+}
+
+// Show notification message
+function showNotification(message, type = 'info') {
+  const notification = document.createElement('div');
+  notification.className = `notification ${type}`;
+  notification.textContent = message;
+  
+  document.body.appendChild(notification);
+  
+  // Auto-remove after 5 seconds
+  setTimeout(() => {
+    notification.classList.add('fade-out');
+    setTimeout(() => notification.remove(), 300);
+  }, 5000);
+}
+
+// Initialize password visibility toggles
+document.querySelectorAll('.password-toggle').forEach(toggle => {
+  toggle.addEventListener('click', (e) => {
+    const input = e.target.previousElementSibling;
+    const type = input.type === 'password' ? 'text' : 'password';
+    input.type = type;
+    e.target.classList.toggle('fa-eye');
+    e.target.classList.toggle('fa-eye-slash');
+  });
+});
+
+// Handle form submission
+document.getElementById('vendorEditForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  // Find the first visible save button and click it
+  const activeSaveButton = document.querySelector('.save-btn[style*="display: inline"]');
+  if (activeSaveButton) {
+    activeSaveButton.click();
+  }
+});
+
+// Initialize tooltips
+const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+tooltipTriggerList.map(function (tooltipTriggerEl) {
+  return new bootstrap.Tooltip(tooltipTriggerEl);
+});
