@@ -124,10 +124,11 @@ function loadOrders() {
       unsubscribeOrders();
     }
 
-    // Set up the real-time listener - fetching all orders without vendor filtering
-    console.log('Setting up real-time orders listener');
+    // Set up the real-time listener - fetching only completed and cancelled orders
+    console.log('Setting up real-time orders listener for completed and cancelled orders');
     unsubscribeOrders = db
       .collection('orders')
+      .where('status', 'in', ['completed', 'cancelled'])
       .orderBy('createdAt', 'desc')
       .onSnapshot(async (querySnapshot) => {
         try {
@@ -404,12 +405,18 @@ function hideEmptyState() {
 // Save order data to the billing collection
 async function saveToBillingCollection(order) {
   try {
+    // Only save completed or cancelled orders to billing collection
+    if (order.status !== 'completed' && order.status !== 'cancelled') {
+      console.log(`Skipping order ${order.id} with status ${order.status} - not eligible for billing`);
+      return false;
+    }
+    
     // Check if this order already exists in the billing collection
     const billingRef = db.collection('billing').doc(order.id);
     const billingDoc = await billingRef.get();
     
     if (!billingDoc.exists) {
-      console.log(`Saving order ${order.id} to billing collection`);
+      console.log(`Saving order ${order.id} with status ${order.status} to billing collection`);
       
       // Create a billing record with necessary fields
       const billingData = {

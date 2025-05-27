@@ -989,13 +989,12 @@ body {
 }
 
 .modal-button.primary {
-  background-color: #376c03;
+  background-color: #a82a36;
   color: white;
-  border: 1px solid #376c03;
 }
 
 .modal-button.primary:hover {
-  background-color: #2a5002;
+  background-color: #691a22;
 }
 
 .modal-button.primary:disabled {
