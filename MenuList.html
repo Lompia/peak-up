@@ -226,17 +226,14 @@
                 <!-- Hours will be populated by JavaScript -->
               </select>
               <span class="time-separator">:</span>
-              <select id="pickup-minute" class="time-select" required>
-                <option value="" disabled selected>Min</option>
-                <!-- Minutes will be populated by JavaScript -->
-              </select>
+              <input type="text" id="pickup-minute" class="time-select" placeholder="Min" maxlength="2" required>
               <select id="pickup-ampm" class="time-select ampm-select" required>
                 <option value="AM">AM</option>
                 <option value="PM">PM</option>
               </select>
             </div>
           </div>
-          <small class="form-text">Available times: 8:00 AM - 7:00 PM (3 min - 5 hours from now)</small>
+          <small class="form-text">Available times: 8:00 AM - 7:00 PM (3 min - 8 hours from now)</small>
           <div id="pickup-time-error" class="error-message" style="display: none;"></div>
           <input type="hidden" id="pickup-time" name="pickup-time" required>
         </div>
@@ -333,7 +330,7 @@
     
     .time-select {
       flex: 1;
-      padding: 12px 15px;
+      padding: 12px 2px;
       border: 2px solid #e0e0e0;
       border-radius: 8px;
       font-size: 1rem;
@@ -346,7 +343,7 @@
       background-repeat: no-repeat;
       background-position: right 10px top 50%;
       background-size: 12px;
-      padding-right: 35px;
+      padding-right: 16px;
       cursor: pointer;
       transition: all 0.2s ease;
       text-align: center;

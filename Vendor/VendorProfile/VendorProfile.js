@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, updateDoc, serverTimestamp, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
 const firebaseConfig = {
@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (user) {
       currentUserId = user.uid;
       await loadVendorData(currentUserId);
+      await loadLatestPendingOrders(currentUserId);
       initializeProfileInteractions();
     } else {
       window.location.href = '../VendorLogin/VendorLogin.html';
@@ -81,12 +82,290 @@ function displayVendorData(vendorData, userId, error = null) {
   }
 }
 
+async function loadLatestPendingOrders(vendorId) {
+  try {
+    const ordersContainer = document.querySelector('.vendor-current-orders-section .list-content-placeholder');
+    if (!ordersContainer) {
+      console.error('Orders container not found');
+      return;
+    }
+
+    // Clear any existing content
+    ordersContainer.innerHTML = '<div class="loading-spinner"></div>';
+    
+    console.log('Fetching orders for vendor ID:', vendorId);
+    
+    // First try to get any orders regardless of status to check if there are orders at all
+    const allOrdersQuery = query(
+      collection(db, 'orders'),
+      limit(1)
+    );
+    
+    const allOrdersSnapshot = await getDocs(allOrdersQuery);
+    console.log('Total orders in collection:', allOrdersSnapshot.size);
+    
+    // Now try to get pending orders without vendor filter to see if there are any pending orders
+    const pendingOrdersQuery = query(
+      collection(db, 'orders'),
+      where('status', '==', 'pending'),
+      orderBy('createdAt', 'desc'),
+      limit(3)
+    );
+    
+    const pendingOrdersSnapshot = await getDocs(pendingOrdersQuery);
+    console.log('Total pending orders:', pendingOrdersSnapshot.size);
+    
+    // Try to get the pending orders for this specific vendor first
+    let ordersQuery = query(
+      collection(db, 'orders'),
+      where('vendorId', '==', vendorId),
+      where('status', '==', 'pending'),
+      orderBy('createdAt', 'desc'),
+      limit(3)
+    );
+
+    let querySnapshot = await getDocs(ordersQuery);
+    console.log('Vendor-specific pending orders found:', querySnapshot.size);
+    
+    // If no vendor-specific orders found, try to get any pending orders
+    if (querySnapshot.empty && pendingOrdersSnapshot.size > 0) {
+      console.log('No vendor-specific orders found, showing all pending orders');
+      ordersQuery = query(
+        collection(db, 'orders'),
+        where('status', '==', 'pending'),
+        orderBy('createdAt', 'desc'),
+        limit(3)
+      );
+      querySnapshot = await getDocs(ordersQuery);
+    }
+    
+    // Clear the loading spinner
+    ordersContainer.innerHTML = '';
+
+    if (querySnapshot.empty) {
+      ordersContainer.innerHTML = '<div class="no-orders-message">No pending orders found.</div>';
+      return;
+    }
+
+    // Create a container for the orders
+    const ordersList = document.createElement('ul');
+    ordersList.className = 'orders-list';
+
+    // Add each order to the list
+    querySnapshot.forEach((doc) => {
+      const order = doc.data();
+      console.log('Order data:', order);
+      
+      // Check if this order belongs to the current vendor
+      if (order.vendorId && order.vendorId !== vendorId) {
+        console.log('Order belongs to a different vendor:', order.vendorId);
+        return; // Skip this order
+      }
+      
+      const orderItem = document.createElement('li');
+      orderItem.className = 'order-item';
+
+      // Format the date - handle both Firestore Timestamp and regular Date objects
+      let orderDate;
+      if (order.createdAt) {
+        if (typeof order.createdAt.toDate === 'function') {
+          // Firestore Timestamp
+          orderDate = order.createdAt.toDate();
+        } else if (order.createdAt instanceof Date) {
+          // Regular Date object
+          orderDate = order.createdAt;
+        } else {
+          // Fallback to current date
+          orderDate = new Date();
+        }
+      } else {
+        orderDate = new Date();
+      }
+      
+      const formattedDate = orderDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      // Create the order content
+      orderItem.innerHTML = `
+        <div class="order-header">
+          <div class="order-id">
+            <span class="label">Order:</span>
+            <span class="value">${doc.id.substring(0, 8)}...</span>
+          </div>
+          <div class="order-date">${formattedDate}</div>
+        </div>
+        <div class="order-details">
+          <div class="customer-name">
+            <span class="label">Customer:</span>
+            <span class="value">${order.customerName || 'Anonymous'}</span>
+          </div>
+          <div class="order-total">
+            <span class="label">Total:</span>
+            <span class="value">₱${order.total ? order.total.toFixed(2) : '0.00'}</span>
+          </div>
+        </div>
+        <div class="order-items-preview">
+          ${getOrderItemsPreview(order.items)}
+        </div>
+        <a href="../VendorOrder/VendorOrder.html?orderId=${doc.id}" class="view-order-button">View Order</a>
+      `;
+
+      ordersList.appendChild(orderItem);
+    });
+
+    ordersContainer.appendChild(ordersList);
+
+    // Add some CSS for the orders list
+    addOrdersStyles();
+
+  } catch (error) {
+    console.error('Error loading pending orders:', error);
+    const ordersContainer = document.querySelector('.vendor-current-orders-section .list-content-placeholder');
+    if (ordersContainer) {
+      ordersContainer.innerHTML = '<div class="error-message">Error loading orders. Please try again later.</div>';
+    }
+  }
+}
+
+// Helper function to get a preview of order items
+function getOrderItemsPreview(items) {
+  if (!items || items.length === 0) {
+    return '<span class="no-items">No items</span>';
+  }
+
+  // Show only the first 2 items and indicate if there are more
+  const itemsToShow = items.slice(0, 2);
+  const remainingCount = items.length - itemsToShow.length;
+
+  let preview = itemsToShow.map(item => 
+    `<div class="item-preview">
+      <span class="item-name">${item.name}</span>
+      <span class="item-quantity">x${item.quantity}</span>
+    </div>`
+  ).join('');
+
+  if (remainingCount > 0) {
+    preview += `<div class="more-items">+${remainingCount} more item${remainingCount > 1 ? 's' : ''}</div>`;
+  }
+
+  return preview;
+}
+
+// Add CSS styles for the orders list
+function addOrdersStyles() {
+  // Check if styles already exist
+  if (document.getElementById('orders-styles')) {
+    return;
+  }
+
+  const styleSheet = document.createElement('style');
+  styleSheet.id = 'orders-styles';
+  styleSheet.textContent = `
+    .orders-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .order-item {
+      background-color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .order-id .label, .customer-name .label, .order-total .label {
+      font-weight: 600;
+      color: #666;
+      margin-right: 5px;
+    }
+    .order-date {
+      color: #888;
+    }
+    .order-details {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .order-items-preview {
+      background-color: #f9f9f9;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .item-preview {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .more-items {
+      color: #888;
+      font-style: italic;
+      text-align: center;
+      margin-top: 5px;
+    }
+    .view-order-button {
+      display: block;
+      text-align: center;
+      background-color: #376C03;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 4px;
+      text-decoration: none;
+      font-weight: 500;
+      transition: background-color 0.2s;
+    }
+    .view-order-button:hover {
+      background-color: #2a5302;
+    }
+    .no-orders-message, .error-message {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+      font-style: italic;
+    }
+    .error-message {
+      color: #e74c3c;
+    }
+    .loading-spinner {
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .loading-spinner:after {
+      content: '';
+      width: 30px;
+      height: 30px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #376C03;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  `;
+
+  document.head.appendChild(styleSheet);
+}
+
 function initializeProfileInteractions() {
   const signOutButton = document.querySelector('.header .sign-out-button');
-  const signOutModal = document.getElementById('sign-out-modal');
-  const confirmSignOutButton = document.getElementById('confirm-sign-out-button');
-  const cancelSignOutButton = document.getElementById('cancel-sign-out-button');
-  const closeModalButton = document.getElementById('close-modal-button');
+  const signOutModal = document.getElementById('signout-modal');
+  const confirmSignOutButton = document.getElementById('confirm-signout');
+  const cancelSignOutButton = document.getElementById('cancel-signout');
+  const closeModalButton = document.querySelector('.modal-content .close');
 
   if (signOutButton && signOutModal && confirmSignOutButton && cancelSignOutButton && closeModalButton) {
     signOutButton.addEventListener('click', (e) => {

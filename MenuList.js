@@ -1068,7 +1068,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Create min and max time objects
     const minTime = new Date(now.getTime() + 3 * 60000) // 3 minutes from now
-    const maxTime = new Date(now.getTime() + 5 * 60 * 60000) // 5 hours from now
+    const maxTime = new Date(now.getTime() + 8 * 60 * 60000) // 8 hours from now
 
     // Business hours (8:00 AM to 7:00 PM)
     const openHour = 8
@@ -1084,9 +1084,9 @@ document.addEventListener("DOMContentLoaded", () => {
       return { isValid: false, message: "Please select a time at least 3 minutes from now." }
     }
 
-    // Check maximum time (5 hours from now)
+    // Check maximum time (8 hours from now)
     if (selectedTime > maxTime) {
-      return { isValid: false, message: "Pickup time cannot be more than 5 hours from now." }
+      return { isValid: false, message: "Pickup time cannot be more than 8 hours from now." }
     }
 
     return {
@@ -1099,7 +1099,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function generateTimeOptions() {
     const now = new Date()
     const minTime = new Date(now.getTime() + 3 * 60000) // 3 minutes from now
-    const maxTime = new Date(now.getTime() + 5 * 60 * 60000) // 5 hours from now
+    const maxTime = new Date(now.getTime() + 8 * 60 * 60000) // 8 hours from now
     const closeTime = new Date()
     closeTime.setHours(19, 0, 0, 0) // 7:00 PM
 
@@ -1107,33 +1107,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const endTime = maxTime < closeTime ? maxTime : closeTime
 
     const hours = []
-    const minutes = []
     const current = new Date(minTime)
 
-    // Round up to nearest 15 minutes
-    const roundedMinutes = Math.ceil(current.getMinutes() / 15) * 15
+    // Round up to nearest minute
+    const roundedMinutes = Math.ceil(current.getMinutes())
     current.setMinutes(roundedMinutes, 0, 0)
 
-    // Generate hours (8 AM to 7 PM)
+    // Generate hours (8 AM to 7 PM) using 12-hour format
     for (let h = 8; h <= 19; h++) {
       if (h === 19) break // Don't include 7:00 PM as it's the closing time
-      const hour = h > 12 ? h - 12 : h
-      const ampm = h >= 12 ? "PM" : "AM"
+      
+      // Convert to 12-hour format for display
+      const hour12 = h > 12 ? h - 12 : h;
+      
       hours.push({
-        value: h,
-        display: hour + " " + ampm,
-        ampm: ampm,
+        value: h,  // Keep 24-hour value for internal use
+        display: hour12.toString(), // 12-hour format without leading zeros
+        ampm: h >= 12 ? "PM" : "AM", // Keep for internal use
       })
     }
-    // Generate minutes (00, 15, 30, 45)
-    ;[0, 15, 30, 45].forEach((m) => {
-      minutes.push({
-        value: m,
-        display: m.toString().padStart(2, "0"),
-      })
-    })
 
-    return { hours, minutes }
+    return { hours }
   }
 
   // Function to format time for display
@@ -1168,10 +1162,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Clear previous options
     hourSelect.innerHTML = '<option value="" disabled selected>Hour</option>'
-    minuteSelect.innerHTML = '<option value="" disabled selected>Min</option>'
+    
+    // Reset minute input field
+    minuteSelect.value = ''
 
     // Generate time options
-    const { hours, minutes } = generateTimeOptions()
+    const { hours } = generateTimeOptions()
 
     // Add hour options
     hours.forEach((hour) => {
@@ -1180,13 +1176,17 @@ document.addEventListener("DOMContentLoaded", () => {
       option.textContent = hour.display
       hourSelect.appendChild(option)
     })
-
-    // Add minute options
-    minutes.forEach((minute) => {
-      const option = document.createElement("option")
-      option.value = minute.value
-      option.textContent = minute.display
-      minuteSelect.appendChild(option)
+    
+    // Add input validation for minutes
+    minuteSelect.addEventListener('input', function(e) {
+      // Remove any non-numeric characters
+      this.value = this.value.replace(/[^0-9]/g, '')
+      
+      // Ensure value is between 0-59
+      const minuteValue = parseInt(this.value, 10)
+      if (!isNaN(minuteValue) && minuteValue > 59) {
+        this.value = '59'
+      }
     })
 
     // Function to update the selected time display and hidden input
@@ -1201,12 +1201,15 @@ document.addEventListener("DOMContentLoaded", () => {
         if (ampm === "PM" && hour24 < 12) hour24 += 12
         if (ampm === "AM" && hour24 === 12) hour24 = 0
 
-        const timeString = `${hour24.toString().padStart(2, "0")}:${minute.padStart(2, "0")}`
+        // Pad the minute with leading zero if needed
+        const minutePadded = minute.toString().padStart(2, "0")
+        
+        const timeString = `${hour24.toString().padStart(2, "0")}:${minutePadded}`
         pickupTimeInput.value = timeString
 
         // Update the display
-        const displayHour = hour.length === 1 ? `0${hour}` : hour
-        selectedTimeDisplay.textContent = `${displayHour}:${minute} ${ampm}`
+        const displayHour = hour.toString().length === 1 ? `0${hour}` : hour
+        selectedTimeDisplay.textContent = `${displayHour}:${minutePadded} ${ampm}`
       } else {
         pickupTimeInput.value = ""
         selectedTimeDisplay.textContent = "-"
@@ -1239,13 +1242,22 @@ document.addEventListener("DOMContentLoaded", () => {
         pickupTimeError.style.display = "block"
         return
       }
+      
+      // Validate minute is a number between 0-59
+      const minuteValue = parseInt(minute, 10)
+      if (isNaN(minuteValue) || minuteValue < 0 || minuteValue > 59) {
+        pickupTimeError.textContent = "Please enter a valid minute (0-59)"
+        pickupTimeError.style.display = "block"
+        return
+      }
 
       // Convert to 24-hour format for validation
       let hour24 = Number.parseInt(hour)
       if (ampm === "PM" && hour24 < 12) hour24 += 12
       if (ampm === "AM" && hour24 === 12) hour24 = 0
 
-      const timeString = `${hour24.toString().padStart(2, "0")}:${minute.padStart(2, "0")}`
+      const minutePadded = minuteValue.toString().padStart(2, "0")
+      const timeString = `${hour24.toString().padStart(2, "0")}:${minutePadded}`
       const validation = validatePickupTime(timeString)
 
       if (!validation.isValid) {
