@@ -63,13 +63,13 @@ function checkAuthState() {
 
 // Setup event listeners
 function setupEventListeners() {
-  // Tab switching
-  tabButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      const tabName = button.getAttribute('data-tab');
-      switchTab(tabName);
+  // Tab switching - simplified since we only have one tab
+  const ordersTab = document.querySelector('.tab-button[data-tab="orders"]');
+  if (ordersTab) {
+    ordersTab.addEventListener('click', () => {
+      switchTab('orders');
     });
-  });
+  }
 
   // Sign out button
   if (signOutBtn) {
@@ -100,23 +100,14 @@ function setupEventListeners() {
 
 // Switch between tabs
 function switchTab(tabName) {
-  // Update active tab button
-  tabButtons.forEach(button => {
-    if (button.getAttribute('data-tab') === tabName) {
-      button.classList.add('active');
-    } else {
-      button.classList.remove('active');
-    }
-  });
-
-  // Update active tab content
-  tabContents.forEach(content => {
-    if (content.id === `${tabName}-content`) {
-      content.classList.add('active');
-    } else {
-      content.classList.remove('active');
-    }
-  });
+  // Since we only have one tab now, just make sure it's active
+  const ordersTab = document.querySelector('.tab-button[data-tab="orders"]');
+  const ordersContent = document.getElementById('orders-content');
+  
+  if (ordersTab && ordersContent) {
+    ordersTab.classList.add('active');
+    ordersContent.classList.add('active');
+  }
 }
 
 // Store the unsubscribe function for the listener
