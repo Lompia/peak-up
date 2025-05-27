@@ -46,10 +46,138 @@ window.addEventListener('beforeunload', () => {
   }
 });
 
+// Load user data into side menu
+async function loadUserData(user) {
+  if (!user) return;
+  
+  const userNameElement = document.getElementById('user-name');
+  const userEmailElement = document.getElementById('user-email');
+  const userAvatarElement = document.getElementById('user-avatar-img');
+  
+  try {
+    // Get vendor data from Firestore
+    const vendorDoc = await db.collection('vendors').doc(user.uid).get();
+    
+    if (vendorDoc.exists) {
+      const vendorData = vendorDoc.data();
+      
+      // Update name - use personal name if available, fallback to displayName or email
+      if (userNameElement) {
+        const givenName = vendorData.personal?.givenName || '';
+        const familyName = vendorData.personal?.familyName || '';
+        const fullName = `${givenName} ${familyName}`.trim();
+        
+        if (fullName) {
+          userNameElement.textContent = fullName;
+        } else if (user.displayName) {
+          userNameElement.textContent = user.displayName;
+        } else {
+          const emailUsername = user.email ? user.email.split('@')[0] : 'Vendor';
+          userNameElement.textContent = emailUsername;
+        }
+      }
+      
+      // Update profile picture - check for base64 image first, then URL, then fallback to auth photo
+      if (userAvatarElement) {
+        if (vendorData.profilePictureBase64 && vendorData.profilePictureMimeType) {
+          // Use base64 encoded image
+          const imgSrc = `data:${vendorData.profilePictureMimeType};base64,${vendorData.profilePictureBase64}`;
+          userAvatarElement.innerHTML = `
+            <img src="${imgSrc}" 
+                 alt="Profile" 
+                 style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 1px solid #4CAF50;">
+          `;
+        } else if (vendorData.profilePictureUrl) {
+          // Fallback to URL if base64 not available
+          userAvatarElement.innerHTML = `
+            <img src="${vendorData.profilePictureUrl}" 
+                 alt="Profile" 
+                 style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 1px solid #4CAF50;">
+          `;
+        } else if (user.photoURL) {
+          // Fallback to auth photoURL
+          userAvatarElement.innerHTML = `
+            <img src="${user.photoURL}" 
+                 alt="Profile" 
+                 style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 1px solid #4CAF50;">
+          `;
+        } else {
+          // Default avatar if no image is available
+          userAvatarElement.innerHTML = `
+            <div style="width: 100%; height: 100%; border-radius: 50%; background-color: #e0e0e0; display: flex; align-items: center; justify-content: center; border: 1px solid #4CAF50;">
+              <i class="fas fa-user" style="font-size: 18px; color: #666;"></i>
+            </div>
+          `;
+        }
+      }
+    } else {
+      // Fallback to auth data if no vendor document exists
+      if (userNameElement) {
+        userNameElement.textContent = user.displayName || (user.email ? user.email.split('@')[0] : 'Vendor');
+      }
+      
+      if (userAvatarElement) {
+        if (user.photoURL) {
+          userAvatarElement.innerHTML = `
+            <img src="${user.photoURL}" 
+                 alt="Profile" 
+                 style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 1px solid #4CAF50;">
+          `;
+        } else {
+          // Default avatar if no image is available
+          userAvatarElement.innerHTML = `
+            <div style="width: 100%; height: 100%; border-radius: 50%; background-color: #e0e0e0; display: flex; align-items: center; justify-content: center; border: 1px solid #4CAF50;">
+              <i class="fas fa-user" style="font-size: 18px; color: #666;"></i>
+            </div>
+          `;
+        }
+      }
+    }
+    
+    // Always update email if available
+    if (userEmailElement && user.email) {
+      userEmailElement.textContent = user.email;
+    }
+    
+  } catch (error) {
+    console.error('Error loading vendor data:', error);
+    
+    // Fallback to basic auth data if there's an error
+    if (userNameElement) {
+      userNameElement.textContent = user.displayName || (user.email ? user.email.split('@')[0] : 'Vendor');
+    }
+    
+    if (userEmailElement && user.email) {
+      userEmailElement.textContent = user.email;
+    }
+    
+    if (userAvatarElement) {
+      if (user.photoURL) {
+        userAvatarElement.innerHTML = `
+          <img src="${user.photoURL}" 
+               alt="Profile" 
+               style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 1px solid #4CAF50;">
+        `;
+      } else {
+        // Default avatar if no image is available
+        userAvatarElement.innerHTML = `
+          <div style="width: 100%; height: 100%; border-radius: 50%; background-color: #e0e0e0; display: flex; align-items: center; justify-content: center; border: 1px solid #4CAF50;">
+            <i class="fas fa-user" style="font-size: 18px; color: #666;"></i>
+          </div>
+        `;
+      }
+    }
+  }
+}
+
 // Check authentication state
 function checkAuthState() {
   showLoading(true);
   auth.onAuthStateChanged((user) => {
+    // Load user data into side menu if user is logged in
+    if (user) {
+      loadUserData(user);
+    }
     if (user) {
       // User is signed in
       currentVendorId = user.uid;
@@ -61,19 +189,60 @@ function checkAuthState() {
   });
 }
 
+// Toggle side menu
+function toggleSideMenu() {
+  document.body.classList.toggle('drawer-open');
+  
+  // Toggle overflow hidden on body when menu is open to prevent scrolling
+  if (document.body.classList.contains('drawer-open')) {
+    document.body.style.overflow = 'hidden';
+  } else {
+    document.body.style.overflow = '';
+  }
+}
+
+// Close side menu when clicking on overlay
+function setupOverlayClick() {
+  const overlay = document.querySelector('.overlay');
+  if (overlay) {
+    overlay.addEventListener('click', () => {
+      if (document.body.classList.contains('drawer-open')) {
+        toggleSideMenu();
+      }
+    });
+  }
+}
+
 // Setup event listeners
 function setupEventListeners() {
   // Hamburger menu toggle
   const hamburger = document.getElementById('hamburger');
   if (hamburger) {
-    hamburger.addEventListener('click', () => {
-      const sidebar = document.querySelector('.sidebar');
-      if (sidebar) {
-        sidebar.classList.toggle('show');
-      } else {
-        // If sidebar doesn't exist, redirect to dashboard as fallback
-        window.location.href = 'VendorDashboard.html';
+    hamburger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleSideMenu();
+    });
+  }
+  
+  // Setup overlay click to close menu
+  setupOverlayClick();
+  
+  // Close menu when clicking on a menu item
+  const menuItems = document.querySelectorAll('.dashboard-item');
+  menuItems.forEach(item => {
+    item.addEventListener('click', () => {
+      if (document.body.classList.contains('drawer-open')) {
+        toggleSideMenu();
       }
+    });
+  });
+  
+  // Handle sign out from side menu
+  const sideMenuSignOut = document.getElementById('side-menu-signout');
+  if (sideMenuSignOut) {
+    sideMenuSignOut.addEventListener('click', (e) => {
+      e.preventDefault();
+      signoutModal.style.display = 'flex';
     });
   }
 
