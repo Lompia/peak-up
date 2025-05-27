@@ -160,6 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const isInStudentOrder = currentPath.includes("studentorder")
     const isInStudentProfile = currentPath.includes("studentprofile")
     const isInFacultyOrder = currentPath.includes("facultyorder")
+    const isInVendorOrder = currentPath.includes("vendororder")
     const isInMenuList = currentPath.includes("menulist") || currentPath.endsWith("/") || currentPath.endsWith("index.html")
     const isInFavorites = currentPath.includes("studentfavorites") || currentPath.includes("facultyfavorites")
   
@@ -179,10 +180,12 @@ document.addEventListener("DOMContentLoaded", () => {
   
         // If we're already on this page, do nothing
         if (
-          (pageType === "orders" && (isInStudentOrder || isInFacultyOrder)) ||
+          (pageType === "orders" && (isInStudentOrder || isInFacultyOrder || isInVendorOrder)) ||
           (pageType === "menu" && isInMenuList) ||
           (pageType === "profile" && isInStudentProfile) ||
-          (pageType === "studentfavorites" && isInFavorites)
+          (pageType === "studentfavorites" && isInFavorites) ||
+          (pageType === "billing" && currentPath.includes("billing")) ||
+          (pageType === "sales" && currentPath.includes("vendorsales"))
         ) {
           console.log("Already on this page, preventing navigation")
           return false
@@ -192,8 +195,20 @@ document.addEventListener("DOMContentLoaded", () => {
         let targetUrl = ""
         const rootPath = getPathToRoot()
   
+        // Check if we're in the Vendor section
+        if (currentPath.includes("vendor")) {
+          if (pageType === "orders") {
+            targetUrl = "../../VendorOrder/VendorOrder.html"
+          } else if (pageType === "menu") {
+            targetUrl = "../../MenuListVendor.html"
+          } else if (pageType === "billing") {
+            targetUrl = "../../Billing.html"
+          } else if (pageType === "sales") {
+            targetUrl = "../../VendorSales.html"
+          }
+        }
         // Check if we're in the Faculty section
-        if (currentPath.includes("faculty")) {
+        else if (currentPath.includes("faculty")) {
           if (pageType === "orders") {
             // Navigate to faculty orders page
             targetUrl = isInStudentProfile
@@ -252,10 +267,12 @@ document.addEventListener("DOMContentLoaded", () => {
   
       // Set active class based on current page
       if (
-        (pageType === "orders" && (isInStudentOrder || isInFacultyOrder)) ||
+        (pageType === "orders" && (isInStudentOrder || isInFacultyOrder || isInVendorOrder)) ||
         (pageType === "menu" && isInMenuList) ||
         (pageType === "profile" && isInStudentProfile) ||
-        (pageType === "studentfavorites" && isInFavorites)
+        (pageType === "studentfavorites" && isInFavorites) ||
+        (pageType === "billing" && currentPath.includes("billing")) ||
+        (pageType === "sales" && currentPath.includes("vendorsales"))
       ) {
         item.classList.add("active")
       } else {

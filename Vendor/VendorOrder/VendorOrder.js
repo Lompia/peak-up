@@ -680,6 +680,7 @@ function toggleSideMenu() {
 function setupSidebar() {
   const hamburger = document.getElementById('hamburger');
   const overlay = document.querySelector('.overlay');
+  const menuLinks = document.querySelectorAll('.dashboard-item');
   
   // Initialize hamburger button
   if (hamburger) {
@@ -702,6 +703,20 @@ function setupSidebar() {
     hamburger.setAttribute('tabindex', '0');
     hamburger.setAttribute('role', 'button');
   }
+  
+  // Set up menu links to work properly
+  menuLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      // Only prevent default behavior for non-navigation links
+      if (!link.getAttribute('href') || link.getAttribute('href') === '#') {
+        e.preventDefault();
+      }
+      // Close the menu when a link is clicked on mobile
+      if (window.innerWidth <= 1024) {
+        toggleSideMenu();
+      }
+    });
+  });
   
   // Close menu when clicking on overlay
   if (overlay) {
