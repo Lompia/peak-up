@@ -223,165 +223,375 @@ function showNotification(message, type = 'info') {
   }, 5000);
 }
 
-// Initialize the page
-document.addEventListener('DOMContentLoaded', function() {
-  // Initialize Firebase
+// Load vendor data from Firestore
+async function loadVendorData(user) {
   try {
-    firebase.initializeApp(firebaseConfig);
-    auth = firebase.auth();
-    db = firebase.firestore();
-    console.log('Firebase initialized successfully');
-  } catch (error) {
-    console.error('Error initializing Firebase:', error);
-    return;
-  }
-
-  // Check authentication state
-  auth.onAuthStateChanged(async (user) => {
-    if (!user) {
-      window.location.href = "../VendorLogin/VendorLogin.html";
-      return;
-    }
-
-    currentUser = user;
+    console.log('Loading vendor data for user:', user.uid);
+    const vendorDoc = await db.collection('vendors').doc(user.uid).get();
     
-    try {
-      // Load vendor data
-      const vendorDoc = await db.collection('vendors').doc(user.uid).get();
-      if (vendorDoc.exists) {
-        const vendorData = vendorDoc.data();
+    if (!vendorDoc.exists) {
+      console.log('No vendor data found, creating new document');
+      // Create a new vendor document with default values
+      const defaultVendorData = {
+        // Personal Information
+        familyName: '',
+        givenName: '',
+        middleInitial: '',
+        age: '',
+        birthDate: '',
+        sex: '',
         
-        // Populate form fields with vendor data
-        const form = document.getElementById('vendorEditForm');
-        if (form) {
-          Object.keys(vendorData).forEach(key => {
-            const input = form.querySelector(`[name="${key}"]`);
-            if (input) {
-              input.value = vendorData[key] || '';
-            }
-          });
-        }
+        // Store Information
+        storeName: '',
+        description: '',
+        
+        // Account Information
+        email: user.email || '',
+        
+        // System fields
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        
+        // Backward compatibility
+        ownerName: '',
+        phone: '',
+        address: ''
+      };
+      
+      await db.collection('vendors').doc(user.uid).set(defaultVendorData);
+      return defaultVendorData;
+    }
+    
+    const vendorData = vendorDoc.data();
+    
+    // Ensure all fields exist for backward compatibility
+    const completeVendorData = {
+      // Personal Information
+      familyName: vendorData.familyName || '',
+      givenName: vendorData.givenName || '',
+      middleInitial: vendorData.middleInitial || '',
+      age: vendorData.age || '',
+      birthDate: vendorData.birthDate || '',
+      sex: vendorData.sex || '',
+      
+      // Store Information
+      storeName: vendorData.storeName || '',
+      description: vendorData.description || '',
+      
+      // Account Information
+      email: vendorData.email || user.email || '',
+      
+      // System fields
+      createdAt: vendorData.createdAt || firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      
+      // Backward compatibility
+      ownerName: vendorData.ownerName || '',
+      phone: vendorData.phone || '',
+      address: vendorData.address || ''
+    };
+    
+    // Update the document with any new fields
+    await db.collection('vendors').doc(user.uid).set(completeVendorData, { merge: true });
+    
+    return completeVendorData;
+  } catch (error) {
+    console.error('Error loading vendor data:', error);
+    throw error;
+  }
+}
+
+// Populate form fields with vendor data
+function populateForm(form, vendorData) {
+  if (!form || !vendorData) return;
+  
+  console.log('Populating form with data:', vendorData);
+  
+  // Personal Information
+  const personalFields = {
+    'familyName': 'familyName',
+    'givenName': 'givenName',
+    'middleInitial': 'middleInitial',
+    'age': 'age',
+    'birthDate': 'birthDate',
+    'sex': 'sex'
+  };
+  
+  // Store Information
+  const storeFields = {
+    'storeName': 'storeName',
+    'description': 'storeDescription'  // Note: This maps to textarea
+  };
+  
+  // Account Information
+  const accountFields = {
+    'email': 'email'
+  };
+  
+  // Populate personal information fields
+  Object.entries(personalFields).forEach(([dataKey, elementId]) => {
+    const element = document.getElementById(elementId);
+    if (element && vendorData[dataKey] !== undefined) {
+      if (element.tagName === 'SELECT') {
+        // For select elements, find and select the matching option
+        const option = Array.from(element.options).find(opt => opt.value === vendorData[dataKey]);
+        if (option) option.selected = true;
+      } else {
+        // For input elements, set the value directly
+        element.value = vendorData[dataKey] || '';
       }
-      
-      // Set up event listeners for edit/save/cancel buttons
-      document.querySelectorAll('.edit-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const section = e.target.closest('.settings-section');
-          if (section) {
-            toggleEditMode(section, true);
-          }
-        });
-      });
-      
-      document.querySelectorAll('.save-btn').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-          const section = e.target.closest('.settings-section');
-          if (section) {
-            await saveSection(section);
-          }
-        });
-      });
-      
-      document.querySelectorAll('.cancel-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const section = e.target.closest('.settings-section');
-          if (section) {
-            toggleEditMode(section, false);
-          }
-        });
-      });
-      
-      // Password strength indicator
-      if (passwordInput) {
-        passwordInput.addEventListener('input', function() {
-          const { strengthText, strengthColor } = checkPasswordStrength(this.value);
-          if (passwordStrength) {
-            passwordStrength.textContent = `Strength: ${strengthText}`;
-            passwordStrength.style.color = strengthColor;
-          }
-        });
-      }
-      
-      // Confirm password validation
-      if (confirmPasswordInput && passwordInput) {
-        confirmPasswordInput.addEventListener('input', function() {
-          if (this.value && passwordInput.value) {
-            if (this.value !== passwordInput.value) {
-              showError(this, 'Passwords do not match');
-            } else {
-              clearError(this);
-            }
-          } else {
-            clearError(this);
-          }
-        });
-      }
-      
-      // Re-authentication form submission
-      if (reauthForm) {
-        reauthForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const password = reauthPassword.value.trim();
-          
-          try {
-            const credential = firebase.auth.EmailAuthProvider.credential(
-              currentUser.email,
-              password
-            );
-            
-            await currentUser.reauthenticateWithCredential(credential);
-            authModal.style.display = 'none';
-            reauthForm.reset();
-            reauthError.style.display = 'none';
-            
-            // Enable the form for editing
-            document.querySelectorAll('.settings-section').forEach(section => {
-              toggleEditMode(section, true);
-            });
-            
-          } catch (error) {
-            console.error('Re-authentication failed:', error);
-            reauthError.textContent = 'Incorrect password. Please try again.';
-            reauthError.style.display = 'block';
-          }
-        });
-      }
-      
-      // Show re-authentication modal when trying to edit sensitive sections
-      document.querySelectorAll('.settings-section').forEach(section => {
-        const editBtn = section.querySelector('.edit-btn');
-        if (editBtn) {
-          editBtn.addEventListener('click', () => {
-            // Only require re-auth for sensitive sections like account settings
-            if (section.id === 'account-section' && authModal) {
-              authModal.style.display = 'flex';
-              reauthPassword.focus();
-            }
-          });
-        }
-      });
-      
-    } catch (error) {
-      console.error('Error initializing page:', error);
-      showNotification('Error loading page. Please refresh and try again.', 'error');
+      console.log(`Set ${elementId} to:`, vendorData[dataKey]);
     }
   });
   
-  // Close modal when clicking outside
-  window.addEventListener('click', (e) => {
-    if (e.target === authModal) {
-      authModal.style.display = 'none';
-      reauthForm.reset();
-      reauthError.style.display = 'none';
+  // Populate store information fields
+  Object.entries(storeFields).forEach(([dataKey, elementId]) => {
+    const element = document.getElementById(elementId);
+    if (element && vendorData[dataKey] !== undefined) {
+      element.value = vendorData[dataKey] || '';
+      console.log(`Set ${elementId} to:`, vendorData[dataKey]);
     }
   });
+  
+  // Populate account information fields
+  Object.entries(accountFields).forEach(([dataKey, elementId]) => {
+    const element = document.getElementById(elementId);
+    if (element && vendorData[dataKey] !== undefined) {
+      element.value = vendorData[dataKey] || '';
+      console.log(`Set ${elementId} to:`, vendorData[dataKey]);
+    }
+  });
+  
+  // Handle any special cases or derived fields
+  if (vendorData.ownerName) {
+    // If ownerName exists in the format "Last, First M.", split it into components
+    const nameParts = vendorData.ownerName.split(/\s*,\s*/);
+    if (nameParts.length >= 2) {
+      const givenNameField = document.getElementById('givenName');
+      const familyNameField = document.getElementById('familyName');
+      const middleInitialField = document.getElementById('middleInitial');
+      
+      if (familyNameField) familyNameField.value = nameParts[0] || '';
+      
+      const givenNameParts = nameParts[1].trim().split(/\s+/);
+      if (givenNameField && givenNameParts.length > 0) {
+        givenNameField.value = givenNameParts[0] || '';
+      }
+      if (middleInitialField && givenNameParts.length > 1) {
+        middleInitialField.value = givenNameParts[1] ? givenNameParts[1].charAt(0) : '';
+      }
+    }
+  }
+}
+
+// Set up event listeners
+function setupEventListeners() {
+  // Edit buttons
+  document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const section = e.target.closest('.settings-section');
+      if (section) {
+        toggleEditMode(section, true);
+      }
+    });
+  });
+  
+  // Save buttons
+  document.querySelectorAll('.save-btn').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const section = e.target.closest('.settings-section');
+      if (section) {
+        await saveSection(section);
+      }
+    });
+  });
+  
+  // Cancel buttons
+  document.querySelectorAll('.cancel-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const section = e.target.closest('.settings-section');
+      if (section) {
+        toggleEditMode(section, false);
+      }
+    });
+  });
+  
+  // Password strength indicator
+  const passwordInput = document.getElementById('password');
+  const passwordStrength = document.getElementById('password-strength');
+  
+  if (passwordInput && passwordStrength) {
+    passwordInput.addEventListener('input', function() {
+      const { strengthText, strengthColor } = checkPasswordStrength(this.value);
+      passwordStrength.textContent = `Strength: ${strengthText}`;
+      passwordStrength.style.color = strengthColor;
+    });
+  }
+}
+
+// Initialize the page
+document.addEventListener('DOMContentLoaded', function() {
+  // Show loading state
+  document.body.classList.add('loading');
+  
+  // Initialize Firebase
+  try {
+    // Check if Firebase is already initialized
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    auth = firebase.auth();
+    db = firebase.firestore();
+    console.log('Firebase initialized successfully');
+    
+    // Check authentication state
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      try {
+        if (!user) {
+          window.location.href = "../VendorLogin/VendorLogin.html";
+          return;
+        }
+
+        currentUser = user;
+        console.log('User authenticated:', user.uid);
+        
+        try {
+          // Load and populate vendor data
+          const vendorData = await loadVendorData(user);
+          console.log('Vendor data loaded:', vendorData);
+          
+          const form = document.getElementById('vendorEditForm');
+          if (form) {
+            populateForm(form, vendorData);
+          }
+          
+          // Set up event listeners after data is loaded
+          setupEventListeners();
+          
+        } catch (error) {
+          console.error('Error loading vendor data:', error);
+          showNotification('Failed to load vendor data. Please refresh the page.', 'error');
+        }
+      } catch (error) {
+        console.error('Error in auth state change:', error);
+        showNotification('An error occurred. Please refresh the page.', 'error');
+      } finally {
+        // Always remove loading state when done
+        document.body.classList.remove('loading');
+        if (typeof unsubscribe === 'function') {
+          unsubscribe(); // Unsubscribe from auth state changes
+        }
+      }
+    }, (error) => {
+      console.error('Auth state change error:', error);
+      showNotification('Authentication error. Please log in again.', 'error');
+      document.body.classList.remove('loading');
+    });
+    
+  } catch (error) {
+    console.error('Error initializing Firebase:', error);
+    showNotification('Failed to initialize. Please refresh the page.', 'error');
+    document.body.classList.remove('loading');
+  }
+});
+
+// Initialize password validation and re-authentication
+function initializeFormValidation() {
+  const confirmPasswordInput = document.getElementById('confirm-password');
+  const passwordInput = document.getElementById('password');
+  const reauthForm = document.getElementById('reauth-form');
+  const reauthPassword = document.getElementById('reauth-password');
+  const reauthError = document.getElementById('reauth-error');
+  const authModal = document.getElementById('auth-modal');
+
+  // Confirm password validation
+  if (confirmPasswordInput && passwordInput) {
+    confirmPasswordInput.addEventListener('input', function() {
+      if (this.value && passwordInput.value) {
+        if (this.value !== passwordInput.value) {
+          showError(this, 'Passwords do not match');
+        } else {
+          clearError(this);
+        }
+      } else {
+        clearError(this);
+      }
+    });
+  }
+  
+  // Re-authentication form submission
+  if (reauthForm && reauthPassword && reauthError && authModal) {
+    reauthForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = reauthPassword.value.trim();
+      
+      if (!password) {
+        reauthError.textContent = 'Please enter your password';
+        reauthError.style.display = 'block';
+        return;
+      }
+      
+      try {
+        const credential = firebase.auth.EmailAuthProvider.credential(
+          currentUser.email,
+          password
+        );
+        
+        await currentUser.reauthenticateWithCredential(credential);
+        authModal.style.display = 'none';
+        reauthForm.reset();
+        reauthError.style.display = 'none';
+        
+        // Enable the form for editing
+        document.querySelectorAll('.settings-section').forEach(section => {
+          toggleEditMode(section, true);
+        });
+        
+        showNotification('Authentication successful. You can now edit your profile.', 'success');
+      } catch (error) {
+        console.error('Re-authentication failed:', error);
+        reauthError.textContent = 'Incorrect password. Please try again.';
+        reauthError.style.display = 'block';
+      }
+    });
+  }
+  
+  // Show re-authentication modal when trying to edit sensitive sections
+  if (authModal && reauthPassword) {
+    document.querySelectorAll('.settings-section').forEach(section => {
+      const editBtn = section.querySelector('.edit-btn');
+      if (editBtn) {
+        editBtn.addEventListener('click', () => {
+          // Only require re-auth for sensitive sections like account settings
+          if (section.id === 'account-section') {
+            authModal.style.display = 'flex';
+            reauthPassword.focus();
+          }
+        });
+      }
+    });
+  }
+  
+  // Close modal when clicking outside
+  if (authModal && reauthForm && reauthError) {
+    window.addEventListener('click', (e) => {
+      if (e.target === authModal) {
+        authModal.style.display = 'none';
+        reauthForm.reset();
+        reauthError.style.display = 'none';
+      }
+    });
+  }
+}
+
+// Call the initialization function when the DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+  initializeFormValidation();
 });
 
 // Save section data to Firestore
 async function saveSection(section) {
   const saveButton = section.querySelector('.save-btn');
-  const editButton = section.querySelector('.edit-btn');
-  const inputs = section.querySelectorAll('input, select, textarea');
   
   try {
     // Show loading state
@@ -390,31 +600,98 @@ async function saveSection(section) {
       saveButton.innerHTML = '<span class="loading-spinner"></span> Saving...';
     }
     
-    // Collect form data
-    const formData = {};
-    inputs.forEach(input => {
-      if (input.name) {
-        formData[input.name] = input.value;
-      }
-    });
+    // Initialize form data with updated timestamp
+    const formData = {
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
     
-    // Update Firestore
-    await db.collection('vendors').doc(currentUser.uid).update(formData);
+    // Get section ID to determine which fields to save
+    const sectionId = section.id || '';
+    
+    // Process fields based on section
+    if (sectionId === 'personal-section') {
+      // Personal Information
+      formData.givenName = document.getElementById('givenName')?.value.trim() || '';
+      formData.familyName = document.getElementById('familyName')?.value.trim() || '';
+      formData.middleInitial = document.getElementById('middleInitial')?.value.trim() || '';
+      formData.age = document.getElementById('age')?.value.trim() || '';
+      formData.birthDate = document.getElementById('birthDate')?.value || '';
+      formData.sex = document.getElementById('sex')?.value || '';
+      
+      // For backward compatibility
+      formData.ownerName = `${formData.familyName}, ${formData.givenName} ${formData.middleInitial}`.trim();
+    } 
+    else if (sectionId === 'store-section') {
+      // Store Information
+      formData.storeName = document.getElementById('storeName')?.value.trim() || '';
+      formData.description = document.getElementById('storeDescription')?.value.trim() || '';
+    } 
+    else if (sectionId === 'account-section') {
+      // Account Information
+      const email = document.getElementById('email')?.value.trim() || '';
+      const password = document.getElementById('password')?.value || '';
+      const confirmPassword = document.getElementById('confirm-password')?.value || '';
+      
+      // Update email if changed
+      if (email && email !== currentUser.email) {
+        try {
+          await currentUser.updateEmail(email);
+          formData.email = email;
+        } catch (error) {
+          console.error('Error updating email:', error);
+          throw new Error('Failed to update email. ' + error.message);
+        }
+      }
+      
+      // Update password if provided
+      if (password || confirmPassword) {
+        if (password === confirmPassword) {
+          try {
+            await currentUser.updatePassword(password);
+            showNotification('Password updated successfully!', 'success');
+          } catch (error) {
+            console.error('Error updating password:', error);
+            throw new Error('Failed to update password. ' + error.message);
+          }
+        } else {
+          throw new Error('Passwords do not match');
+        }
+      }
+    }
+    
+    // Update Firestore with the collected data
+    await db.collection('vendors').doc(currentUser.uid).set(formData, { merge: true });
     
     // Show success message
-    showNotification('Changes saved successfully!', 'success');
+    showNotification('Profile updated successfully!', 'success');
     
     // Toggle back to view mode
     toggleEditMode(section, false);
     
+    // Reload the vendor data to ensure UI is in sync
+    try {
+      const updatedData = await loadVendorData(currentUser);
+      const form = document.getElementById('vendorEditForm');
+      if (form) populateForm(form, updatedData);
+    } catch (error) {
+      console.error('Error reloading vendor data:', error);
+    }
+    
   } catch (error) {
     console.error('Error saving section:', error);
-    showNotification('Failed to save changes. Please try again.', 'error');
+    showNotification('Error: ' + (error.message || 'Failed to save changes. Please try again.'), 'error');
     
+    // Re-throw the error to be caught by the caller if needed
+    throw error;
+  } finally {
+    // Reset save button state
     if (saveButton) {
       saveButton.disabled = false;
       saveButton.textContent = 'Save';
     }
+    
+    // Ensure loading state is removed
+    document.body.classList.remove('loading');
   }
 }
 
