@@ -162,8 +162,9 @@ async function loadLatestPendingOrders(vendorId) {
         minute: '2-digit'
       });
 
-      // Fetch customer name from user collection if not already present
-      let customerName = order.customerName || 'Anonymous';
+      // Use the userName field from the orders collection for customer name
+      let customerName = order.userName || 'Anonymous';
+      console.log('Customer name for order:', doc.id, 'is', customerName);
       
       // Make the entire order item clickable
       orderItem.onclick = function() {
@@ -450,17 +451,19 @@ async function loadSalesData(vendorId) {
     salesContent.className = 'sales-charts';
     salesContent.innerHTML = `
       <div class="sales-charts-container">
-        <div class="chart-column breakdown-chart">
+        <div class="chart-column breakdown-chart clickable-chart">
           <h3>Sales Breakdown</h3>
           <div class="chart-container">
             <canvas id="profile-sales-breakdown-chart"></canvas>
           </div>
+          <div class="chart-overlay" title="Click to view detailed sales report"></div>
         </div>
-        <div class="chart-column customer-type-chart">
+        <div class="chart-column customer-type-chart clickable-chart">
           <h3>Sales by Customer Type</h3>
           <div class="chart-container">
             <canvas id="profile-customer-type-chart"></canvas>
           </div>
+          <div class="chart-overlay" title="Click to view detailed sales report"></div>
         </div>
       </div>
     `;
@@ -475,6 +478,14 @@ async function loadSalesData(vendorId) {
     // Create the charts
     createSalesBreakdownChart(pendingTotal, completedTotal, cancelledTotal, pendingPercentage, completedPercentage, cancelledPercentage);
     createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, facultyPercentage, avgStudentSales, avgFacultySales, studentCount, facultyCount, formatCurrency);
+    
+    // Add click event handlers to the chart containers
+    const chartElements = document.querySelectorAll('.clickable-chart');
+    chartElements.forEach(chart => {
+      chart.addEventListener('click', () => {
+        window.location.href = '../../VendorSales.html';
+      });
+    });
 
   } catch (error) {
     console.error('Error loading sales data:', error);
@@ -623,13 +634,41 @@ function addSalesChartStyles() {
       padding: 15px;
       display: flex;
       flex-direction: column;
+      position: relative;
+    }
+    
+    .clickable-chart {
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .clickable-chart:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    
+    .chart-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.02);
+      border-radius: 8px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+    
+    .clickable-chart:hover .chart-overlay {
+      opacity: 1;
     }
     .chart-column h3 {
       font-size: 14px;
       font-weight: 600;
       color: #2c3e50;
       margin: 0 0 10px 0;
-      text-align: center;
+      text-align: left;
     }
     .chart-container {
       height: 180px;
