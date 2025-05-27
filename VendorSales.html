@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Sales Dashboard</title>
+    <link rel="stylesheet" href="VendorSales.css">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <!-- Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Header with Peak Up Logo -->
+    <header class="main-header">
+        <div class="header-container">
+            <a href="LandingPage-loggedinvendor.html" class="logo-link">
+                <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="header-logo">
+            </a>
+            <a href="Vendor/VendorProfile/VendorProfile.html" class="back-to-profile">Back to Profile</a>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <header class="dashboard-header">
+                <h1>Quarterly Sales Performance</h1>
+                <div class="vendor-info">
+                    <span id="vendor-name">Loading...</span>
+                    <div class="date-display" id="current-date"></div>
+                </div>
+            </header>
+
+            <!-- Sales Overview Section -->
+            <div class="sales-overview">
+                <div class="average-monthly-sales">
+                    <h3>Average Monthly Sales</h3>
+                    <div class="amount" id="average-monthly-sales">₱0.00</div>
+                </div>
+                <div class="sales-chart-container">
+                    <canvas id="monthly-sales-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Key Metrics Section -->
+            <div class="key-metrics">
+                <div class="sales-target">
+                    <h3>Sales Target Goal Progress</h3>
+                    <div class="progress-circle-container">
+                        <canvas id="progress-circle"></canvas>
+                        <div class="progress-percentage" id="progress-percentage">0%</div>
+                    </div>
+                </div>
+
+                <div class="metrics-cards">
+                    <div class="metric-card new-customers">
+                        <h3>New Customers</h3>
+                        <div class="metric-value" id="new-customers-count">0</div>
+                        <div class="metric-label">This Quarter</div>
+                    </div>
+                    <div class="metric-card total-revenue">
+                        <h3>Total Revenue</h3>
+                        <div class="metric-value" id="total-revenue">₱0.00</div>
+                        <div class="metric-label">This Quarter</div>
+                    </div>
+                    <div class="metric-card total-orders">
+                        <h3>Total Orders</h3>
+                        <div class="metric-value" id="total-orders">0</div>
+                        <div class="metric-label">This Quarter</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sales Breakdown Section -->
+            <div class="sales-breakdown">
+                <div class="breakdown-chart">
+                    <h3>Sales Breakdown Percentage</h3>
+                    <canvas id="sales-breakdown-chart"></canvas>
+                </div>
+                <div class="projection-chart">
+                    <h3>Sales Target Goal Projection</h3>
+                    <canvas id="sales-projection-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Sales by Customer Type Section -->
+            <div class="sales-by-customer">
+                <h3>Average Sales by Customer Type</h3>
+                <canvas id="customer-type-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loader" class="loader-container">
+        <div class="loader"></div>
+    </div>
+
+    <!-- Sign Out Confirmation Modal -->
+    <div id="signout-modal" class="modal">
+        <div class="modal-content">
+            <h2>Sign Out</h2>
+            <p>Are you sure you want to sign out?</p>
+            <div class="modal-buttons">
+                <button id="cancel-signout" class="btn-secondary">Cancel</button>
+                <button id="confirm-signout" class="btn-primary">Sign Out</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="VendorSales.js"></script>
+</body>
+</html>

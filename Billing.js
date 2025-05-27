@@ -113,7 +113,7 @@ function switchTab(tabName) {
 // Store the unsubscribe function for the listener
 let unsubscribeOrders = null;
 
-// Load orders from Firestore using real-time listener - same as VendorOrder.js
+// Load orders from Firestore using real-time listener and save to billing collection
 function loadOrders() {
   try {
     showLoading(true);
@@ -136,42 +136,42 @@ function loadOrders() {
           if (querySnapshot.empty) {
             console.log('No orders found in the database');
             ordersData = [];
-            showEmptyState();
+            renderBillingTable();
             showLoading(false);
             return;
           }
           
-          // Process orders data
-          const orderPromises = [];
+          // Process orders
+          const orders = [];
           
-          querySnapshot.forEach(doc => {
-            const orderData = {
+          // Process each order document
+          for (const doc of querySnapshot.docs) {
+            const orderData = doc.data();
+            const order = {
               id: doc.id,
-              ...doc.data(),
-              // Ensure createdAt is a Date object
-              createdAt: doc.data().createdAt?.toDate() || new Date()
+              ...orderData
             };
             
-            console.log('Processing order:', orderData.id, 'with status:', orderData.status);
+            // Convert Firestore timestamp to Date
+            if (order.createdAt && typeof order.createdAt.toDate === 'function') {
+              order.createdAt = order.createdAt.toDate();
+            }
             
-            // Add a promise to fetch customer info for each order
-            const customerPromise = fetchCustomerInfo(orderData)
-              .then(customerInfo => {
-                // Add customer info to order data
-                return { ...orderData, ...customerInfo };
-              })
-              .catch(error => {
-                console.error(`Error fetching customer info for order ${doc.id}:`, error);
-                return orderData; // Return original order data if customer fetch fails
-              });
+            // Fetch customer info if not already included
+            if (!order.customerName) {
+              const customerInfo = await fetchCustomerInfo(order);
+              order.customerName = customerInfo.customerName;
+              order.userType = customerInfo.userType;
+            }
             
-            orderPromises.push(customerPromise);
-          });
+            // Save order to billing collection if it doesn't exist there yet
+            await saveToBillingCollection(order);
+            
+            orders.push(order);
+          }
           
-          // Wait for all customer info to be fetched
-          ordersData = await Promise.all(orderPromises);
-          
-          console.log('Total orders after processing:', ordersData.length);
+          // Update state and render
+          ordersData = orders;
           
           // Sort by createdAt in descending order (newest first)
           ordersData.sort((a, b) => b.createdAt - a.createdAt);
@@ -399,4 +399,60 @@ function hideEmptyState() {
   if (!emptyState) return;
   
   emptyState.style.display = 'none';
+}
+
+// Save order data to the billing collection
+async function saveToBillingCollection(order) {
+  try {
+    // Check if this order already exists in the billing collection
+    const billingRef = db.collection('billing').doc(order.id);
+    const billingDoc = await billingRef.get();
+    
+    if (!billingDoc.exists) {
+      console.log(`Saving order ${order.id} to billing collection`);
+      
+      // Create a billing record with necessary fields
+      const billingData = {
+        orderId: order.id,
+        customerId: order.customerId,
+        customerName: order.customerName,
+        userType: order.userType,
+        vendorId: order.vendorId,
+        total: order.total || 0,
+        status: order.status || 'pending',
+        items: order.items || [],
+        createdAt: order.createdAt,
+        billingDate: new Date(), // When this billing record was created
+        isPaid: order.status === 'completed', // Set paid status based on order status
+        paymentMethod: order.paymentMethod || 'cash', // Default to cash if not specified
+        notes: `Billing record created from order ${order.id}`
+      };
+      
+      // Save to billing collection
+      await billingRef.set(billingData);
+      console.log(`Successfully saved to billing collection: ${order.id}`);
+      return true;
+    } else {
+      // Billing record already exists, check if it needs updating
+      const existingData = billingDoc.data();
+      
+      // Only update if order status has changed
+      if (existingData.status !== order.status) {
+        console.log(`Updating billing record ${order.id} with new status: ${order.status}`);
+        
+        await billingRef.update({
+          status: order.status,
+          isPaid: order.status === 'completed',
+          lastUpdated: new Date()
+        });
+        
+        console.log(`Successfully updated billing record: ${order.id}`);
+      }
+      
+      return false; // No new record created
+    }
+  } catch (error) {
+    console.error(`Error saving to billing collection:`, error);
+    return false;
+  }
 }

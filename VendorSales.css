@@ -1,0 +1,407 @@
+/* General Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+  
+  body {
+    background-color: #f5f7fa;
+    color: #333;
+  }
+  
+  .dashboard-container {
+    display: flex;
+    min-height: 100vh;
+  }
+  
+  /* Header Styles */
+  .main-header {
+    background-color: #376C03;
+    color: white;
+    padding: 15px 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 30px;
+  }
+
+  .logo-link {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: white;
+  }
+
+  .header-logo {
+    width: 40px;
+    height: 40px;
+    margin-right: 10px;
+    margin-left: -70px;
+  }
+
+  .logo-text {
+    font-size: 22px;
+    font-weight: 600;
+    color: white;
+  }
+  
+  .back-to-profile {
+    color: white;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 8px 16px;
+    transition: all 0.3s ease;
+    margin-right: -90px;
+  }
+  
+  .back-to-profile:hover {
+    background-color: #2c5007;
+    border-color: white;
+  }
+  
+  /* Main Content Styles */
+  .main-content {
+    flex: 1;
+    margin-left: 0;
+    padding: 30px;
+  }
+  
+  .dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+  }
+  
+  .dashboard-header h1 {
+    color: #2c3e50;
+    font-size: 28px;
+    font-weight: 600;
+  }
+  
+  .vendor-info {
+    text-align: right;
+  }
+  
+  #vendor-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #2c3e50;
+  }
+  
+  .date-display {
+    color: #7f8c8d;
+    font-size: 14px;
+    margin-top: 5px;
+  }
+  
+  /* Sales Overview Section */
+  .sales-overview {
+    display: flex;
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    margin-bottom: 30px;
+  }
+  
+  .average-monthly-sales {
+    width: 25%;
+    padding-right: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  
+  .average-monthly-sales h3 {
+    font-size: 16px;
+    color: #7f8c8d;
+    margin-bottom: 10px;
+  }
+  
+  .amount {
+    font-size: 32px;
+    font-weight: 700;
+    color: #2c3e50;
+  }
+  
+  .sales-chart-container {
+    width: 75%;
+    height: 200px;
+  }
+  
+  /* Key Metrics Section */
+  .key-metrics {
+    display: flex;
+    gap: 30px;
+    margin-bottom: 30px;
+  }
+  
+  .sales-target {
+    flex: 1;
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .sales-target h3 {
+    font-size: 16px;
+    color: #7f8c8d;
+    margin-bottom: 20px;
+    align-self: flex-start;
+  }
+  
+  .progress-circle-container {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .progress-percentage {
+    position: absolute;
+    font-size: 28px;
+    font-weight: 700;
+    color: #2c3e50;
+  }
+  
+  .metrics-cards {
+    flex: 2;
+    display: flex;
+    gap: 20px;
+  }
+  
+  .metric-card {
+    flex: 1;
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  
+  .metric-card h3 {
+    font-size: 16px;
+    color: #7f8c8d;
+    margin-bottom: 10px;
+  }
+  
+  .metric-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 5px;
+  }
+  
+  .metric-label {
+    font-size: 14px;
+    color: #95a5a6;
+  }
+  
+  .new-customers .metric-value {
+    color: #27ae60;
+  }
+  
+  .total-revenue .metric-value {
+    color: #3498db;
+  }
+  
+  .total-orders .metric-value {
+    color: #9b59b6;
+  }
+  
+  /* Sales Breakdown Section */
+  .sales-breakdown {
+    display: flex;
+    gap: 30px;
+    margin-bottom: 30px;
+  }
+  
+  .breakdown-chart, .projection-chart {
+    flex: 1;
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    height: 300px;
+    overflow: hidden;
+  }
+  
+  .breakdown-chart h3, .projection-chart h3 {
+    font-size: 16px;
+    color: #7f8c8d;
+    margin-bottom: 20px;
+  }
+  
+  /* Sales by Customer Type Section */
+  .sales-by-customer {
+    background-color: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    margin-bottom: 30px;
+    height: 300px;
+    overflow: hidden;
+  }
+  
+  .sales-by-customer h3 {
+    font-size: 16px;
+    color: #7f8c8d;
+    margin-bottom: 20px;
+  }
+  
+  
+  /* Loader */
+  .loader-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  
+  .loader {
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #376C03;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 1s linear infinite;
+  }
+  
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  
+  /* Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .modal-content {
+    background-color: white;
+    border-radius: 10px;
+    padding: 30px;
+    width: 400px;
+    max-width: 90%;
+    text-align: center;
+  }
+  
+  .modal-content h2 {
+    margin-bottom: 15px;
+    color: #2c3e50;
+  }
+  
+  .modal-content p {
+    margin-bottom: 20px;
+    color: #7f8c8d;
+  }
+  
+  .modal-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+  }
+  
+  .btn-primary, .btn-secondary {
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+  
+  .btn-primary {
+    background-color: #3498db;
+    color: white;
+  }
+  
+  .btn-primary:hover {
+    background-color: #2980b9;
+  }
+  
+  .btn-secondary {
+    background-color: #ecf0f1;
+    color: #7f8c8d;
+  }
+  
+  .btn-secondary:hover {
+    background-color: #bdc3c7;
+  }
+  
+  /* Responsive Styles */
+  @media (max-width: 1024px) {
+    .key-metrics, .sales-breakdown {
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    .metrics-cards {
+      flex-direction: column;
+    }
+  }
+  
+  @media (max-width: 768px) {
+    .header-container {
+      padding: 0 15px;
+    }
+    
+    .logo-text {
+      font-size: 18px;
+    }
+    
+    .main-content {
+      padding: 20px 15px;
+    }
+    
+    .sales-overview {
+      flex-direction: column;
+    }
+    
+    .average-monthly-sales {
+      width: 100%;
+      padding-right: 0;
+      margin-bottom: 20px;
+    }
+    
+    .sales-chart-container {
+      width: 100%;
+    }
+  }
