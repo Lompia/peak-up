@@ -15,9 +15,13 @@ document.addEventListener('DOMContentLoaded', function() {
       
       // Navigate to the appropriate page
       if (targetPage === 'orders') {
-        window.location.href = '/Vendor/VendorOrder/VendorOrder.html';
+        window.location.href = 'Vendor/VendorOrder/VendorOrder.html';
       } else if (targetPage === 'menu') {
-        window.location.href = '/MenuListVendor.html';
+        window.location.href = 'MenuListVendor.html';
+      } else if (targetPage === 'billing') {
+        window.location.href = 'Billing.html';
+      } else if (targetPage === 'sales') {
+        window.location.href = 'VendorSales.html';
       }
     }
     
@@ -42,6 +46,10 @@ document.addEventListener('DOMContentLoaded', function() {
     setActiveNavItem('orders');
   } else if (currentPath.includes('MenuListVendor.html')) {
     setActiveNavItem('menu');
+  } else if (currentPath.includes('Billing.html')) {
+    setActiveNavItem('billing');
+  } else if (currentPath.includes('VendorSales.html')) {
+    setActiveNavItem('sales');
   }
 });
 

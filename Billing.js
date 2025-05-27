@@ -63,6 +63,20 @@ function checkAuthState() {
 
 // Setup event listeners
 function setupEventListeners() {
+  // Hamburger menu toggle
+  const hamburger = document.getElementById('hamburger');
+  if (hamburger) {
+    hamburger.addEventListener('click', () => {
+      const sidebar = document.querySelector('.sidebar');
+      if (sidebar) {
+        sidebar.classList.toggle('show');
+      } else {
+        // If sidebar doesn't exist, redirect to dashboard as fallback
+        window.location.href = 'VendorDashboard.html';
+      }
+    });
+  }
+
   // Tab switching - simplified since we only have one tab
   const ordersTab = document.querySelector('.tab-button[data-tab="orders"]');
   if (ordersTab) {
@@ -421,7 +435,7 @@ async function saveToBillingCollection(order) {
       // Create a billing record with necessary fields
       const billingData = {
         orderId: order.id,
-        customerId: order.customerId,
+        customerId: order.customerId || order.userId || null, // Use userId as fallback or null if both are undefined
         customerName: order.customerName,
         userType: order.userType,
         vendorId: order.vendorId,
