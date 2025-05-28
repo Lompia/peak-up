@@ -1,4 +1,3 @@
-// DOM Elements
 const favoritesList = document.getElementById('favorites-list');
 const messageToast = document.getElementById('message-toast');
 const messageContent = document.querySelector('.message-content');
@@ -7,13 +6,11 @@ const userNameElement = document.querySelector('.user-name');
 const userEmailElement = document.querySelector('.user-email');
 const menuLink = document.querySelector('[data-page="menu"]');
 
-// Initialize the page
 document.addEventListener('DOMContentLoaded', () => {
   checkAuthState();
   initializeEventListeners();
 });
 
-// Check authentication state
 function checkAuthState() {
   auth.onAuthStateChanged(user => {
     if (user) {

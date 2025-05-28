@@ -235,35 +235,29 @@
     </div>
   </div>
   
-  <!-- Loading Screen (Optional, if not globally available) -->
   <div id="loading-screen" class="loading-screen">
     <div class="loading-spinner"></div>
     <p>Loading Menu...</p>
   </div>
 
-  <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
   
   <script>
-    // Basic Side Menu Toggle (can be moved to MenuListVendor.js)
     function toggleSideMenu() {
       document.body.classList.toggle("drawer-open");
       localStorage.setItem("sideMenuOpen", document.body.classList.contains("drawer-open"));
     }
 
-    // Initialize side menu state on page load
     document.addEventListener("DOMContentLoaded", function() {
       if (localStorage.getItem("sideMenuOpen") === "true") {
         document.body.classList.add("drawer-open");
       }
-      // Other initializations can go here or in MenuListVendor.js
     });
   </script>
 
-  <!-- Main JavaScript -->
   <script src="MenuListVendor.js"></script>
   <script src="vendor-navigation.js"></script>
 </body>

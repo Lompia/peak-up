@@ -1,8 +1,3 @@
-/**
- * Cart Service - Manages cart operations and synchronization between localStorage and Firestore
- * This service ensures cart contents are unique to each user
- */
-
 class CartService {
   constructor() {
     this.firebase = window.firebase

@@ -1,4 +1,3 @@
-// Firebase configuration
 const firebaseConfig = {
     apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
     authDomain: "login-3350f.firebaseapp.com",
@@ -7,8 +6,7 @@ const firebaseConfig = {
     messagingSenderId: "39316395839",
     appId: "1:39316395839:web:d685f27adbe81961d1658a"
   };
-  
-  // Initialize Firebase
+
   if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
   }
@@ -335,17 +333,13 @@ const firebaseConfig = {
       monthlyData = {};
       customersData = new Set();
       
-      // We'll initialize the monthly data structure dynamically based on the billing data
-      // This ensures we show all months with data, not just the current quarter
       console.log('Processing billing records...');
       
       console.log('Found billing records:', billingSnapshot.size);
       
-      // Process each billing record
       billingSnapshot.forEach(doc => {
         const billing = { id: doc.id, ...doc.data() };
-        
-        // Convert Firestore timestamp to Date if needed
+      
         const dateField = billing.billingDate || billing.createdAt;
         if (dateField && typeof dateField.toDate === 'function') {
           billing.processedDate = dateField.toDate();
