@@ -121,6 +121,10 @@ body {
 /* Profile Section */
 .profile-section {
   margin-bottom: 30px;
+  background-color: #fff;
+  padding: 20px 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .profile-header {
@@ -131,6 +135,7 @@ body {
   box-shadow: var(--card-shadow);
   display: flex;
   align-items: center;
+  margin-bottom: 0;
 }
 
 .profile-info {

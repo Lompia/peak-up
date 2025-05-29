@@ -74,7 +74,7 @@
       <!-- Dashboard Content -->
       <div class="dashboard-content">
         <!-- Profile Section -->
-        <section class="profile-section">
+        <section class="profile-section dashboard-list-section">
           <div class="profile-header">
             <div class="profile-info">
               <div class="profile-image-container">
@@ -130,22 +130,24 @@
         </section>
 
         <!-- Current Orders -->
-        <section class="history-section">
+        <section class="faculty-current-orders-section dashboard-list-section">
           <div class="section-header">
             <h2>Current Orders</h2>
             <a href="../FacultyOrder/FacultyOrder.html" class="view-all">View History <i class="fas fa-chevron-right"></i></a>
           </div>
-          <div class="history-list">
+          <div class="list-content-placeholder">
+            <!-- Orders will be populated by JavaScript -->
           </div>
         </section>
 
         <!-- Favorites Section -->
-        <section class="favorites-section">
+        <section class="faculty-favorites-section dashboard-list-section">
           <div class="section-header">
             <h2>Your Favorites</h2>
             <a href="../../FacultyFavorites.html" class="view-all">View All <i class="fas fa-chevron-right"></i></a>
           </div>
-          <div id="favorites-container" class="favorites-grid">
+          <div id="favorites-container" class="list-content-placeholder">
+            <!-- Favorites will be populated by JavaScript -->
           </div>
         </section>
         </main>
@@ -159,7 +161,7 @@
         </div>
         <div class="modal-footer">
           <button id="cancel-signout" class="cancel-button">Cancel</button>
-          <button id="confirm-signout" class="confirm-button">Sign Out</button>
+          <button id="confirm-signout" class="signout-button">Sign Out</button>
         </div>
       </div>
     </div>

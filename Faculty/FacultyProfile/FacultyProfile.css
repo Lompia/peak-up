@@ -453,7 +453,6 @@ body {
   background-color: rgba(255, 255, 255, 0.9);
   transform: translateY(-1px);
 }
-
 .profile-header .edit-btn i {
   font-size: 1.1rem;
 }
@@ -461,7 +460,8 @@ body {
 .profile-info {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 25px;
+  width: 100%;
 }
 
 .profile-image-container {
@@ -469,11 +469,12 @@ body {
 }
 
 .profile-picture {
-  width: 120px;
-  height: 120px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
   object-fit: cover;
-  border: 4px solid white;
+  border: 3px solid white;
+  background-color: #e0e0e0; /* Placeholder background */
 }
 
 .edit-icon {
@@ -498,13 +499,18 @@ body {
 }
 
 .profile-details h2 {
-  font-size: 1.8rem;
-  margin-bottom: 0.5rem;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: white;
+  line-height: 1.2;
 }
 
 .faculty-details {
-  opacity: 0.9;
+  font-size: 1rem;
   margin-bottom: 0.25rem;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.5;
 }
 
 .profile-details .edit-btn {
@@ -543,6 +549,62 @@ body {
   font-size: 1.5rem;
   font-weight: 600;
   color: var(--text-color);
+}
+
+/* Dashboard List Sections (Current Orders & Favorites) */
+.dashboard-list-section {
+  background-color: #fff;
+  padding: 20px 25px;
+  margin-bottom: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.dashboard-list-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dashboard-list-section .section-header h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.dashboard-list-section .view-all {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: color 0.2s ease, text-decoration 0.2s ease;
+}
+
+.dashboard-list-section .view-all:hover {
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+
+.dashboard-list-section .view-all i {
+  margin-left: 6px;
+  font-size: 0.8em;
+}
+
+.list-content-placeholder {
+  padding-top: 10px;
+  min-height: 50px;
+  color: #777;
+  font-style: italic;
+}
+
+.list-content-placeholder:empty::before {
+  content: "No items to display yet.";
 }
 
 .view-all {
@@ -1052,6 +1114,14 @@ body {
   margin-bottom: 16px;
 }
 
+.profile-name {
+  font-size: 2rem; /* 32px */
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: white;
+  line-height: 1.2;
+}
+
 .modal-body {
   margin-bottom: 24px;
 }
@@ -1095,9 +1165,23 @@ body {
   font-weight: 500;
   transition: background-color 0.2s ease;
 }
-
 .confirm-button:hover {
   background-color: #2a5002;
+}
+
+.signout-button {
+ padding: 8px 16px;
+  border: none;
+  background-color: #a82a36;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s ease; 
+}
+.signout-button:hover {
+  background-color: #691a22;
 }
 
 /* Add these styles to your existing CSS */
@@ -1249,6 +1333,29 @@ body {
 .browse-menu-btn:hover {
   background-color: var(--secondary-color);
 }
+
+/* Profile Section */
+.profile-section {
+  background: white;
+  border-radius: 24px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
+}
+
+.profile-header {
+  background-color: var(--primary-color);
+  color: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  align-items: center;
+  margin-bottom: 0;
+  width: 100%;
+}
+
 
 /* Improve button interactions */
 .pickup-btn,

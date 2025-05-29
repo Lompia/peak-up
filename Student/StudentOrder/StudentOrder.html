@@ -196,15 +196,12 @@
 
   <script src="StudentOrder.js"></script>
   <script src="StudentOrderCancel.js"></script>
-  <!-- Add the menu navigation handler script -->
-  <!-- Loading Screen -->
   <div class="loading-screen">
     <div class="loading-spinner"></div>
-    <p>Loading Order History...</p>
+    <p>Loading Orders...</p>
   </div>
 
   <script>
-    // Hide loading screen when page is fully loaded
     window.addEventListener("load", function() {
       setTimeout(function() {
         const loadingScreen = document.querySelector(".loading-screen");
@@ -214,7 +211,7 @@
             loadingScreen.style.display = "none";
           }, 300);
         }
-      }, 800); // Adjust timing as needed
+      }, 800); 
     });
   </script>
 
