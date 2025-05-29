@@ -1,0 +1,217 @@
+#cancel-order-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+#cancel-order-modal.active {
+  display: flex;
+  opacity: 1;
+}
+
+/* Modal Content Styles */
+#cancel-order-modal .modal-content {
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  width: 90%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Modal Header */
+#cancel-order-modal .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  border-bottom: 1px solid #eee;
+}
+
+#cancel-order-modal .modal-header h3 {
+  margin: 0;
+  color: #333;
+  font-size: 1.2rem;
+}
+
+#cancel-order-modal .close-modal {
+  font-size: 1.5rem;
+  color: #777;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+#cancel-order-modal .close-modal:hover {
+  color: #333;
+}
+
+/* Modal Body */
+#cancel-order-modal .modal-body {
+  padding: 20px;
+}
+
+#cancel-order-modal .modal-body p {
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #555;
+}
+
+/* Cancellation Reasons */
+#cancel-order-modal .cancellation-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#cancel-order-modal .reason-option {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  border-radius: 6px;
+  background-color: #f8f8f8;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+#cancel-order-modal .reason-option:hover {
+  background-color: #f0f0f0;
+}
+
+#cancel-order-modal .reason-option input[type="radio"] {
+  margin-right: 10px;
+}
+
+#cancel-order-modal .reason-option span {
+  flex: 1;
+}
+
+/* Other Reason Input */
+#cancel-order-modal .other-reason-input {
+  display: none;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+/* Modal Footer */
+#cancel-order-modal .modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 15px 20px;
+  border-top: 1px solid #eee;
+  gap: 10px;
+}
+
+#cancel-order-modal .cancel-button,
+#cancel-order-modal .confirm-button {
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+}
+
+#cancel-order-modal .cancel-button {
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+#cancel-order-modal .cancel-button:hover {
+  background-color: #e0e0e0;
+}
+
+#cancel-order-modal .confirm-button {
+  background-color: #a82a36;
+  color: white;
+}
+
+#cancel-order-modal .confirm-button:hover {
+  background-color: #691a22;
+}
+
+#cancel-order-modal .confirm-button:disabled {
+  background-color: #ffaaa6;
+  cursor: not-allowed;
+}
+
+/* Message Notifications */
+.message {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 12px 20px;
+  border-radius: 4px;
+  background-color: #333;
+  color: white;
+  z-index: 2000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: slideIn 0.3s ease;
+  max-width: 300px;
+}
+
+.message.success {
+  background-color: #4CAF50;
+}
+
+.message.error {
+  background-color: #F44336;
+}
+
+.message.fade-out {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Responsive Adjustments */
+@media (max-width: 600px) {
+  #cancel-order-modal .modal-content {
+    width: 95%;
+  }
+  
+  #cancel-order-modal .modal-footer {
+    flex-direction: column;
+  }
+  
+  #cancel-order-modal .cancel-button,
+  #cancel-order-modal .confirm-button {
+    width: 100%;
+    margin: 5px 0;
+  }
+}
