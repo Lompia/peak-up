@@ -1122,3 +1122,19 @@ body {
 .confirm-button:hover {
   background-color: #2a5002;
 }
+
+.signout-button {
+  padding: 8px 16px;
+  border: none;
+  background-color: #a82a36;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s ease; 
+}
+
+.signout-button:hover {
+  background-color: #691a22;
+}

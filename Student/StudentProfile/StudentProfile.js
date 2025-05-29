@@ -25,6 +25,10 @@ const loadingIndicator = document.getElementById("loading-indicator")
 const errorContainer = document.getElementById("error-container")
 const contentState = document.querySelector(".content-state")
 const signOutButton = document.querySelector(".sign-out-button")
+const sidebarSignOutButton = document.querySelector(".nav-item.logout")
+const signoutModal = document.getElementById("signout-modal")
+const cancelSignoutButton = document.getElementById("cancel-signout")
+const confirmSignoutButton = document.getElementById("confirm-signout")
 
 function showLoadingState(isLoading) {
   if (loadingIndicator) loadingIndicator.style.display = isLoading ? "block" : "none"
@@ -219,6 +223,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         // await loadRecentOrders()
         // await loadFavorites()
         // initializeUIInteractions()
+        
+        // Setup sign out confirmation modal
+        setupSignOutModal()
       } else {
         showErrorMessage("You are not signed in. Please log in.")
       }
@@ -231,6 +238,54 @@ document.addEventListener("DOMContentLoaded", async () => {
 // Add event listener for profile picture upload
 if (profilePictureUpload) {
   profilePictureUpload.addEventListener('change', handleProfilePictureUpload);
+}
+
+// Setup sign out confirmation modal
+function setupSignOutModal() {
+  // Show modal when sign out button is clicked
+  if (signOutButton) {
+    signOutButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (signoutModal) {
+        signoutModal.style.display = 'flex';
+      }
+    });
+  }
+  
+  // Show modal when sidebar sign out button is clicked
+  if (sidebarSignOutButton) {
+    sidebarSignOutButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (signoutModal) {
+        signoutModal.style.display = 'flex';
+      }
+    });
+  }
+  
+  // Cancel sign out
+  if (cancelSignoutButton) {
+    cancelSignoutButton.addEventListener('click', () => {
+      if (signoutModal) {
+        signoutModal.style.display = 'none';
+      }
+    });
+  }
+  
+  // Confirm sign out
+  if (confirmSignoutButton) {
+    confirmSignoutButton.addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        window.location.href = '../../CustomerLogin/UserLogin/UserLogin.html';
+      } catch (error) {
+        console.error('Error signing out:', error);
+        showErrorMessage('Failed to sign out. Please try again.');
+        if (signoutModal) {
+          signoutModal.style.display = 'none';
+        }
+      }
+    });
+  }
 }
 
 // Handle profile picture upload
