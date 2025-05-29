@@ -254,40 +254,35 @@ async function loadLatestOrders(userId) {
 
     console.log("Loading orders for user:", userId)
     
-    // First try to get orders with "to-pick-up" status
-    // This is the most likely status for current orders
+    // Show loading state
+    const loadingSpinner = currentOrdersContainer.querySelector('.loading-spinner');
+    if (loadingSpinner) loadingSpinner.style.display = 'flex';
+    
     let foundOrders = false
     let allOrders = []
     
-    // Try multiple queries with different field combinations to find orders
+    // Query for current user's orders with multiple possible user ID fields
     const queryAttempts = [
-      // Attempt 1: Using userId field with status "to-pick-up"
+      // Attempt 1: Using userId field with status filter
       query(
         collection(db, "orders"),
         where("userId", "==", userId),
         where("status", "in", ["to-pick-up", "ready", "pending", "preparing"]),
-        orderBy("orderDate", "desc"),
-        limit(5)
+        orderBy("orderDate", "desc")
       ),
       // Attempt 2: Using studentId field
       query(
         collection(db, "orders"),
         where("studentId", "==", userId),
-        orderBy("timestamp", "desc"),
-        limit(5)
+        where("status", "in", ["to-pick-up", "ready", "pending", "preparing"]),
+        orderBy("orderDate", "desc")
       ),
-      // Attempt 3: Just using userId without status filter
-      query(
-        collection(db, "orders"),
-        where("userId", "==", userId),
-        orderBy("orderDate", "desc"),
-        limit(5)
-      ),
-      // Attempt 4: Using user field
+      // Attempt 3: Using user field
       query(
         collection(db, "orders"),
         where("user", "==", userId),
-        limit(5)
+        where("status", "in", ["to-pick-up", "ready", "pending", "preparing"]),
+        orderBy("orderDate", "desc")
       )
     ]
     
@@ -341,24 +336,40 @@ async function loadLatestOrders(userId) {
       return dateB - dateA
     })
     
-    // Take only the first 2 orders
-    const displayOrders = allOrders.slice(0, 2)
+    console.log(`Found ${allOrders.length} total orders`)
     
-    console.log(`Found ${allOrders.length} total orders, displaying ${displayOrders.length}`)
+    // Clear the container and remove loading spinner
+    currentOrdersContainer.innerHTML = ""
     
-    if (displayOrders.length === 0) {
+    if (allOrders.length === 0) {
       currentOrdersContainer.innerHTML = `<p class="empty-message">No current orders to display.</p>`
       return
     }
 
-    // Clear the container
-    currentOrdersContainer.innerHTML = ""
+    // Show only the first 3 orders initially
+    const initialDisplayCount = 3;
+    const displayOrders = allOrders.slice(0, initialDisplayCount);
+    const hasMoreOrders = allOrders.length > initialDisplayCount;
 
-    // Create order cards
+    // Create order cards for the initial display
     displayOrders.forEach((order) => {
       const orderCard = createOrderCard(order.id, order.data)
       currentOrdersContainer.appendChild(orderCard)
-    })
+    });
+
+    // Add "See More" button that redirects to StudentOrder
+    if (allOrders.length > 0) {
+      const seeMoreContainer = document.createElement('div');
+      seeMoreContainer.className = 'see-more-container';
+      
+      const seeMoreLink = document.createElement('a');
+      seeMoreLink.href = '../StudentOrder/StudentOrder.html';
+      seeMoreLink.className = 'see-more-button';
+      seeMoreLink.innerHTML = 'View All Orders <i class="fas fa-arrow-right"></i>';
+      
+      seeMoreContainer.appendChild(seeMoreLink);
+      currentOrdersContainer.appendChild(seeMoreContainer);
+    }
   } catch (error) {
     console.error("Error loading latest orders:", error)
     currentOrdersContainer.innerHTML = `<p class="error-message">Failed to load orders. Please try again later.</p>`
@@ -496,83 +507,44 @@ async function loadTopFavorites(userId) {
     }
 
     console.log("Loading favorites for user:", userId)
-
-    // Get favorites from usersfave collection
-    const userFaveDoc = await getDoc(doc(db, "usersfave", userId))
-    console.log("User fave doc exists:", userFaveDoc.exists())
     
-    if (userFaveDoc.exists()) {
-      console.log("User fave data:", userFaveDoc.data())
-    }
+    // Show loading state
+    const loadingSpinner = favoritesContainer.querySelector('.loading-spinner');
+    if (loadingSpinner) loadingSpinner.style.display = 'flex';
 
-    let allFavorites = []
-
-    if (userFaveDoc.exists()) {
-      // Check different possible structures of the favorites data
-      if (userFaveDoc.data().faveHistory && Array.isArray(userFaveDoc.data().faveHistory)) {
-        console.log("Found faveHistory array")
-        allFavorites = userFaveDoc.data().faveHistory
-      } else if (userFaveDoc.data().favorites && Array.isArray(userFaveDoc.data().favorites)) {
-        console.log("Found favorites array")
-        allFavorites = userFaveDoc.data().favorites
-      } else if (userFaveDoc.data().items && Array.isArray(userFaveDoc.data().items)) {
-        console.log("Found items array")
-        allFavorites = userFaveDoc.data().items
-      } else {
-        // If the document exists but doesn't have the expected arrays,
-        // check if it's a map of favorites
-        const data = userFaveDoc.data()
-        const possibleFavorites = []
-        
-        // Extract any objects that look like favorites
-        for (const key in data) {
-          if (typeof data[key] === 'object' && data[key] !== null && !Array.isArray(data[key])) {
-            possibleFavorites.push(data[key])
-          }
-        }
-        
-        if (possibleFavorites.length > 0) {
-          console.log("Found possible favorites in document properties")
-          allFavorites = possibleFavorites
-        }
-      }
-    }
-
-    // If still no favorites, try the fave collection as fallback
-    if (allFavorites.length === 0) {
-      console.log("No favorites found in usersfave, trying fave collection")
-      const favesQuery = query(
-        collection(db, "fave"),
-        where("userId", "==", userId)
-      )
-
-      const favesSnapshot = await getDocs(favesQuery)
-      console.log("Fave collection query results:", favesSnapshot.size)
-
-      if (!favesSnapshot.empty) {
-        allFavorites = favesSnapshot.docs.map(doc => doc.data())
-      }
-    }
+    // Directly query the fave collection
+    const favesQuery = query(
+      collection(db, "fave"),
+      where("userId", "==", userId)
+    )
+    
+    const favesSnapshot = await getDocs(favesQuery)
+    const allFavorites = []
+    
+    favesSnapshot.forEach(doc => {
+      allFavorites.push({ id: doc.id, ...doc.data() })
+    })
 
     console.log("All favorites array:", allFavorites)
 
+    // Clear the container and remove loading spinner
+    favoritesContainer.innerHTML = ""
+    if (loadingSpinner) loadingSpinner.style.display = 'none';
+
     if (allFavorites.length === 0) {
-      favoritesContainer.innerHTML = `<p class="empty-message">No favorites added yet.</p>`
+      favoritesContainer.innerHTML = `<p class="empty-message">No favorites yet. Add some from the menu!</p>`
       return
     }
 
-    // Clear the container
-    favoritesContainer.innerHTML = ""
-
     // Display only the first 3 favorites
     const displayFavorites = allFavorites.slice(0, 3)
-    
+
     // Create favorite cards
     displayFavorites.forEach((favorite) => {
       const favoriteCard = createFavoriteCard(favorite)
       favoritesContainer.appendChild(favoriteCard)
     })
-    
+
     // Add "See More" link if there are more than 3 favorites
     if (allFavorites.length > 3) {
       const seeMoreLink = document.createElement("a")
@@ -583,7 +555,9 @@ async function loadTopFavorites(userId) {
     }
   } catch (error) {
     console.error("Error loading favorites:", error)
-    favoritesContainer.innerHTML = `<p class="error-message">Failed to load favorites. Please try again later.</p>`
+    if (favoritesContainer) {
+      favoritesContainer.innerHTML = `<p class="error-message">Failed to load favorites. Please try again later.</p>`
+    }
   }
 }
 
