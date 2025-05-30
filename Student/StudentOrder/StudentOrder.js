@@ -59,6 +59,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Initialize the order page functionality
     await initializeOrderPage()
     
+    // Set up notification listener for the current user
+    setupNotificationListener()
+    
   } catch (error) {
     console.error("Error initializing Firebase:", error)
   } finally {
@@ -174,6 +177,199 @@ function initializeSignOutModal() {
   // Debug: Check if the button is actually present and clickable
   console.log('Signout button found:', signoutBtn !== null);
   console.log('Signout modal found:', signoutModal !== null);
+}
+
+// Function to set up real-time notification listener
+function setupNotificationListener() {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      console.warn('No authenticated user found for notification listener');
+      return;
+    }
+
+    console.log('Setting up notification listener for user:', currentUser.uid);
+    
+    // Listen for new notifications for the current user
+    return db.collection('notifications')
+      .where('userId', '==', currentUser.uid)
+      .where('read', '==', false)
+      .orderBy('createdAt', 'desc')
+      .limit(10)
+      .onSnapshot(async (snapshot) => {
+        snapshot.docChanges().forEach(async (change) => {
+          if (change.type === 'added') {
+            const notification = {
+              id: change.doc.id,
+              ...change.doc.data()
+            };
+            
+            // Skip if this is an old notification (loaded on initial page load)
+            if (notification.createdAt && notification.createdAt.toDate) {
+              const fiveMinutesAgo = new Date();
+              fiveMinutesAgo.setMinutes(fiveMinutesAgo.getMinutes() - 5);
+              
+              if (notification.createdAt.toDate() < fiveMinutesAgo) {
+                return;
+              }
+            }
+            
+            // Show the notification
+            showNotification(notification);
+            
+            // Mark as read after showing
+            try {
+              await db.collection('notifications').doc(notification.id).update({
+                read: true
+              });
+            } catch (error) {
+              console.error('Error marking notification as read:', error);
+            }
+          }
+        });
+      }, (error) => {
+        console.error('Error in notification listener:', error);
+      });
+  } catch (error) {
+    console.error('Error setting up notification listener:', error);
+  }
+}
+
+// Function to display a notification to the user
+function showNotification(notification) {
+  // Check if the browser supports notifications
+  if (!('Notification' in window)) {
+    console.log('This browser does not support desktop notification');
+    // Fallback to in-app notification
+    showInAppNotification(notification);
+    return;
+  }
+
+  // Check if notification permissions have been granted
+  if (Notification.permission === 'granted') {
+    // Create and show the notification
+    const notificationObj = new Notification(notification.title || 'Order Update', {
+      body: notification.message || 'Your order status has been updated',
+      icon: '/images/logo.png' // Update this path to your notification icon
+    });
+
+    // Handle notification click
+    notificationObj.onclick = function(event) {
+      event.preventDefault();
+      window.focus();
+      // You can add navigation logic here if needed
+      notificationObj.close();
+    };
+  } 
+  // If permission hasn't been granted yet, request it
+  else if (Notification.permission !== 'denied') {
+    Notification.requestPermission().then(function(permission) {
+      if (permission === 'granted') {
+        showNotification(notification); // Retry showing the notification
+      } else {
+        showInAppNotification(notification);
+      }
+    });
+  } else {
+    // Fallback to in-app notification if permission is denied
+    showInAppNotification(notification);
+  }
+}
+
+// Function to show in-app notification (fallback)
+function showInAppNotification(notification) {
+  // Create notification element
+  const notificationEl = document.createElement('div');
+  notificationEl.className = 'in-app-notification';
+  notificationEl.innerHTML = `
+    <div class="notification-content">
+      <h4>${notification.title || 'Order Update'}</h4>
+      <p>${notification.message || 'Your order status has been updated'}</p>
+    </div>
+    <button class="close-notification">&times;</button>
+  `;
+  
+  // Add styles if not already added
+  if (!document.getElementById('notification-styles')) {
+    const style = document.createElement('style');
+    style.id = 'notification-styles';
+    style.textContent = `
+      .in-app-notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #4CAF50;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 4px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 350px;
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+      }
+      .notification-content h4 {
+        margin: 0 0 5px 0;
+        font-size: 16px;
+      }
+      .notification-content p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+      .close-notification {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        margin-left: 15px;
+        padding: 0 5px;
+      }
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+  
+  // Add close functionality
+  const closeBtn = notificationEl.querySelector('.close-notification');
+  closeBtn.addEventListener('click', () => {
+    notificationEl.style.animation = 'slideOut 0.3s ease-out forwards';
+    setTimeout(() => {
+      notificationEl.remove();
+    }, 300);
+  });
+  
+  // Auto-remove after 5 seconds
+  setTimeout(() => {
+    if (document.body.contains(notificationEl)) {
+      notificationEl.style.animation = 'slideOut 0.3s ease-out forwards';
+      setTimeout(() => {
+        notificationEl.remove();
+      }, 300);
+    }
+  }, 5000);
+  
+  // Add to the page
+  document.body.appendChild(notificationEl);
+  
+  // Add slideOut animation to style tag
+  if (!document.getElementById('notification-animations')) {
+    const style = document.createElement('style');
+    style.id = 'notification-animations';
+    style.textContent = `
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
 }
 
 // Function to initialize order page functionality
@@ -484,8 +680,9 @@ function initializeOrderPage() {
     const template = document.getElementById("order-template")
     const orderCard = template.content.cloneNode(true)
 
-    // Set order ID and date
-    orderCard.querySelector(".order-number").textContent = `Order #${orderId.substring(0, 6)}`
+    // Set order number from order data or use the order ID as fallback
+    const orderNumber = orderData.orderNumber || orderId
+    orderCard.querySelector(".order-number").textContent = `Order #${orderNumber}`
 
     // Format date
     const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()

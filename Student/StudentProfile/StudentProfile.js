@@ -244,7 +244,7 @@ if (profilePictureUpload) {
   profilePictureUpload.addEventListener('change', handleProfilePictureUpload);
 }
 
-// Load latest 2 orders from Firestore
+// Load latest orders from Firestore for the current user
 async function loadLatestOrders(userId) {
   try {
     if (!currentOrdersContainer) {
@@ -258,75 +258,70 @@ async function loadLatestOrders(userId) {
     const loadingSpinner = currentOrdersContainer.querySelector('.loading-spinner');
     if (loadingSpinner) loadingSpinner.style.display = 'flex';
     
-    let foundOrders = false
-    let allOrders = []
+    let allOrders = [];
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
     
-    // Query for current user's orders with multiple possible user ID fields
-    const queryAttempts = [
-      // Attempt 1: Using userId field with status filter
-      query(
-        collection(db, "orders"),
-        where("userId", "==", userId),
-        where("status", "in", ["to-pick-up", "ready", "pending", "preparing"]),
-        orderBy("orderDate", "desc")
-      ),
-      // Attempt 2: Using studentId field
-      query(
-        collection(db, "orders"),
-        where("studentId", "==", userId),
-        where("status", "in", ["to-pick-up", "ready", "pending", "preparing"]),
-        orderBy("orderDate", "desc")
-      ),
-      // Attempt 3: Using user field
-      query(
-        collection(db, "orders"),
-        where("user", "==", userId),
-        where("status", "in", ["to-pick-up", "ready", "pending", "preparing"]),
-        orderBy("orderDate", "desc")
-      )
-    ]
-    
-    // Try each query until we find orders
-    for (const orderQuery of queryAttempts) {
-      try {
-        const snapshot = await getDocs(orderQuery)
-        console.log(`Query attempt returned ${snapshot.size} results`)
-        
-        if (!snapshot.empty) {
-          snapshot.forEach(doc => {
-            const orderData = doc.data()
-            console.log("Found order:", doc.id, orderData)
-            allOrders.push({ id: doc.id, data: orderData })
-          })
+    try {
+      // Query for current user's orders with multiple possible user ID fields
+      const queryAttempts = [
+        // Primary query: Check multiple user ID fields in a single query
+        query(
+          collection(db, "orders"),
+          where("status", "in", validStatuses),
+          orderBy("orderDate", "desc")
+        )
+      ];
+      
+      // Try each query until we find orders
+      for (const orderQuery of queryAttempts) {
+        try {
+          const snapshot = await getDocs(orderQuery);
+          console.log(`Query attempt returned ${snapshot.size} results`);
           
-          if (allOrders.length > 0) {
-            foundOrders = true
-            break
+          if (!snapshot.empty) {
+            snapshot.forEach(doc => {
+              const orderData = doc.data();
+              // Verify the order belongs to the current user using any of the possible ID fields
+              if (orderData.userId === userId || orderData.studentId === userId || orderData.user === userId) {
+                console.log("Found matching order:", doc.id, orderData);
+                allOrders.push({ id: doc.id, data: orderData });
+              }
+            });
+            
+            if (allOrders.length > 0) {
+              console.log(`Found ${allOrders.length} orders for user ${userId}`);
+              break;
+            }
           }
+        } catch (queryError) {
+          console.error("Error in query attempt:", queryError);
+          // Continue to next query attempt
         }
-      } catch (queryError) {
-        console.error("Error in query attempt:", queryError)
-        // Continue to next query attempt
       }
-    }
-    
-    // If we still haven't found orders, try one more approach - get all orders and filter client-side
-    if (!foundOrders) {
-      try {
-        console.log("Trying to get all orders and filter client-side")
-        const allOrdersSnapshot = await getDocs(collection(db, "orders"))
-        
-        allOrdersSnapshot.forEach(doc => {
-          const data = doc.data()
-          // Check if this order belongs to the current user
-          if (data.userId === userId || data.studentId === userId || data.user === userId) {
-            console.log("Found matching order via client-side filtering:", doc.id, data)
-            allOrders.push({ id: doc.id, data: data })
-          }
-        })
-      } catch (fallbackError) {
-        console.error("Error in fallback query:", fallbackError)
+      
+      // If no orders found with the primary query, try a more basic approach
+      if (allOrders.length === 0) {
+        console.log("No orders found with primary query, trying fallback");
+        try {
+          const allOrdersSnapshot = await getDocs(collection(db, "orders"));
+          
+          allOrdersSnapshot.forEach(doc => {
+            const data = doc.data();
+            // Check if this order belongs to the current user and has a valid status
+            if ((data.userId === userId || data.studentId === userId || data.user === userId) && 
+                validStatuses.includes(data.status)) {
+              console.log("Found matching order via fallback filtering:", doc.id, data);
+              allOrders.push({ id: doc.id, data: data });
+            }
+          });
+        } catch (fallbackError) {
+          console.error("Error in fallback query:", fallbackError);
+          throw fallbackError; // Re-throw to be caught by the outer catch
+        }
       }
+    } catch (error) {
+      console.error("Error in order loading:", error);
+      throw error; // Re-throw to be caught by the outer catch
     }
     
     // Sort orders by date (newest first)

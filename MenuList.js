@@ -1304,13 +1304,19 @@ document.addEventListener("DOMContentLoaded", () => {
           const orderNumberSpan = document.getElementById("order-number")
           const pickupTimeDisplay = document.getElementById("pickup-time-display")
 
-          const randomOrderNumber =
-            "PUP-CDO-" +
-            new Date().toISOString().slice(0, 10).replace(/-/g, "") +
-            "-" +
-            Math.floor(1000 + Math.random() * 9000)
+          // Get or initialize the order counter from localStorage
+          let orderCounter = parseInt(localStorage.getItem('orderCounter') || '0')
+          
+          // Increment the counter and ensure it stays within 1-1000
+          orderCounter = (orderCounter % 1000) + 1
+          
+          // Save the updated counter back to localStorage
+          localStorage.setItem('orderCounter', orderCounter.toString())
+          
+          // Format the order number as a 4-digit number (0001-1000)
+          const orderNumber = orderCounter.toString().padStart(4, '0')
 
-          if (orderNumberSpan) orderNumberSpan.textContent = randomOrderNumber
+          if (orderNumberSpan) orderNumberSpan.textContent = orderNumber
 
           // Format the time for display
           const [hours, minutes] = selectedTime.split(":")
@@ -1325,7 +1331,7 @@ document.addEventListener("DOMContentLoaded", () => {
           }
 
           // Save order to Firestore
-          await saveOrderToFirestore(randomOrderNumber, selectedTime)
+          await saveOrderToFirestore(orderNumber, selectedTime)
 
           // Clear cart
           cartItems = []
@@ -1714,8 +1720,8 @@ document.addEventListener("DOMContentLoaded", () => {
         // Hide modal
         hideItemDetailsModal()
 
-        // Show success message
-        showMessage(`Added ${currentItem.name} to cart!`)
+        // Show success message with null check
+        showMessage(`Added ${currentItem?.name || 'item'} to cart!`)
       })
     }
 

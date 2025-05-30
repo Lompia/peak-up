@@ -446,10 +446,39 @@ async function updateOrderStatus(orderId, newStatus) {
   try {
     showLoading(true);
     
-    await db.collection('orders').doc(orderId).update({
+    // Get the order data first
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderDoc = await orderRef.get();
+    const orderData = orderDoc.data();
+    
+    // Update the order status
+    await orderRef.update({
       status: newStatus,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    
+    // Send notification if status is 'preparing'
+    if (newStatus === 'preparing') {
+      try {
+        // Create a notification in the notifications collection
+        await db.collection('notifications').add({
+          userId: orderData.userId || orderData.studentId || orderData.user,
+          orderId: orderId,
+          type: 'status_update',
+          status: 'preparing',
+          title: 'Your order is being prepared',
+          message: `Your order #${orderData.orderNumber || orderId} is now being prepared.`,
+          read: false,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          vendorId: currentVendorId,
+          vendorName: orderData.vendorName || 'Vendor'
+        });
+        console.log('Notification sent for order:', orderId);
+      } catch (notificationError) {
+        console.error('Error sending notification:', notificationError);
+        // Don't fail the whole operation if notification fails
+      }
+    }
     
     // Update local orders array
     const orderIndex = orders.findIndex(o => o.id === orderId);
@@ -463,7 +492,7 @@ async function updateOrderStatus(orderId, newStatus) {
     showMessage(`Order marked as ${newStatus}`, 'success');
     
     // Close modal if open
-    if (orderDetailsModal.classList.contains('active')) {
+    if (orderDetailsModal && orderDetailsModal.classList.contains('active')) {
       orderDetailsModal.classList.remove('active');
     }
   } catch (error) {
