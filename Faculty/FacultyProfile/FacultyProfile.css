@@ -596,15 +596,45 @@ body {
   font-size: 0.8em;
 }
 
-.list-content-placeholder {
-  padding-top: 10px;
-  min-height: 50px;
-  color: #777;
-  font-style: italic;
+.loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  color: #376C03;
+  min-height: 120px;
 }
 
-.list-content-placeholder:empty::before {
-  content: "No items to display yet.";
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 5px solid #f3f3f3;
+  border-top: 5px solid #376c03;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-spinner p {
+  margin: 0;
+  font-size: 1rem;
+  color: #376C03;
+  /* No animation here! */
+}
+
+.list-content-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
 }
 
 .view-all {
@@ -1184,8 +1214,6 @@ body {
   background-color: #691a22;
 }
 
-/* Add these styles to your existing CSS */
-
 /* Loading indicator */
 .loading-indicator {
   position: fixed;
@@ -1208,7 +1236,7 @@ body {
   border-top: 5px solid #376c03;
   border-radius: 50%;
   animation: spin 1s linear infinite;
-  margin-bottom: 20px;
+  margin-bottom: 12px; /* Add space between spinner and text */
 }
 
 @keyframes spin {
@@ -1218,6 +1246,17 @@ body {
   100% {
     transform: rotate(360deg);
   }
+}
+
+.loading-indicator p {
+  margin: 0;
+  font-size: 1rem;
+  color: #376C03;
+  /* Ensure no animation or transform is applied to the text */
+  animation: none !important;
+  transform: none !important;
+  writing-mode: initial !important;
+  direction: ltr !important;
 }
 
 /* Error states */

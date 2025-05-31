@@ -115,6 +115,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (user) {
         currentUser = user; // Set the currentUser variable
         await loadUserProfile(user)
+        await loadFacultyCurrentOrders(user.uid)
         // await loadCurrentOrders(user)
         // await loadRecentOrders(user)
         // await loadFavorites(user)
@@ -262,85 +263,150 @@ async function loadUserProfile(user) {
   }
 }
 
-// Load current orders - Modified to handle missing index
-async function loadCurrentOrders() {
-  try {
-    const ordersGrid = document.querySelector(".orders-grid")
-    if (!ordersGrid) return
-
-    // Start with empty state
-    ordersGrid.innerHTML = '<p class="no-orders">No current orders</p>'
-
-    // Try a simplified query without ordering (will work without index)
-    try {
-      const ordersRef = collection(db, "orders")
-      const q = query(
-        ordersRef,
-        where("userId", "==", currentUser.uid),
-        where("status", "in", ["preparing", "ready"]),
-        // Removed the orderBy that requires an index
-      )
-
-      const querySnapshot = await getDocs(q)
-
-      if (!querySnapshot.empty) {
-        // If we got results, clear the previous message
-        ordersGrid.innerHTML = ""
-
-        querySnapshot.forEach((doc) => {
-          const order = { id: doc.id, ...doc.data() }
-          const orderCard = createOrderCard(order)
-          ordersGrid.appendChild(orderCard)
-        })
-      }
-    } catch (error) {
-      // If even the simplified query fails, keep the empty state
-      console.error("Error in orders query:", error)
-    }
-  } catch (error) {
-    console.error("Error loading orders:", error)
-    const ordersGrid = document.querySelector(".orders-grid")
-    if (ordersGrid) {
-      ordersGrid.innerHTML = '<p class="no-orders">No current orders</p>'
-    }
+// Helper to get the best date from order data
+function getOrderDate(orderData) {
+  if (orderData.orderDate && typeof orderData.orderDate.toDate === 'function') {
+    return orderData.orderDate.toDate();
+  } else if (orderData.timestamp && typeof orderData.timestamp.toDate === 'function') {
+    return orderData.timestamp.toDate();
+  } else if (orderData.date && typeof orderData.date.toDate === 'function') {
+    return orderData.date.toDate();
+  } else if (orderData.createdAt && typeof orderData.createdAt.toDate === 'function') {
+    return orderData.createdAt.toDate();
+  } else if (orderData.orderDate) {
+    return new Date(orderData.orderDate);
+  } else if (orderData.timestamp) {
+    return new Date(orderData.timestamp);
+  } else if (orderData.date) {
+    return new Date(orderData.date);
+  } else if (orderData.createdAt) {
+    return new Date(orderData.createdAt);
   }
+  return new Date();
 }
 
-// Create order card
-function createOrderCard(order) {
-  const card = document.createElement("div")
-  card.className = `order-card ${order.status || "unknown"}`
+// Create an order card element for faculty
+function createOrderCard(orderId, orderData) {
+  let orderDate = getOrderDate(orderData);
+  const formattedDate = orderDate.toLocaleString();
 
-  const statusIcon = order.status === "preparing" ? "fa-clock" : "fa-check-circle"
-  const statusText = order.status === "preparing" ? "Preparing" : "Ready for Pickup"
-
-  const items = Array.isArray(order.items) ? order.items : []
-  const itemsHtml = items.map((item) => `<p>${item.quantity || 1}x ${item.name || "Unknown Item"}</p>`).join("")
-
-  card.innerHTML = `
-    <div class="order-status">
-      <i class="fas ${statusIcon}"></i>
-      <span>${statusText}</span>
-    </div>
-    <h3>Order #${order.orderId || order.id || "Unknown"}</h3>
-    ${itemsHtml}
-    <p class="order-total">Total: ₱${(order.total || 0).toFixed(2)}</p>
-    ${
-      order.status === "preparing"
-        ? `<div class="order-time">Estimated Ready: ${order.estimatedTime || "Soon"}</div>`
-        : `<button class="pickup-btn" data-order-id="${order.id}">Pickup Now</button>`
-    }
-  `
-
-  // Add event listener directly to the button
-  const pickupBtn = card.querySelector(".pickup-btn")
-  if (pickupBtn) {
-    pickupBtn.addEventListener("click", () => {
-      pickupOrder(order.id)
-    })
+  let orderStatus = orderData.status || "pending";
+  let statusText = "Pending";
+  let statusClass = "pending";
+  if (orderStatus === "preparing" || orderStatus === "in_progress" || orderStatus === "processing") {
+    statusText = "Preparing";
+    statusClass = "preparing";
+  } else if (orderStatus === "ready" || orderStatus === "completed" || orderStatus === "ready_for_pickup") {
+    statusText = "Ready for Pickup";
+    statusClass = "ready";
   }
 
-  return card
+  let totalPrice = 0;
+  if (orderData.totalPrice || orderData.totalAmount) {
+    totalPrice = orderData.totalPrice || orderData.totalAmount || 0;
+  } else if (orderData.items && Array.isArray(orderData.items)) {
+    totalPrice = orderData.items.reduce((sum, item) => {
+      return sum + ((item.price || item.itemPrice || 0) * (item.quantity || 1));
+    }, 0);
+  }
+
+  let itemsHtml = '';
+  let orderItems = [];
+  if (orderData.items && Array.isArray(orderData.items)) {
+    orderItems = orderData.items;
+  }
+  if (orderItems.length > 0) {
+    const itemsList = orderItems.map(item => {
+      const itemName = item.name || item.itemName || item.foodName || 'Item';
+      const quantity = item.quantity || 1;
+      return `${quantity}x ${itemName}`;
+    }).join(', ');
+    const displayItems = itemsList.length > 50 ? itemsList.substring(0, 47) + '...' : itemsList;
+    itemsHtml = `<p class="order-items">Items: ${displayItems}</p>`;
+  }
+
+  const card = document.createElement("div");
+  card.className = `order-card ${statusClass}`;
+  card.dataset.orderId = orderId;
+  card.innerHTML = `
+    <div class="order-status">
+      <i class="fas ${orderStatus === 'ready' || orderStatus === 'completed' || orderStatus === 'ready_for_pickup' ? 'fa-check-circle' : 'fa-clock'}"></i>
+      <span>${statusText}</span>
+    </div>
+    <h3>Order #${orderId.substring(0, 8)}</h3>
+    ${itemsHtml}
+    <p class="order-date">Ordered on: ${formattedDate}</p>
+    <p class="order-total">Total: ₱${totalPrice.toFixed(2)}</p>
+    <a href="../FacultyOrder/FacultyOrder.html" class="view-details-btn">View Details</a>
+  `;
+  return card;
+}
+
+// Main function to load faculty's current orders
+async function loadFacultyCurrentOrders(userId) {
+  const currentOrdersContainer = document.querySelector(".faculty-current-orders-section .list-content-placeholder");
+  if (!currentOrdersContainer) {
+    console.error("Current orders container not found");
+    return;
+  }
+
+  currentOrdersContainer.innerHTML = '<div class="loading-spinner"><div class="spinner"></div><p>Loading...</p></div>';
+
+  let allOrders = [];
+  const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
+
+  try {
+    const q = query(
+      collection(db, "orders"),
+      where("status", "in", validStatuses)
+    );
+    const snapshot = await getDocs(q);
+
+    snapshot.forEach(doc => {
+      const orderData = doc.data();
+      // Only include orders for this faculty user
+      if (orderData.userId === userId || orderData.facultyId === userId || orderData.user === userId) {
+        allOrders.push({ id: doc.id, data: orderData });
+      }
+    });
+  } catch (error) {
+    console.error("Error loading faculty orders:", error);
+  }
+
+  allOrders.sort((a, b) => {
+    const dateA = getOrderDate(a.data);
+    const dateB = getOrderDate(b.data);
+    return dateB - dateA;
+  });
+
+  currentOrdersContainer.innerHTML = "";
+
+  if (allOrders.length === 0) {
+    currentOrdersContainer.innerHTML = `<p class="empty-message">No current orders to display.</p>`;
+    return;
+  }
+
+  const initialDisplayCount = 3;
+  const displayOrders = allOrders.slice(0, initialDisplayCount);
+
+  displayOrders.forEach((order) => {
+    const orderCard = createOrderCard(order.id, order.data);
+    currentOrdersContainer.appendChild(orderCard);
+  });
+
+  // Now add the "View All Orders" button under the order cards
+  if (allOrders.length > 0) {
+    const seeMoreContainer = document.createElement('div');
+    seeMoreContainer.className = 'see-more-container';
+
+    const seeMoreLink = document.createElement('a');
+    seeMoreLink.href = '../FacultyOrder/FacultyOrder.html';
+    seeMoreLink.className = 'see-more-button';
+    seeMoreLink.innerHTML = 'View All Orders <i class="fas fa-arrow-right"></i>';
+
+    seeMoreContainer.appendChild(seeMoreLink);
+    currentOrdersContainer.appendChild(seeMoreContainer); // Ensures it is after the cards
+  }
 }
 
 // Load order history - Modified to handle missing index
