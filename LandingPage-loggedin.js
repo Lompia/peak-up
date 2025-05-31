@@ -1,7 +1,7 @@
 // Import Firebase modules
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"
-import { getFirestore, doc, getDoc, collection, query, where, orderBy, limit, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+import { getFirestore, doc, getDoc, collection, query, where, orderBy, limit, onSnapshot, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
 
 // Firebase configuration
 const firebaseConfig = {
@@ -86,11 +86,42 @@ async function updateNotificationBadge() {
     const existingBadge = notificationButton.querySelector('.notification-badge');
     if (existingBadge) existingBadge.remove();
 
-    // Modular Firestore query
-    const ordersRef = collection(db, 'orders');
-    const q = query(ordersRef, where('userId', '==', currentUser.uid), where('status', '==', 'ready'));
-    const readyOrdersSnapshot = await getDocs(q);
-    const readyCount = readyOrdersSnapshot.size;
+    // Query ready orders from orders collection
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
+    const q = query(
+      collection(db, 'orders'),
+      where('status', 'in', validStatuses)
+    );
+    const snapshot = await getDocs(q);
+
+    // Filter for current user and status === "ready"
+    const readyOrders = [];
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      if (
+        order.userId === currentUser.uid ||
+        order.studentId === currentUser.uid ||
+        order.user === currentUser.uid
+      ) {
+        if (order.status === "ready") {
+          readyOrders.push({ id: doc.id, ...order });
+        }
+      }
+    });
+
+    // Get the last clear time from localStorage
+    const clearTime = parseInt(localStorage.getItem('notificationClearTime') || '0', 10);
+
+    // Only count orders that became ready after the clear time
+    const filteredOrders = readyOrders.filter(order => {
+      let readyDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (readyDate && readyDate.toDate) readyDate = readyDate.toDate();
+      else if (typeof readyDate === 'string') readyDate = new Date(readyDate);
+      else if (!readyDate) readyDate = new Date();
+      return readyDate.getTime() > clearTime;
+    });
+
+    const readyCount = filteredOrders.length;
     if (readyCount > 0) {
       const badge = document.createElement('div');
       badge.className = 'notification-badge';
@@ -102,7 +133,7 @@ async function updateNotificationBadge() {
   }
 }
 
-// Function to load notifications (ready orders) into the dropdown
+// Function to load notifications (ready orders) into the dropdown using StudentProfile logic, without orderBy in Firestore query
 async function loadNotifications() {
   try {
     const currentUser = auth.currentUser;
@@ -113,33 +144,64 @@ async function loadNotifications() {
     notificationsContainer.innerHTML = '';
     notificationsContainer.appendChild(emptyState);
 
-    // Modular Firestore query
-    const ordersRef = collection(db, 'orders');
+    // Query for all orders with status in ["to-pick-up", "ready", "pending", "preparing"]
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
     const q = query(
-      ordersRef,
-      where('userId', '==', currentUser.uid),
-      where('status', '==', 'ready'),
-      orderBy('date', 'desc')
+      collection(db, "orders"),
+      where("status", "in", validStatuses)
     );
-    const readyOrdersSnapshot = await getDocs(q);
+    const snapshot = await getDocs(q);
 
-    if (readyOrdersSnapshot.empty) {
+    // Filter for orders belonging to the current user and status === "ready"
+    const readyOrders = [];
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      if (
+        order.userId === currentUser.uid ||
+        order.studentId === currentUser.uid ||
+        order.user === currentUser.uid
+      ) {
+        if (order.status === "ready") {
+          readyOrders.push({ id: doc.id, ...order });
+        }
+      }
+    });
+
+    // Get the last clear time from localStorage
+    const clearTime = parseInt(localStorage.getItem('notificationClearTime') || '0', 10);
+
+    // Only show orders that became ready after the clear time
+    const filteredOrders = readyOrders.filter(order => {
+      let readyDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (readyDate && readyDate.toDate) readyDate = readyDate.toDate();
+      else if (typeof readyDate === 'string') readyDate = new Date(readyDate);
+      else if (!readyDate) readyDate = new Date();
+      return readyDate.getTime() > clearTime;
+    });
+
+    // Sort by date descending (newest first)
+    filteredOrders.sort((a, b) => {
+      const dateA = new Date(a.date || a.readyAt || a.updatedAt || a.orderDate || a.createdAt || 0);
+      const dateB = new Date(b.date || b.readyAt || b.updatedAt || b.orderDate || b.createdAt || 0);
+      return dateB - dateA;
+    });
+
+    if (filteredOrders.length === 0) {
       emptyState.style.display = 'block';
       return;
     }
     emptyState.style.display = 'none';
 
-    readyOrdersSnapshot.forEach(doc => {
-      const order = doc.data();
-      const orderId = doc.id;
-      // Format ready date
-      let readyDate = order.readyAt || order.date || order.updatedAt || null;
+    filteredOrders.forEach(order => {
+      // Format date
+      let readyDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
       if (readyDate && readyDate.toDate) readyDate = readyDate.toDate();
       else if (typeof readyDate === 'string') readyDate = new Date(readyDate);
       else if (!readyDate) readyDate = new Date();
       const formattedDate = new Intl.DateTimeFormat('en-US', {
         month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
       }).format(readyDate);
+
       // Get order contents (items)
       let itemsHtml = '';
       if (Array.isArray(order.items)) {
@@ -149,6 +211,7 @@ async function loadNotifications() {
       } else {
         itemsHtml = '<em>No items listed</em>';
       }
+
       // Create notification element
       const notificationEl = document.createElement('div');
       notificationEl.className = 'notification-item';
@@ -165,15 +228,14 @@ async function loadNotifications() {
       notificationEl.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
           <div>
-            <h4 style="margin: 0 0 4px 0; font-size: 14px; color: #333;">Order #${order.orderNumber || orderId} is ready for pickup</h4>
+            <h4 style="margin: 0 0 4px 0; font-size: 14px; color: #333;">Order #${order.orderNumber || order.id} is ready for pickup</h4>
             <div style="font-size: 13px; color: #666; margin-bottom: 2px;">Ready: ${formattedDate}</div>
             <div style="font-size: 13px; color: #666;">${itemsHtml}</div>
           </div>
         </div>
       `;
-      // Optionally, add click handler to go to order details
       notificationEl.addEventListener('click', () => {
-        window.location.href = `Student/StudentOrder/StudentOrder.html?orderId=${orderId}`;
+        window.location.href = `Student/StudentOrder/StudentOrder.html?orderId=${order.id}`;
       });
       notificationsContainer.appendChild(notificationEl);
     });
@@ -425,28 +487,24 @@ function setupNotificationDropdown() {
 }
 
 // Function to clear all notifications
-async function clearAllNotifications() {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return;
+function clearAllNotifications() {
+  // Store the clear time in localStorage
+  localStorage.setItem('notificationClearTime', Date.now().toString());
 
-    // Get all unread notifications
-    const notificationsSnapshot = await db.collection('notifications')
-      .where('userId', '==', currentUser.uid)
-      .where('read', '==', false)
-      .get();
+  // Clear the notifications list visually
+  const notificationsContainer = document.querySelector('.notifications-container');
+  const emptyState = document.querySelector('.notification-empty-state');
+  if (notificationsContainer && emptyState) {
+    notificationsContainer.innerHTML = '';
+    notificationsContainer.appendChild(emptyState);
+    emptyState.style.display = 'block';
+  }
 
-    // Mark all as read
-    const batch = db.batch();
-    notificationsSnapshot.forEach(doc => {
-      batch.update(doc.ref, { read: true });
-    });
-    await batch.commit();
-
-    // Reload notifications
-    await loadNotifications();
-  } catch (error) {
-    console.error('Error clearing notifications:', error);
+  // Clear the notification badge
+  const notificationButton = document.querySelector('.notification-button');
+  if (notificationButton) {
+    const badge = notificationButton.querySelector('.notification-badge');
+    if (badge) badge.remove();
   }
 }
 
