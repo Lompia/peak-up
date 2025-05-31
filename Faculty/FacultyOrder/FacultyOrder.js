@@ -226,7 +226,7 @@ function initializeOrderPage(auth, db) {
 
     const userId = auth.currentUser.uid
     const statusMap = {
-      "to-pick-up": "pending",
+      "to-pick-up": "ready",
       completed: "completed",
       cancelled: "cancelled",
     }

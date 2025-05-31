@@ -285,61 +285,48 @@ function getOrderDate(orderData) {
   return new Date();
 }
 
-// Create an order card element for faculty
-function createOrderCard(orderId, orderData) {
-  let orderDate = getOrderDate(orderData);
-  const formattedDate = orderDate.toLocaleString();
+// Function to generate receipt for a completed order
+function generateReceipt(order) {
+    const receiptData = {
+        orderId: order.id,
+        date: order.date,
+        customerName: order.customerName,
+        facultyId: order.facultyId,
+        customerEmail: order.email,
+        items: order.items,
+        total: order.total
+    };
 
-  let orderStatus = orderData.status || "pending";
-  let statusText = "Pending";
-  let statusClass = "pending";
-  if (orderStatus === "preparing" || orderStatus === "in_progress" || orderStatus === "processing") {
-    statusText = "Preparing";
-    statusClass = "preparing";
-  } else if (orderStatus === "ready" || orderStatus === "completed" || orderStatus === "ready_for_pickup") {
-    statusText = "Ready for Pickup";
-    statusClass = "ready";
-  }
+    // Encode the receipt data and create URL
+    const encodedData = encodeURIComponent(JSON.stringify(receiptData));
+    const receiptUrl = `receipt-template.html?data=${encodedData}`;
+    
+    // Open receipt in new window
+    window.open(receiptUrl, '_blank');
+}
 
-  let totalPrice = 0;
-  if (orderData.totalPrice || orderData.totalAmount) {
-    totalPrice = orderData.totalPrice || orderData.totalAmount || 0;
-  } else if (orderData.items && Array.isArray(orderData.items)) {
-    totalPrice = orderData.items.reduce((sum, item) => {
-      return sum + ((item.price || item.itemPrice || 0) * (item.quantity || 1));
-    }, 0);
-  }
-
-  let itemsHtml = '';
-  let orderItems = [];
-  if (orderData.items && Array.isArray(orderData.items)) {
-    orderItems = orderData.items;
-  }
-  if (orderItems.length > 0) {
-    const itemsList = orderItems.map(item => {
-      const itemName = item.name || item.itemName || item.foodName || 'Item';
-      const quantity = item.quantity || 1;
-      return `${quantity}x ${itemName}`;
-    }).join(', ');
-    const displayItems = itemsList.length > 50 ? itemsList.substring(0, 47) + '...' : itemsList;
-    itemsHtml = `<p class="order-items">Items: ${displayItems}</p>`;
-  }
-
-  const card = document.createElement("div");
-  card.className = `order-card ${statusClass}`;
-  card.dataset.orderId = orderId;
-  card.innerHTML = `
-    <div class="order-status">
-      <i class="fas ${orderStatus === 'ready' || orderStatus === 'completed' || orderStatus === 'ready_for_pickup' ? 'fa-check-circle' : 'fa-clock'}"></i>
-      <span>${statusText}</span>
-    </div>
-    <h3>Order #${orderId.substring(0, 8)}</h3>
-    ${itemsHtml}
-    <p class="order-date">Ordered on: ${formattedDate}</p>
-    <p class="order-total">Total: ₱${totalPrice.toFixed(2)}</p>
-    <a href="../FacultyOrder/FacultyOrder.html" class="view-details-btn">View Details</a>
-  `;
-  return card;
+// Modify the createOrderCard function to add receipt button for completed orders
+function createOrderCard(order) {
+    const card = document.createElement('div');
+    card.className = `order-card ${order.status.toLowerCase()}`;
+    
+    const statusIcon = order.status === 'Ready' ? 'check-circle' : 
+                      order.status === 'Preparing' ? 'utensils' : 'clock';
+    
+    card.innerHTML = `
+        <div class="order-status">
+            <i class="fas fa-${statusIcon}"></i>
+            ${order.status}
+        </div>
+        <h3>Order #${order.id}</h3>
+        <p class="order-items">${order.items.map(item => `${item.name} x${item.quantity}`).join(', ')}</p>
+        <p class="order-date">${new Date(order.date).toLocaleString()}</p>
+        <p class="order-total">Total: ₱${order.total.toFixed(2)}</p>
+        <a href="../FacultyOrder/FacultyOrder.html" class="view-details-btn">View Details</a>
+        ${order.status === 'Ready' ? `<button class="view-details-btn" style="margin-top: 10px;" onclick="generateReceipt(${JSON.stringify(order)})">View Receipt</button>` : ''}
+    `;
+    
+    return card;
 }
 
 // Main function to load faculty's current orders
@@ -390,7 +377,7 @@ async function loadFacultyCurrentOrders(userId) {
   const displayOrders = allOrders.slice(0, initialDisplayCount);
 
   displayOrders.forEach((order) => {
-    const orderCard = createOrderCard(order.id, order.data);
+    const orderCard = createOrderCard(order.data);
     currentOrdersContainer.appendChild(orderCard);
   });
 
