@@ -284,6 +284,7 @@ body {
   gap: 25px;
   padding: 10px 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
   cursor: grab;
@@ -291,9 +292,10 @@ body {
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
-  max-height: 250px;
+  height: auto;
+  min-height: 0;
   opacity: 1;
-  transition: max-height 0.3s ease, opacity 0.3s ease, padding 0.3s ease;
+  transition: opacity 0.3s ease, padding 0.3s ease;
   scroll-behavior: smooth;
 }
 
@@ -303,10 +305,11 @@ body {
 
 /* Add this new style to hide menu items when category is closed */
 .category-box:not(.open) .menu-items {
-  max-height: 0;
   opacity: 0;
   padding: 0;
   overflow: hidden;
+  height: 0;
+  min-height: 0;
 }
 
 /* Visual indicator to show scrollable content */
