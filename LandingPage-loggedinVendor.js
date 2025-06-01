@@ -865,7 +865,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Clear any stored data
         sessionStorage.clear()
         localStorage.clear()
-        window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
+        window.location.href = "Vendor/VendorLogin/VendorLogin.html"
       } catch (error) {
         console.error("Error signing out:", error)
       }
