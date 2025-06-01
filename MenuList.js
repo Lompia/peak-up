@@ -1018,9 +1018,6 @@ document.addEventListener("DOMContentLoaded", () => {
               <i class="fas fa-plus"></i>
             </button>
           </div>
-          <button class="remove-item-btn" data-item-id="${item.id}">
-            <i class="fas fa-trash"></i>
-          </button>
         </div>
       `,
         )
@@ -1029,7 +1026,6 @@ document.addEventListener("DOMContentLoaded", () => {
       // Add event listeners to quantity buttons
       const minusButtons = cartItemsContainer.querySelectorAll(".quantity-btn.minus")
       const plusButtons = cartItemsContainer.querySelectorAll(".quantity-btn.plus")
-      const removeButtons = cartItemsContainer.querySelectorAll(".remove-item-btn")
 
       minusButtons.forEach((button) => {
         button.addEventListener("click", () => {
@@ -1042,13 +1038,6 @@ document.addEventListener("DOMContentLoaded", () => {
         button.addEventListener("click", () => {
           const itemId = button.dataset.itemId
           addToCart(itemId)
-        })
-      })
-
-      removeButtons.forEach((button) => {
-        button.addEventListener("click", () => {
-          const itemId = button.dataset.itemId
-          removeItem(itemId)
         })
       })
 
