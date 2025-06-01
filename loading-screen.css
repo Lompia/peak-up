@@ -5,31 +5,203 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: #f8f8f0;
+    background-color: rgba(255, 255, 255, 0.9);
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     z-index: 9999;
-    opacity: 1;
-    transition: opacity 0.3s ease-out;
-  }
-  
-  .loading-screen.fade-out {
     opacity: 0;
-  }
-  
-  .loading-spinner {
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.loading-screen.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid var(--border-color);
+    border-top: 4px solid var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 1rem;
+}
+
+.loading-text {
+    font-size: 1.1rem;
+    color: var(--dark-color);
+    font-weight: 500;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Loading Message Styles */
+.loading-message {
+    text-align: center;
+    padding: 2rem;
+}
+
+.loading-message .spinner {
     width: 40px;
     height: 40px;
-    border: 3px solid rgba(200, 200, 200, 0.3);
+    border: 4px solid var(--border-color);
+    border-top: 4px solid var(--primary-color);
     border-radius: 50%;
-    border-top-color: transparent;
     animation: spin 1s linear infinite;
-  }
-  
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
+    margin: 0 auto 1rem;
+}
+
+.loading-message p {
+    color: var(--gray-color);
+    font-size: 0.9rem;
+}
+
+/* Skeleton Loading Animation */
+.skeleton-loading {
+    background: linear-gradient(
+        90deg,
+        var(--border-color) 25%,
+        var(--light-color) 37%,
+        var(--border-color) 63%
+    );
+    background-size: 400% 100%;
+    animation: skeleton-loading 1.4s ease infinite;
+}
+
+@keyframes skeleton-loading {
+    0% {
+        background-position: 100% 50%;
     }
-  }
+    100% {
+        background-position: 0 50%;
+    }
+}
+
+/* Skeleton Card */
+.skeleton-card {
+    background-color: white;
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    box-shadow: 0 2px 4px var(--shadow-color);
+}
+
+.skeleton-card .skeleton-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    margin-bottom: 1rem;
+}
+
+.skeleton-card .skeleton-title {
+    width: 60%;
+    height: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.skeleton-card .skeleton-value {
+    width: 40%;
+    height: 1.5rem;
+}
+
+/* Skeleton Table Row */
+.skeleton-row {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.skeleton-row .skeleton-cell {
+    height: 1rem;
+    margin-right: 1rem;
+}
+
+.skeleton-row .skeleton-cell:nth-child(1) { width: 10%; }
+.skeleton-row .skeleton-cell:nth-child(2) { width: 20%; }
+.skeleton-row .skeleton-cell:nth-child(3) { width: 25%; }
+.skeleton-row .skeleton-cell:nth-child(4) { width: 15%; }
+.skeleton-row .skeleton-cell:nth-child(5) { width: 15%; }
+.skeleton-row .skeleton-cell:nth-child(6) { width: 15%; }
+
+/* Skeleton Form */
+.skeleton-form {
+    padding: 1.5rem;
+}
+
+.skeleton-form .skeleton-group {
+    margin-bottom: 1.5rem;
+}
+
+.skeleton-form .skeleton-label {
+    width: 30%;
+    height: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.skeleton-form .skeleton-input {
+    width: 100%;
+    height: 2.5rem;
+    border-radius: var(--border-radius);
+}
+
+/* Skeleton Modal */
+.skeleton-modal {
+    background-color: white;
+    border-radius: var(--border-radius);
+    width: 90%;
+    max-width: 500px;
+}
+
+.skeleton-modal .skeleton-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.skeleton-modal .skeleton-title {
+    width: 40%;
+    height: 1.5rem;
+}
+
+.skeleton-modal .skeleton-body {
+    padding: 1.5rem;
+}
+
+.skeleton-modal .skeleton-info {
+    margin-bottom: 1rem;
+}
+
+.skeleton-modal .skeleton-info-label {
+    width: 25%;
+    height: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.skeleton-modal .skeleton-info-value {
+    width: 60%;
+    height: 1.2rem;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .skeleton-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .skeleton-row .skeleton-cell {
+        width: 100% !important;
+        margin-bottom: 0.5rem;
+    }
+
+    .skeleton-modal {
+        width: 95%;
+    }
+}
   
