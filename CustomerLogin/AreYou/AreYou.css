@@ -8,108 +8,97 @@ body {
   font-family: "Inter", sans-serif;
   min-height: 100vh;
   background-color: #f8f5e1;
+  overflow-x: hidden;
 }
 
 .areyou-container {
-  display: flex;
-  flex-direction: row;
-  height: 100vh;
+  min-height: 100vh;
   width: 100%;
-}
-
-.left-panel {
-  width: 40%;
-  position: relative;
-  background-color: #f8f5e1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
-  overflow: hidden;
+  padding: 1rem;
+  position: relative;
 }
 
-.overlay {
+/* Background overlay */
+.areyou-container::before {
+  content: '';
   position: absolute;
   inset: 0;
   background-color: #376C03;
-  opacity: 0.6;
+  opacity: 0.1;
   z-index: 1;
 }
 
-.welcome-text {
-  font-size: 2.25rem;
-  font-weight: 700;
-  margin-bottom: 2rem;
-  color: black;
+.left-panel {
+  width: 100%;
+  max-width: 500px;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 2rem;
   z-index: 2;
-  text-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-  margin-top: -32px;
+}
+
+.overlay {
+  display: none; /* Remove the overlay since we're using a single layout */
+}
+
+.welcome-text {
+  font-size: clamp(1.5rem, 5vw, 3rem);
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  color: #2d5016;
+  text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
+  text-align: center;
 }
 
 .logo-circle {
-  position: relative;
-  z-index: 2;
   background-color: #4a772f;
-  border-radius: 9999px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
-              0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  width: 16rem;
-  height: 16rem;
+  border-radius: 50%;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  width: clamp(8rem, 25vw, 12rem);
+  height: clamp(8rem, 25vw, 12rem);
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-bottom: 1.5rem;
 }
 
 .logo-image {
-  width: 14rem;
-  height: auto;
+  width: 85%;
+  height: 85%;
+  object-fit: contain;
 }
 
 .bottom-logos {
-  position: absolute;
-  bottom: 1.5rem;
-  left: 1.5rem;
   display: flex;
   gap: 1rem;
-  z-index: 2;
+  justify-content: center;
+  margin-bottom: 2rem;
 }
 
 .bottom-logo {
-  width: 3rem;
-  height: 3rem;
+  width: clamp(2rem, 6vw, 3.5rem);
+  height: clamp(2rem, 6vw, 3.5rem);
   border-radius: 50%;
   object-fit: cover;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .right-panel {
-  width: 60%;
-  background-color: #f0faee;
-  padding: 3rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+  width: 100%;
+  max-width: 400px;
+  background-color: rgba(240, 250, 238, 0.9);
+  padding: 2rem;
+  border-radius: 1rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
   position: relative;
-}
-
-.exit-button {
-  position: absolute;
-  top: 1.5rem;
-  right: 1.5rem;
-  background-color: #396c03;
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  text-decoration: none;
-  font-weight: 600;
-  z-index: 999;
-  transition: background-color 0.3s;
-}
-
-.exit-button:hover {
-  background-color: #2a5002;
+  z-index: 2;
 }
 
 .selection-container {
@@ -117,57 +106,211 @@ body {
   width: 100%;
 }
 
-.selection-container h3 {
-  font-size: 1.5rem;
+.selection-container h2 {
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
   font-weight: 600;
   margin-bottom: 2rem;
-  text-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
+  color: #2d5016;
+  text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .button-group {
   display: flex;
-  gap: 3rem;
-  justify-content: center;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
 }
 
 .select-button {
   background-color: #396c03;
   color: white;
-  padding: 0.75rem 2rem;
-  font-size: 1rem;
+  padding: 1rem 1.5rem;
+  font-size: clamp(1rem, 3vw, 1.125rem);
   border: none;
-  border-radius: 0.375rem;
+  border-radius: 0.75rem;
   cursor: pointer;
   font-weight: 600;
-  transition: background-color 0.3s;
+  transition: all 0.3s ease;
+  width: 100%;
+  box-shadow: 0 4px 12px rgba(57, 108, 3, 0.3);
 }
 
 .select-button:hover {
   background-color: #2a5002;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(57, 108, 3, 0.4);
+}
+
+.select-button:active {
+  transform: translateY(0);
 }
 
 .back-button {
-  background-color: #396c03;
+  background-color: #6b7280;
   color: white;
   border: none;
-  padding: 0.75rem 2rem;
-  border-radius: 8px;
-  font-size: 1rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.75rem;
+  font-size: clamp(0.875rem, 2.5vw, 1rem);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.3s ease;
-  position: absolute;
-  bottom: 1.5rem;  /* Adjust as needed */
-  right: 1.5rem;
+  transition: all 0.3s ease;
+  width: 100%;
+  box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
 }
 
 .back-button:hover {
-  background-color: #2a5002;
+  background-color: #4b5563;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(107, 114, 128, 0.4);
+}
+
+.back-button:active {
+  transform: translateY(0);
 }
 
 .form-actions {
   width: 100%;
   display: flex;
-  justify-content: flex-end;
-  margin-top: 2rem; /* optional for spacing */
+  justify-content: center;
+}
+
+/* Mobile optimizations */
+@media screen and (max-width: 768px) {
+  .areyou-container {
+    padding: 0.75rem;
+  }
+
+  .right-panel {
+    padding: 1.5rem;
+    margin: 0 0.5rem;
+  }
+
+  .welcome-text {
+    margin-bottom: 1rem;
+  }
+
+  .logo-circle {
+    margin-bottom: 1rem;
+  }
+
+  .bottom-logos {
+    margin-bottom: 1.5rem;
+  }
+
+  .selection-container h2 {
+    margin-bottom: 1.5rem;
+  }
+
+  .button-group {
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+}
+
+/* Small mobile devices */
+@media screen and (max-width: 480px) {
+  .areyou-container {
+    padding: 0.5rem;
+  }
+
+  .right-panel {
+    padding: 1rem;
+    border-radius: 0.75rem;
+  }
+
+  .select-button {
+    padding: 0.875rem 1rem;
+  }
+
+  .back-button {
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* Very small devices */
+@media screen and (max-width: 360px) {
+  .logo-circle {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  .bottom-logo {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .right-panel {
+    padding: 0.75rem;
+  }
+}
+
+/* Landscape mode for mobile */
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .areyou-container {
+    flex-direction: row;
+    gap: 2rem;
+    padding: 1rem;
+  }
+
+  .left-panel {
+    margin-bottom: 0;
+    margin-right: 1rem;
+  }
+
+  .logo-circle {
+    width: 6rem;
+    height: 6rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .welcome-text {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .bottom-logos {
+    margin-bottom: 0;
+  }
+
+  .right-panel {
+    margin: 0;
+  }
+
+  .button-group {
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .select-button {
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* Touch-friendly improvements */
+@media (hover: none) {
+  .select-button, .back-button {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* Ensure minimum tap target size for accessibility */
+button, a {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Improve focus states for accessibility */
+button:focus, a:focus {
+  outline: 2px solid #396c03;
+  outline-offset: 2px;
+}
+
+/* Add support for reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

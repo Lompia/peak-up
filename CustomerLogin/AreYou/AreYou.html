@@ -2,44 +2,56 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Are You</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#376C03" />
+  <title>Are You - Peak Up</title>
   <link rel="stylesheet" href="AreYou.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
-  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-  <div class="areyou-container">
-    <div class="left-panel">
-      <div class="overlay"></div>
-      <h2 class="welcome-text">Welcome to</h2>
-      <div class="logo-circle">
+  <main class="areyou-container">
+    <section class="left-panel">
+      <div class="overlay" aria-hidden="true"></div>
+      <h1 class="welcome-text">Welcome to</h1>
+      <div class="logo-circle" role="img" aria-label="Peak Up Logo">
         <img src="../../FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo-image">
       </div>
       <div class="bottom-logos">
-        <img src="../../FinalAssets/faspec.jpg" alt="Logo 1" class="bottom-logo">
-        <img src="../../FinalAssets/ustplogopng.png" alt="Logo 2" class="bottom-logo">
+        <img src="../../FinalAssets/faspec.jpg" alt="FASPEC Logo" class="bottom-logo">
+        <img src="../../FinalAssets/ustplogopng.png" alt="USTP Logo" class="bottom-logo">
       </div>
-    </div>
-    <div class="right-panel">
-      <a href="../../index.html" class="exit-button">&times;</a>
+    </section>
+
+    <section class="right-panel">
+      <!-- EXIT BUTTON REMOVED -->
+
       <div class="selection-container">
-        <h3>Are you a:</h3>
-        <div class="button-group">
-          <button onclick="location.href='../../Student/StudentSignUp/StudentSignUp.html'" class="select-button">Student</button>
-          <button onclick="location.href='../../Faculty/FacultySignUp/FacultySignUp.html'" class="select-button">Faculty Staff</button>
+        <h2>Are you a:</h2>
+        <div class="button-group" role="group" aria-label="User type selection">
+          <button onclick="location.href='../../Student/StudentSignUp/StudentSignUp.html'" 
+                  class="select-button" 
+                  type="button">
+            Student
+          </button>
+          <button onclick="location.href='../../Faculty/FacultySignUp/FacultySignUp.html'" 
+                  class="select-button" 
+                  type="button">
+            Faculty Staff
+          </button>
         </div>
       </div>
 
       <div class="form-actions">
-        <button id="back-button" class="back-button">
-          <i class="fas fa-arrow-left"></i> Back
+        <button id="back-button" class="back-button" type="button">
+          <i class="fas fa-arrow-left" aria-hidden="true"></i>
+          Back
         </button>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
   <script src="AreYou.js"></script>
 </body>
