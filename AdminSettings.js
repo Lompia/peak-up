@@ -41,14 +41,7 @@ const updatePasswordBtn = document.querySelector('.security-settings .save-btn')
 const profileSaveBtn = document.querySelector('.profile-form .save-btn');
 const systemSaveBtn = document.querySelector('.system-settings .save-btn');
 
-// Check authentication state
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        loadUserSettings(user);
-    } else {
-        window.location.href = 'index.html';
-    }
-});
+
 
 // Load user settings
 async function loadUserSettings(user) {
