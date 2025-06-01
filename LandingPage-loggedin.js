@@ -86,7 +86,7 @@ async function updateNotificationBadge() {
     const existingBadge = notificationButton.querySelector('.notification-badge');
     if (existingBadge) existingBadge.remove();
 
-    // Query ready orders from orders collection
+    // Query orders from orders collection
     const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
     const q = query(
       collection(db, 'orders'),
@@ -94,17 +94,18 @@ async function updateNotificationBadge() {
     );
     const snapshot = await getDocs(q);
 
-    // Filter for current user and status === "ready"
-    const readyOrders = [];
+    // Filter for current user and relevant statuses
+    const relevantOrders = [];
     snapshot.forEach(doc => {
       const order = doc.data();
       if (
         order.userId === currentUser.uid ||
         order.studentId === currentUser.uid ||
-        order.user === currentUser.uid
+        order.user === currentUser.uid ||
+        order.vendorId === currentUser.uid
       ) {
-        if (order.status === "ready") {
-          readyOrders.push({ id: doc.id, ...order });
+        if (order.status === "ready" || order.status === "pending") {
+          relevantOrders.push({ id: doc.id, ...order });
         }
       }
     });
@@ -112,20 +113,20 @@ async function updateNotificationBadge() {
     // Get the last clear time from localStorage
     const clearTime = parseInt(localStorage.getItem('notificationClearTime') || '0', 10);
 
-    // Only count orders that became ready after the clear time
-    const filteredOrders = readyOrders.filter(order => {
-      let readyDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
-      if (readyDate && readyDate.toDate) readyDate = readyDate.toDate();
-      else if (typeof readyDate === 'string') readyDate = new Date(readyDate);
-      else if (!readyDate) readyDate = new Date();
-      return readyDate.getTime() > clearTime;
+    // Only count orders that became relevant after the clear time
+    const filteredOrders = relevantOrders.filter(order => {
+      let orderDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
+      return orderDate.getTime() > clearTime;
     });
 
-    const readyCount = filteredOrders.length;
-    if (readyCount > 0) {
+    const orderCount = filteredOrders.length;
+    if (orderCount > 0) {
       const badge = document.createElement('div');
       badge.className = 'notification-badge';
-      badge.textContent = readyCount > 99 ? '99+' : readyCount;
+      badge.textContent = orderCount > 99 ? '99+' : orderCount;
       notificationButton.appendChild(badge);
     }
   } catch (error) {
@@ -138,31 +139,35 @@ async function loadNotifications() {
   try {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
+
     const notificationsContainer = document.querySelector('.notifications-container');
     const emptyState = document.querySelector('.notification-empty-state');
     if (!notificationsContainer || !emptyState) return;
+
+    // Clear existing notifications
     notificationsContainer.innerHTML = '';
     notificationsContainer.appendChild(emptyState);
 
-    // Query for all orders with status in ["to-pick-up", "ready", "pending", "preparing"]
+    // Query orders from orders collection
     const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
     const q = query(
-      collection(db, "orders"),
-      where("status", "in", validStatuses)
+      collection(db, 'orders'),
+      where('status', 'in', validStatuses)
     );
     const snapshot = await getDocs(q);
 
-    // Filter for orders belonging to the current user and status === "ready"
-    const readyOrders = [];
+    // Filter for current user and relevant statuses
+    const relevantOrders = [];
     snapshot.forEach(doc => {
       const order = doc.data();
       if (
         order.userId === currentUser.uid ||
         order.studentId === currentUser.uid ||
-        order.user === currentUser.uid
+        order.user === currentUser.uid ||
+        order.vendorId === currentUser.uid
       ) {
-        if (order.status === "ready") {
-          readyOrders.push({ id: doc.id, ...order });
+        if (order.status === "ready" || order.status === "pending") {
+          relevantOrders.push({ id: doc.id, ...order });
         }
       }
     });
@@ -170,13 +175,13 @@ async function loadNotifications() {
     // Get the last clear time from localStorage
     const clearTime = parseInt(localStorage.getItem('notificationClearTime') || '0', 10);
 
-    // Only show orders that became ready after the clear time
-    const filteredOrders = readyOrders.filter(order => {
-      let readyDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
-      if (readyDate && readyDate.toDate) readyDate = readyDate.toDate();
-      else if (typeof readyDate === 'string') readyDate = new Date(readyDate);
-      else if (!readyDate) readyDate = new Date();
-      return readyDate.getTime() > clearTime;
+    // Only show orders that became relevant after the clear time
+    const filteredOrders = relevantOrders.filter(order => {
+      let orderDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
+      return orderDate.getTime() > clearTime;
     });
 
     // Sort by date descending (newest first)
@@ -194,13 +199,13 @@ async function loadNotifications() {
 
     filteredOrders.forEach(order => {
       // Format date
-      let readyDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
-      if (readyDate && readyDate.toDate) readyDate = readyDate.toDate();
-      else if (typeof readyDate === 'string') readyDate = new Date(readyDate);
-      else if (!readyDate) readyDate = new Date();
+      let orderDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
       const formattedDate = new Intl.DateTimeFormat('en-US', {
         month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
-      }).format(readyDate);
+      }).format(orderDate);
 
       // Get order contents (items)
       let itemsHtml = '';
@@ -225,18 +230,34 @@ async function loadNotifications() {
       notificationEl.addEventListener('mouseout', () => {
         notificationEl.style.backgroundColor = 'transparent';
       });
+
+      // Determine notification title based on order status and user role
+      let notificationTitle = '';
+      if (order.vendorId === currentUser.uid) {
+        notificationTitle = `New ${order.status} order #${order.orderNumber || order.id}`;
+      } else {
+        notificationTitle = `Order #${order.orderNumber || order.id} is ${order.status}`;
+      }
+
       notificationEl.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
           <div>
-            <h4 style="margin: 0 0 4px 0; font-size: 14px; color: #333;">Order #${order.orderNumber || order.id} is ready for pickup</h4>
-            <div style="font-size: 13px; color: #666; margin-bottom: 2px;">Ready: ${formattedDate}</div>
+            <h4 style="margin: 0 0 4px 0; font-size: 14px; color: #333;">${notificationTitle}</h4>
+            <div style="font-size: 13px; color: #666; margin-bottom: 2px;">Date: ${formattedDate}</div>
             <div style="font-size: 13px; color: #666;">${itemsHtml}</div>
           </div>
         </div>
       `;
+
+      // Set click handler based on user role
       notificationEl.addEventListener('click', () => {
-        window.location.href = `Student/StudentOrder/StudentOrder.html?orderId=${order.id}`;
+        if (order.vendorId === currentUser.uid) {
+          window.location.href = `Vendor/VendorOrder/VendorOrder.html?orderId=${order.id}`;
+        } else {
+          window.location.href = `Student/StudentOrder/StudentOrder.html?orderId=${order.id}`;
+        }
       });
+
       notificationsContainer.appendChild(notificationEl);
     });
   } catch (error) {
