@@ -14,6 +14,44 @@ document.addEventListener('DOMContentLoaded', function () {
     cor: null
   };
 
+  // Store form data when page loads
+  window.addEventListener('beforeunload', function() {
+    const formData = {
+      schoolId: uploadedFiles.schoolId ? 'uploaded' : null,
+      cor: uploadedFiles.cor ? 'uploaded' : null
+    };
+    sessionStorage.setItem('documentFormData', JSON.stringify(formData));
+  });
+
+  // Restore form data when page loads
+  const restoreFormData = () => {
+    const savedData = sessionStorage.getItem('documentFormData');
+    if (savedData) {
+      const formData = JSON.parse(savedData);
+      if (formData.schoolId === 'uploaded') {
+        schoolIdDisplay.innerHTML = `
+          <div class="file-tag">
+            📄 Previously uploaded file
+            <button type="button" class="remove-button" data-key="schoolId">✖</button>
+          </div>
+        `;
+        schoolIdInput.classList.add('hidden');
+      }
+      if (formData.cor === 'uploaded') {
+        corDisplay.innerHTML = `
+          <div class="file-tag">
+            📄 Previously uploaded file
+            <button type="button" class="remove-button" data-key="cor">✖</button>
+          </div>
+        `;
+        corInput.classList.add('hidden');
+      }
+    }
+  };
+
+  // Call restore function when page loads
+  restoreFormData();
+
   function handleFileUpload(input, key, displayElement, errorElement) {
     const file = input.files[0];
     if (!file) return;
@@ -69,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Form submission
-  form.addEventListener('submit', function (e) {
+  form.addEventListener('submit', async function (e) {
     e.preventDefault();
 
     let valid = true;
@@ -92,7 +130,47 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!valid) return;
 
-    // Simulate submission or navigate
-    window.location.href = '../FacultyProfile/FacultyProfile.html';
+    try {
+      // Get the stored user data
+      const tempUserData = JSON.parse(sessionStorage.getItem('tempUserData'));
+      const tempUserId = sessionStorage.getItem('tempUserId');
+
+      if (!tempUserData || !tempUserId) {
+        throw new Error('User data not found. Please try signing up again.');
+      }
+
+      // Upload documents to Firebase Storage
+      const storage = getStorage();
+      const schoolIdRef = ref(storage, `documents/${tempUserId}/schoolId.pdf`);
+      const corRef = ref(storage, `documents/${tempUserId}/cor.pdf`);
+
+      await uploadBytes(schoolIdRef, uploadedFiles.schoolId);
+      await uploadBytes(corRef, uploadedFiles.cor);
+
+      // Get download URLs
+      const schoolIdUrl = await getDownloadURL(schoolIdRef);
+      const corUrl = await getDownloadURL(corRef);
+
+      // Add document URLs to user data
+      tempUserData.documents = {
+        schoolId: schoolIdUrl,
+        cor: corUrl,
+        uploadedAt: new Date().toISOString()
+      };
+
+      // Upload user data to Firestore
+      await setDoc(doc(db, 'faculty', tempUserId), tempUserData);
+
+      // Clear temporary data
+      sessionStorage.removeItem('tempUserData');
+      sessionStorage.removeItem('tempUserId');
+      sessionStorage.removeItem('documentFormData');
+
+      // Redirect to profile page
+      window.location.href = '../FacultyProfile/FacultyProfile.html';
+    } catch (error) {
+      console.error('Error uploading documents:', error);
+      alert('Error uploading documents. Please try again.');
+    }
   });
 });

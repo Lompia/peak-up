@@ -141,7 +141,7 @@ function clearError(input) {
 
 function validateNameInput(input) {
   if (!input) return false;
-  return /^[A-Za-z]+$/.test(input.value.trim());
+  return /^[A-Za-z\s]+$/.test(input.value.trim());
 }
 
 function validateMiddleInitial(input) {
@@ -240,6 +240,44 @@ document.addEventListener('DOMContentLoaded', function() {
   const passwordRules = document.getElementById('password-rules');
   const nextButton = document.getElementById('submitButton');
 
+  // Store form data when navigating away
+  window.addEventListener('beforeunload', function() {
+    const formData = {
+      familyName: familyNameInput.value,
+      givenName: givenNameInput.value,
+      middleInitial: middleInitialInput.value,
+      age: ageInput.value,
+      facultyId: facultyIdInput.value,
+      birthDate: birthDateInput.value,
+      sex: sexSelect.value,
+      email: emailInput.value,
+      password: password.value,
+      confirmPassword: confirmPassword.value
+    };
+    sessionStorage.setItem('signupFormData', JSON.stringify(formData));
+  });
+
+  // Restore form data when page loads
+  const restoreFormData = () => {
+    const savedData = sessionStorage.getItem('signupFormData');
+    if (savedData) {
+      const formData = JSON.parse(savedData);
+      familyNameInput.value = formData.familyName;
+      givenNameInput.value = formData.givenName;
+      middleInitialInput.value = formData.middleInitial;
+      ageInput.value = formData.age;
+      facultyIdInput.value = formData.facultyId;
+      birthDateInput.value = formData.birthDate;
+      sexSelect.value = formData.sex;
+      emailInput.value = formData.email;
+      password.value = formData.password;
+      confirmPassword.value = formData.confirmPassword;
+    }
+  };
+
+  // Call restore function when page loads
+  restoreFormData();
+
   initializePasswordFields();
 
   if (ageInput) {
@@ -307,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function() {
   [familyNameInput, givenNameInput].forEach(input => {
     if (input) {
       input.addEventListener('input', function() {
-        this.value = this.value.replace(/[^A-Za-z]/g, '');
+        this.value = this.value.replace(/[^A-Za-z\s]/g, '');
       });
     }
   });
@@ -479,7 +517,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     if (!isValid) {
-     
       if (nextButton) {
         nextButton.disabled = false;
         nextButton.innerHTML = 'Next';
@@ -497,15 +534,7 @@ document.addEventListener('DOMContentLoaded', function() {
       const email = emailInput.value.trim();
       const passwordValue = password.value;
 
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        passwordValue
-      );
-
-      // Hash the password before storing
-      const hashedPassword = btoa(passwordValue);
-      
+      // Store user data temporarily in sessionStorage
       const userData = {
         personal: {
           familyName: familyNameInput.value.trim(),
@@ -520,21 +549,18 @@ document.addEventListener('DOMContentLoaded', function() {
         },
         account: {
           email: email,
-          passwordHash: hashedPassword, // Store hashed password
+          passwordHash: btoa(passwordValue),
           createdAt: new Date().toISOString(),
           userType: 'faculty',
-          status: 'pending',
-          uid: userCredential.user.uid,
-          passwordMetadata: {
-            lastChanged: new Date().toISOString(),
-            strength: checkPasswordStrength(passwordValue).score
-          }
+          status: 'pending'
         }
       };
 
-      await setDoc(doc(db, 'faculty', userCredential.user.uid), userData);
+      // Store data in sessionStorage
+      sessionStorage.setItem('tempUserData', JSON.stringify(userData));
 
-      sessionStorage.setItem('tempUserId', userCredential.user.uid);
+      // Clear the form data from sessionStorage
+      sessionStorage.removeItem('signupFormData');
 
       window.location.href = '../DocumentSubFaculty/DocumentSubFaculty.html';
       
@@ -547,22 +573,7 @@ document.addEventListener('DOMContentLoaded', function() {
         nextButton.style.opacity = '1';
       }
       
-      switch (error.code) {
-        case 'auth/email-already-in-use':
-          showError(emailInput, 'This email is already registered');
-          break;
-        case 'auth/weak-password':
-          showError(password, 'Password should be at least 8 characters');
-          break;
-        case 'auth/invalid-email':
-          showError(emailInput, 'Please enter a valid email');
-          break;
-        case 'auth/operation-not-allowed':
-          showError(emailInput, 'Account creation is currently disabled');
-          break;
-        default:
-          showError(emailInput, 'Registration failed. Please try again.');
-      }
+      showError(emailInput, 'Registration failed. Please try again.');
     }
   });
 });
