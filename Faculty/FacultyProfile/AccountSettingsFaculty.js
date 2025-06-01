@@ -952,7 +952,6 @@ function showMessage(message, type = 'success') {
     messageContainer.innerHTML = '';
     
     // Set message content and style based on type
-    messageElement.textContent = message;
     messageElement.style.backgroundColor = type === "success" ? "#4CAF50" : type === "error" ? "#F44336" : "#2196F3";
     messageElement.style.color = "white";
     messageElement.style.padding = "10px 20px";
@@ -987,7 +986,7 @@ function showMessage(message, type = 'success') {
   closeButton.onclick = () => messageElement.remove()
   messageElement.appendChild(closeButton)
   
-  // Add to container
+  // Add to container (only ONCE)
   messageContainer.appendChild(messageElement)
   
   // Auto remove after 5 seconds
@@ -1214,7 +1213,6 @@ function resetPasswordFields() {
   }
   
   // Reset password strength meter
-  updateStrengthMeter(0, 'Weak')
   resetPasswordRequirements()
   
   // Hide password change fields
@@ -1559,11 +1557,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const editButton = document.querySelector(`.btn-edit[data-section="${section}"]`)
 
       try {
-        showLoadingState(true)
         this.disabled = true
         this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...'
 
-        await updateUserSettings(section)
+        await saveChanges(section)
 
         this.style.display = "none"
         if (editButton) {
@@ -1578,7 +1575,6 @@ document.addEventListener("DOMContentLoaded", () => {
       } finally {
         this.disabled = false
         this.innerHTML = '<i class="fas fa-save"></i> Save'
-        showLoadingState(false)
       }
     })
   })
@@ -1608,3 +1604,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 })
+
+// Add this function to reset password requirements UI
+function resetPasswordRequirements() {
+  document.querySelectorAll('.requirement-item').forEach(item => {
+    item.classList.remove('valid');
+    const icon = item.querySelector('.requirement-icon');
+    if (icon) {
+      icon.className = 'fas fa-check requirement-icon';
+      icon.style.color = '';
+    }
+  });
+}
