@@ -634,7 +634,7 @@ function initializeOrderPage(auth, db) {
     }, 5000);
   }
 
-  // Function to display receipts in a grid layout
+  // Function to display receipts grouped by date
   function displayReceipts(docs, container, db) {
     container.innerHTML = '' // Clear loading indicator
 
@@ -649,28 +649,56 @@ function initializeOrderPage(auth, db) {
       return
     }
 
-    // Create a grid container for receipts
-    const grid = document.createElement('div')
-    grid.className = 'receipts-grid'
+    // Group orders by date
+    const ordersByDate = {}
     
-    // Add some basic styles if not already in CSS
-    grid.style.display = 'grid'
-    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))'
-    grid.style.gap = '20px'
-    grid.style.padding = '20px'
-    grid.style.width = '100%'
-    grid.style.boxSizing = 'border-box'
-
-    // Process each order and create a receipt card
     docs.forEach(doc => {
       const order = { id: doc.id, ...doc.data() }
-      const receiptCard = createReceiptCard(order)
-      if (receiptCard) {
-        grid.appendChild(receiptCard)
+      const orderDate = order.createdAt ? order.createdAt.toDate() : new Date()
+      
+      // Format date as YYYY-MM-DD for grouping
+      const dateKey = orderDate.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric'
+      })
+      
+      if (!ordersByDate[dateKey]) {
+        ordersByDate[dateKey] = []
       }
+      
+      ordersByDate[dateKey].push(order)
     })
-
-    container.appendChild(grid)
+    
+    // Create a container for all receipts
+    const receiptsContainer = document.createElement('div')
+    receiptsContainer.className = 'receipts-container'
+    
+    // Sort dates in descending order (newest first)
+    const sortedDates = Object.keys(ordersByDate).sort((a, b) => {
+      return new Date(b) - new Date(a)
+    })
+    
+    // Create sections for each date
+    sortedDates.forEach(dateKey => {
+      // Create date header
+      const dateHeader = document.createElement('div')
+      dateHeader.className = 'receipts-date-header'
+      dateHeader.textContent = dateKey
+      receiptsContainer.appendChild(dateHeader)
+      
+      // Create order cards for this date
+      const ordersForDate = ordersByDate[dateKey]
+      ordersForDate.forEach(order => {
+        const receiptCard = createReceiptCard(order)
+        if (receiptCard) {
+          receiptsContainer.appendChild(receiptCard)
+        }
+      })
+    })
+    
+    container.appendChild(receiptsContainer)
   }
 
   // Function to create a receipt card
@@ -682,29 +710,24 @@ function initializeOrderPage(auth, db) {
     // Format order date
     const orderDate = order.createdAt ? order.createdAt.toDate() : new Date()
     const formattedDate = orderDate.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
+      hour12: true
     })
     
     // Calculate total amount
     let totalAmount = 0
     let itemsHtml = ''
     
-    if (order.items && Array.isArray(order.items)) {
+    if (order.items && order.items.length > 0) {
       order.items.forEach(item => {
-        const itemTotal = item.price * (item.quantity || 1)
+        const itemTotal = item.price * item.quantity
         totalAmount += itemTotal
         
         itemsHtml += `
           <div class="receipt-item">
-            <div class="receipt-item-name">
-              <span class="receipt-item-quantity">${item.quantity}x</span>
-              ${item.name}
-            </div>
-            <div class="receipt-item-price">₱${itemTotal.toFixed(2)}</div>
+            <div class="item-name">${item.quantity}x ${item.name}</div>
+            <div class="item-price">₱${itemTotal.toFixed(2)}</div>
           </div>
         `
       })
@@ -713,7 +736,8 @@ function initializeOrderPage(auth, db) {
     // Set the card HTML
     card.innerHTML = `
       <div class="receipt-header">
-        <div class="receipt-title">Order #${order.id.substring(0, 8).toUpperCase()}</div>
+        <div class="receipt-title">Order #${order.id.substring(0, 6).toUpperCase()}</div>
+        <div class="receipt-status">COMPLETED</div>
         <div class="receipt-date">${formattedDate}</div>
       </div>
       <div class="receipt-body">
@@ -721,8 +745,8 @@ function initializeOrderPage(auth, db) {
       </div>
       <div class="receipt-footer">
       <div class="receipt-total">
-        <span>Total</span>
-        <span>₱${totalAmount.toFixed(2)}</span>
+        <span>Total Amount:</span>
+        <span class="receipt-amount" style="color: green;">₱${totalAmount.toFixed(2)}</span>
       </div>
     </div>
     `

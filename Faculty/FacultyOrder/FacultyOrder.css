@@ -906,14 +906,23 @@ body {
   font-weight: normal;
 }
 
-/* Receipts Grid */
-.receipts-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
-  padding: 20px;
+/* Receipts Container */
+.receipts-container {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   box-sizing: border-box;
+  padding: 15px;
+}
+
+/* Date Headers */
+.receipts-date-header {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin: 25px 0 15px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e0e0e0;
 }
 
 /* Receipt Card */
@@ -923,6 +932,9 @@ body {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
+  margin-bottom: 15px;
+  width: 100%;
+  max-width: 600px;
 }
 
 .receipt-card:hover {
@@ -934,6 +946,9 @@ body {
   padding: 15px 20px;
   border-bottom: 1px solid #f0f0f0;
   background-color: #f9f9f9;
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 .receipt-title {
@@ -941,6 +956,19 @@ body {
   font-weight: 600;
   color: #333;
   margin-bottom: 5px;
+}
+
+.receipt-status {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  color: #2e7d32;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: #e8f5e9;
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid #2e7d32;
 }
 
 .receipt-date {
@@ -997,6 +1025,11 @@ body {
   font-size: 16px;
   margin-bottom: 15px;
   color: #333;
+}
+
+.receipt-amount {
+  color: #2e7d32;
+  font-weight: 700;
 }
 
 .receipt-order-again-btn {
