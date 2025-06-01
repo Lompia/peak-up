@@ -676,6 +676,24 @@ body {
   background-color: #fafaf7;
   padding: 15px 20px;
   border-top: 1px solid #e0e0e0;
+  position: relative;
+}
+
+/* Completed Badge */
+.completed-badge {
+  position: absolute;
+  top: 10px;
+  left: 15px;
+  color: #2e7d32; /* Green text color */
+  padding: 4px 10px;
+  border-radius: 12px; /* Circular border */
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid #2e7d32; /* 1px green border */
+  background-color: transparent; /* Transparent background */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .order-total {

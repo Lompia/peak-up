@@ -440,22 +440,16 @@ function initializeOrderPage(auth, db) {
           }
         })
       }
-    } else if (orderData.status === "cancelled") {
-      // For cancelled orders, show the cancellation details
+    } else if (orderData.status === "completed") {
+      // For completed orders, show the Order Again button
       const orderFooter = orderCard.querySelector(".order-card-footer")
       if (orderFooter) {
-        const cancellationReason = orderData.cancellationReason || 'No reason provided';
         orderFooter.innerHTML = `
-          <div class="order-actions" style="margin-bottom: 15px;">
+          <div class="completed-badge">Completed</div>
+          <div class="order-actions">
             <button class="order-again-btn">
               <i class="fas fa-redo"></i> Order Again
             </button>
-          </div>
-          <div class="cancellation-details">
-            <div style="font-weight: bold; margin-bottom: 8px;">Cancellation Details</div>
-            <div class="cancellation-reason-box">
-              ${cancellationReason}
-            </div>
           </div>
         `
 
@@ -468,6 +462,20 @@ function initializeOrderPage(auth, db) {
             window.location.href = "../../MenuList.html"
           })
         }
+      }
+    } else if (orderData.status === "cancelled") {
+      // For cancelled orders, only show the cancellation details
+      const orderFooter = orderCard.querySelector(".order-card-footer")
+      if (orderFooter) {
+        const cancellationReason = orderData.cancellationReason || 'No reason provided';
+        orderFooter.innerHTML = `
+          <div class="cancellation-details">
+            <div style="font-weight: bold; margin-bottom: 8px;">Cancellation Details</div>
+            <div class="cancellation-reason-box">
+              ${cancellationReason}
+            </div>
+          </div>
+        `
       }
     }
 
@@ -712,23 +720,12 @@ function initializeOrderPage(auth, db) {
         ${itemsHtml}
       </div>
       <div class="receipt-footer">
-        <div class="receipt-total">
-          <span>Total</span>
-          <span>₱${totalAmount.toFixed(2)}</span>
-        </div>
-        <button class="receipt-order-again-btn">
-          <i class="fas fa-redo"></i> Order Again
-        </button>
+      <div class="receipt-total">
+        <span>Total</span>
+        <span>₱${totalAmount.toFixed(2)}</span>
       </div>
+    </div>
     `
-    
-    // Add event listener for Order Again button
-    const orderAgainBtn = card.querySelector('.receipt-order-again-btn')
-    if (orderAgainBtn) {
-      orderAgainBtn.addEventListener('click', () => {
-        window.location.href = "../../MenuList.html"
-      })
-    }
     
     return card
   }
