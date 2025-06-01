@@ -109,15 +109,25 @@ function initializeOrderPage(auth, db) {
 
       // Update active tab content
       const tabId = button.getAttribute("data-tab")
-      tabContents.forEach((content) => content.classList.remove("active"))
-      document.getElementById(`${tabId}-content`).classList.add("active")
+      const contentId = `${tabId}-content`
+      
+      // Hide all tab contents first
+      tabContents.forEach((content) => {
+        content.classList.remove("active")
+      })
+      
+      // Show the selected tab content
+      const activeContent = document.getElementById(contentId)
+      if (activeContent) {
+        activeContent.classList.add("active")
+      }
 
       // Update the tab header text
       if (tabHeader) {
-        tabHeader.textContent = tabId
-          .split("-")
-          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(" ")
+        const displayText = tabId === 'to-pick-up' ? 'To Pick Up' : 
+                         tabId === 'receipts' ? 'Receipts' :
+                         tabId.charAt(0).toUpperCase() + tabId.slice(1)
+        tabHeader.textContent = displayText
       }
 
       // Load orders for the selected tab
@@ -229,6 +239,7 @@ function initializeOrderPage(auth, db) {
       "to-pick-up": "ready",
       completed: "completed",
       cancelled: "cancelled",
+      receipts: "completed" // For receipts tab, we'll show completed orders
     }
 
     const contentDiv = document.getElementById(`${status}-content`)
@@ -240,23 +251,48 @@ function initializeOrderPage(auth, db) {
     contentDiv.innerHTML = '<div class="loader-container"><div class="loader"></div></div>'
 
     try {
-      // First try to get orders without ordering to avoid index error
-      let ordersQuery
+      let ordersQuery;
+      
+      if (status === 'receipts') {
+        // For receipts tab, get all completed orders
+        try {
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "==", statusMap[status])
+            .orderBy("createdAt", "desc")
+            .get();
+            
+          displayReceipts(ordersQuery.docs, contentDiv, db);
+          return;
+        } catch (error) {
+          console.error("Error loading receipts:", error);
+          contentDiv.innerHTML = `
+            <div class="error-message">
+              <i class="fas fa-exclamation-circle"></i>
+              <p>Error loading receipts. Please try again later.</p>
+            </div>
+          `;
+          return;
+        }
+      }
+      
+      // For other tabs, load orders as before
       try {
         ordersQuery = await db
           .collection("orders")
           .where("userId", "==", userId)
           .where("status", "==", statusMap[status])
           .orderBy("createdAt", "desc")
-          .get()
+          .get();
       } catch (indexError) {
-        console.log("Index error, falling back to unordered query:", indexError)
+        console.log("Index error, falling back to unordered query:", indexError);
         // If there's an index error, fall back to just filtering without sorting
         ordersQuery = await db
           .collection("orders")
           .where("userId", "==", userId)
           .where("status", "==", statusMap[status])
-          .get()
+          .get();
       }
 
       contentDiv.innerHTML = "" // Clear loading indicator
@@ -433,31 +469,6 @@ function initializeOrderPage(auth, db) {
           })
         }
       }
-    } else if (orderData.status === "completed") {
-      // For completed orders, show the new footer
-      const orderFooter = orderCard.querySelector(".order-card-footer")
-      if (orderFooter) {
-        orderFooter.innerHTML = `
-          <div class="order-status">
-            <span class="status-badge">Order Completed</span>
-          </div>
-          <div class="order-actions">
-            <button class="order-again-btn">
-              <i class="fas fa-redo"></i> Order Again
-            </button>
-          </div>
-        `
-
-        // Add event listener for Order Again button
-        const orderAgainBtn = orderFooter.querySelector(".order-again-btn")
-        if (orderAgainBtn) {
-          orderAgainBtn.addEventListener("click", (e) => {
-            e.stopPropagation()
-            // Redirect to menu page to place a new order
-            window.location.href = "../../MenuList.html"
-          })
-        }
-      }
     }
 
     return orderCard.firstElementChild
@@ -613,6 +624,113 @@ function initializeOrderPage(auth, db) {
       // Remove after fade out
       setTimeout(() => messageDiv.remove(), 300);
     }, 5000);
+  }
+
+  // Function to display receipts in a grid layout
+  function displayReceipts(docs, container, db) {
+    container.innerHTML = '' // Clear loading indicator
+
+    if (!docs || docs.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <i class="fas fa-receipt"></i>
+          <p>No receipts found</p>
+          <p class="empty-state-subtext">Your completed orders will appear here</p>
+        </div>
+      `
+      return
+    }
+
+    // Create a grid container for receipts
+    const grid = document.createElement('div')
+    grid.className = 'receipts-grid'
+    
+    // Add some basic styles if not already in CSS
+    grid.style.display = 'grid'
+    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))'
+    grid.style.gap = '20px'
+    grid.style.padding = '20px'
+    grid.style.width = '100%'
+    grid.style.boxSizing = 'border-box'
+
+    // Process each order and create a receipt card
+    docs.forEach(doc => {
+      const order = { id: doc.id, ...doc.data() }
+      const receiptCard = createReceiptCard(order)
+      if (receiptCard) {
+        grid.appendChild(receiptCard)
+      }
+    })
+
+    container.appendChild(grid)
+  }
+
+  // Function to create a receipt card
+  function createReceiptCard(order) {
+    // Create receipt card element
+    const card = document.createElement('div')
+    card.className = 'receipt-card'
+    
+    // Format order date
+    const orderDate = order.createdAt ? order.createdAt.toDate() : new Date()
+    const formattedDate = orderDate.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+    
+    // Calculate total amount
+    let totalAmount = 0
+    let itemsHtml = ''
+    
+    if (order.items && Array.isArray(order.items)) {
+      order.items.forEach(item => {
+        const itemTotal = item.price * (item.quantity || 1)
+        totalAmount += itemTotal
+        
+        itemsHtml += `
+          <div class="receipt-item">
+            <div class="receipt-item-name">
+              <span class="receipt-item-quantity">${item.quantity}x</span>
+              ${item.name}
+            </div>
+            <div class="receipt-item-price">₱${itemTotal.toFixed(2)}</div>
+          </div>
+        `
+      })
+    }
+    
+    // Set the card HTML
+    card.innerHTML = `
+      <div class="receipt-header">
+        <div class="receipt-title">Order #${order.id.substring(0, 8).toUpperCase()}</div>
+        <div class="receipt-date">${formattedDate}</div>
+      </div>
+      <div class="receipt-body">
+        ${itemsHtml}
+      </div>
+      <div class="receipt-footer">
+        <div class="receipt-total">
+          <span>Total</span>
+          <span>₱${totalAmount.toFixed(2)}</span>
+        </div>
+        <button class="receipt-order-again-btn">
+          <i class="fas fa-redo"></i> Order Again
+        </button>
+      </div>
+    `
+    
+    // Add event listener for Order Again button
+    const orderAgainBtn = card.querySelector('.receipt-order-again-btn')
+    if (orderAgainBtn) {
+      orderAgainBtn.addEventListener('click', () => {
+        window.location.href = "../../MenuList.html"
+      })
+    }
+    
+    return card
   }
 
   // Function to show message toast
