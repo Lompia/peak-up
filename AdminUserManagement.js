@@ -43,14 +43,7 @@ let users = [];
 let pendingUsers = [];
 
 // Check authentication state
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    currentUser = user;
-    initializePage();
-  } else {
-    window.location.href = 'AdminLogin.html';
-  }
-});
+
 
 // Initialize page
 async function initializePage() {

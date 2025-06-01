@@ -552,6 +552,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const menuItems = document.querySelectorAll(".menu-item")
     menuItems.forEach((item) => {
       item.addEventListener("click", (e) => {
+        // Don't do anything if cart is open
+        if (isCartOpen) return;
+        
         // Only handle click if we're not dragging and the click wasn't on the heart icon
         if (item.getAttribute("data-dragging") !== "true" && 
             !e.target.closest('.favorite-icon') && 
@@ -849,29 +852,81 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   
+  // Function to clear the cart
+  function clearCart() {
+    if (cartItems.length === 0) return;
+    
+    // Show confirmation modal
+    const confirmationModal = document.getElementById('confirmation-modal');
+    confirmationModal.classList.add('active');
+    
+    // Handle confirm button click
+    const confirmBtn = document.getElementById('confirm-clear');
+    const cancelBtn = document.getElementById('cancel-clear');
+    
+    const confirmHandler = () => {
+      cartItems = [];
+      localStorage.setItem("cartItems", JSON.stringify(cartItems));
+      updateCartCount();
+      updateCartDisplay();
+      showMessage('Cart cleared successfully', 'success');
+      closeConfirmationModal();
+    };
+    
+    const closeConfirmationModal = () => {
+      confirmationModal.classList.remove('active');
+      confirmBtn.removeEventListener('click', confirmHandler);
+      cancelBtn.removeEventListener('click', closeConfirmationModal);
+      window.removeEventListener('keydown', handleEscapeKey);
+    };
+    
+    const handleEscapeKey = (e) => {
+      if (e.key === 'Escape') {
+        closeConfirmationModal();
+      }
+    };
+    
+    confirmBtn.addEventListener('click', confirmHandler);
+    cancelBtn.addEventListener('click', closeConfirmationModal);
+    window.addEventListener('keydown', handleEscapeKey);
+    
+    // Close modal when clicking outside the content
+    confirmationModal.addEventListener('click', (e) => {
+      if (e.target === confirmationModal) {
+        closeConfirmationModal();
+      }
+    });
+  }
+
   // Function to initialize cart
   function initializeCart() {
-    const cartIcon = document.getElementById("cart-icon")
-    const cartModal = document.getElementById("cart-modal")
-    const closeCart = document.getElementById("close-cart")
-    const checkoutBtn = document.getElementById("checkout-btn")
+    const cartIcon = document.getElementById("cart-icon");
+    const cartModal = document.getElementById("cart-modal");
+    const closeCart = document.getElementById("close-cart");
+    const checkoutBtn = document.getElementById("checkout-btn");
+    const clearCartBtn = document.getElementById("clear-cart");
 
     // Update cart count
-    updateCartCount()
+    updateCartCount();
 
     // Set up cart icon click handler
     if (cartIcon) {
-      cartIcon.addEventListener("click", toggleCart)
+      cartIcon.addEventListener("click", toggleCart);
     }
 
     // Set up close cart button
     if (closeCart) {
-      closeCart.addEventListener("click", toggleCart)
+      closeCart.addEventListener("click", toggleCart);
     }
 
     // Set up checkout button
     if (checkoutBtn) {
-      checkoutBtn.addEventListener("click", handleCheckout)
+      checkoutBtn.addEventListener("click", handleCheckout);
+    }
+    
+    // Set up clear cart button
+    if (clearCartBtn) {
+      clearCartBtn.addEventListener("click", clearCart);
     }
   }
 
@@ -894,23 +949,39 @@ document.addEventListener("DOMContentLoaded", () => {
   // Function to toggle cart modal
   function toggleCart() {
     const cartModal = document.getElementById("cart-modal")
+    const cartOverlay = document.getElementById("cart-overlay")
+    const menuItems = document.querySelectorAll(".menu-item")
 
     isCartOpen = !isCartOpen
 
     if (isCartOpen) {
-      // First make it display block, then add the active class for animation
+      // Show overlay and cart modal
+      cartOverlay.style.display = 'block'
       cartModal.style.display = "block"
-      // Give the browser a moment to register the display change
-      setTimeout(() => {
-        cartModal.classList.add("active")
-        updateCartDisplay()
-      }, 10)
+      document.body.classList.add('cart-visible')
+      
+      // Add disabled class to menu items
+      menuItems.forEach(item => item.classList.add('cart-open'))
+      
+      // Trigger reflow and add active class for animation
+      void cartModal.offsetWidth
+      cartModal.classList.add("active")
+      
+      // Update cart display
+      updateCartDisplay()
+      
+      // Close cart when clicking overlay
+      cartOverlay.onclick = () => toggleCart()
     } else {
-      // Remove the active class first (for animation)
+      // Remove active class for animation
       cartModal.classList.remove("active")
-      // Then hide it after the transition completes
+      document.body.classList.remove('cart-visible')
+      
+      // After animation completes, hide elements and remove disabled state
       setTimeout(() => {
         cartModal.style.display = "none"
+        cartOverlay.style.display = 'none'
+        menuItems.forEach(item => item.classList.remove('cart-open'))
       }, 300) // Match this to your CSS transition time
     }
   }
@@ -992,38 +1063,86 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Function to add item to cart
   function addToCart(itemId) {
-    const existingItemIndex = cartItems.findIndex((item) => item.id === itemId)
+    // Find the item in the menu to get its details
+    const menuItem = document.querySelector(`.menu-item[data-id="${itemId}"]`);
+    if (!menuItem) return;
+
+    const itemName = menuItem.dataset.name;
+    
+    // Check if adding this item would exceed the 10-item total limit
+    const currentTotalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
+    if (currentTotalItems >= 10) {
+      showMessage("Maximum of 10 items allowed in cart", "error");
+      return;
+    }
+
+    // Check if item already exists in cart
+    const existingItemIndex = cartItems.findIndex((item) => item.id === itemId);
 
     if (existingItemIndex !== -1) {
-      // If item exists, increase quantity
-      cartItems[existingItemIndex].quantity += 1
-    } else {
-      // Find the item in the menu
-      const menuItem = document.querySelector(`.menu-item[data-id="${itemId}"]`)
-      if (menuItem) {
-        // Add new item with quantity 1
-        cartItems.push({
-          id: itemId,
-          name: menuItem.dataset.name,
-          price: Number.parseFloat(menuItem.dataset.price),
-          image: menuItem.querySelector("img").src,
-          quantity: 1,
-          vendorId: menuItem.dataset.vendorId, // Add vendorId here
-        })
+      // Check if adding one more would exceed the 5-item limit for this specific item
+      if (cartItems[existingItemIndex].quantity >= 5) {
+        showMessage(`Maximum of 5 ${itemName} allowed in cart`, "error");
+        return;
       }
+      // If within limits, increase quantity
+      cartItems[existingItemIndex].quantity += 1;
+    } else {
+      // Add new item with quantity 1
+      cartItems.push({
+        id: itemId,
+        name: itemName,
+        price: Number.parseFloat(menuItem.dataset.price),
+        image: menuItem.querySelector("img").src,
+        quantity: 1,
+        vendorId: menuItem.dataset.vendorId,
+      });
     }
 
     // Save to localStorage
-    localStorage.setItem("cartItems", JSON.stringify(cartItems))
+    localStorage.setItem("cartItems", JSON.stringify(cartItems));
 
     // Update UI
-    updateCartCount()
-    if (isCartOpen) {
-      updateCartDisplay()
+    updateCartCount();
+    
+    // Always open the cart when adding an item
+    if (!isCartOpen) {
+      isCartOpen = true;
+      const cartModal = document.getElementById("cart-modal");
+      const cartOverlay = document.getElementById("cart-overlay");
+      const menuItems = document.querySelectorAll(".menu-item");
+      
+      if (cartModal) {
+        // Show overlay and cart modal
+        cartOverlay.style.display = 'block';
+        cartModal.style.display = "block";
+        document.body.classList.add('cart-visible');
+        
+        // Add disabled class to menu items
+        menuItems.forEach(item => item.classList.add('cart-open'));
+        
+        // Trigger reflow and add active class for animation
+        void cartModal.offsetWidth;
+        cartModal.classList.add("active");
+        
+        // Update cart display
+        updateCartDisplay();
+        
+        // Close cart when clicking overlay
+        cartOverlay.onclick = () => toggleCart();
+      }
+    } else {
+      updateCartDisplay();
     }
 
     // Show success message
-    showMessage(`Added item to cart!`)
+    showMessage(`Added ${itemName} to cart!`);
+    
+    // Scroll to bottom of cart to show the added item
+    const cartItemsContainer = document.getElementById("cart-items");
+    if (cartItemsContainer) {
+      cartItemsContainer.scrollTop = cartItemsContainer.scrollHeight;
+    }
   }
 
   // Function to remove item from cart
@@ -1676,8 +1795,21 @@ document.addEventListener("DOMContentLoaded", () => {
     if (increaseQuantity && itemQuantityInput) {
       increaseQuantity.addEventListener("click", () => {
         const currentValue = Number.parseInt(itemQuantityInput.value) || 1
-        if (currentValue < 99) {
+        if (currentValue < 5) {
           itemQuantityInput.value = currentValue + 1
+        } else {
+          showMessage("Maximum of 5 of the same item allowed", "error")
+        }
+      })
+    }
+    
+    // Prevent manual input above max
+    if (itemQuantityInput) {
+      itemQuantityInput.addEventListener("input", (e) => {
+        const value = Number.parseInt(e.target.value) || 1
+        if (value > 5) {
+          itemQuantityInput.value = 5
+          showMessage("Maximum of 5 of the same item allowed", "error")
         }
       })
     }
@@ -1698,10 +1830,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const quantity = Number.parseInt(itemQuantityInput?.value) || 1
         const existingItemIndex = cartItems.findIndex((item) => item && item.id === currentItem.id)
+        const maxQuantity = 5
+        
+        // Check if adding this quantity would exceed the max
+        const currentQuantity = existingItemIndex !== -1 ? cartItems[existingItemIndex].quantity : 0
+        const newQuantity = currentQuantity + quantity
+        
+        if (newQuantity > maxQuantity) {
+          showMessage(`Maximum of ${maxQuantity} ${currentItem.name} allowed in cart`, "error")
+          return
+        }
 
         if (existingItemIndex !== -1) {
           // If item already exists, increase quantity
-          cartItems[existingItemIndex].quantity += quantity
+          cartItems[existingItemIndex].quantity = newQuantity
         } else {
           // Otherwise add new item with specified quantity
           cartItems.push({
@@ -1856,21 +1998,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Add styles if not already in CSS
     message.style.position = "fixed"
+    message.style.left = "20px"
     message.style.bottom = "20px"
-    message.style.right = "20px"
-    message.style.padding = "12px 20px"
-    message.style.borderRadius = "4px"
+    message.style.width = "calc(25% - 25px)" // 1/4 of screen width minus padding
+    message.style.minWidth = "250px" // Minimum width to prevent getting too narrow
+    message.style.maxWidth = "400px" // Maximum width to prevent getting too wide
+    message.style.padding = "16px 20px"
+    message.style.borderRadius = "8px"
     message.style.backgroundColor = type === "success" ? "#4caf50" : "#f44336"
     message.style.color = "white"
-    message.style.boxShadow = "0 2px 10px rgba(0, 0, 0, 0.2)"
-    message.style.zIndex = "1000"
+    message.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.15)"
+    message.style.zIndex = "2000" // Higher than cart z-index (1001)
     message.style.opacity = "0"
     message.style.transform = "translateY(20px)"
     message.style.transition = "opacity 0.3s ease, transform 0.3s ease"
+    message.style.wordBreak = "break-word"
+    message.style.fontSize = "14px"
+    message.style.fontWeight = "500"
+    message.style.lineHeight = "1.5"
+    message.style.boxSizing = "border-box"
 
     // Add to document
     document.body.appendChild(message)
-
+    
     // Show message
     setTimeout(() => {
       message.style.opacity = "1"
@@ -1882,9 +2032,11 @@ document.addEventListener("DOMContentLoaded", () => {
       message.style.opacity = "0"
       message.style.transform = "translateY(20px)"
       setTimeout(() => {
-        message.remove()
+        if (message.parentNode) {
+          message.remove()
+        }
       }, 300)
-    }, 3000)
+    }, 5000) // Increased display time to 5 seconds
   }
 
   // Function to initialize orders link based on user type
