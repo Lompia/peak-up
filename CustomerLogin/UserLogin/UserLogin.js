@@ -265,15 +265,8 @@ document.addEventListener('DOMContentLoaded', function() {
     
     switch (error.code) {
       case 'auth/user-not-found':
-        errorMessage = 'The email or password you entered is incorrect.';
-        errorField = 'form';
-        failedAttempts = Math.max(0, failedAttempts - 0.5);
-        break;
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
-        errorMessage = 'The password you entered is incorrect.';
-        errorField = 'password';
-        
         incrementFailedAttempts();
         
         const remainingAttempts = MAX_ATTEMPTS - failedAttempts;

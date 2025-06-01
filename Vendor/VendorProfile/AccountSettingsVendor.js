@@ -170,14 +170,58 @@ async function saveSection(section) {
   const data = {};
   const inputs = section.querySelectorAll('input:not([type="hidden"]):not([type="password"]), textarea, select');
   
-  // Collect form data
+  // Define field mappings for each section
+  const fieldMappings = {
+    'personal-section': {
+      'familyName': 'personal.familyName',
+      'givenName': 'personal.givenName',
+      'middleInitial': 'personal.middleInitial',
+      'age': 'personal.age',
+      'birthDate': 'personal.birthDate',
+      'sex': 'personal.sex'
+    },
+    'store-section': {
+      'storeName': 'store.name',
+      'storeDescription': 'store.description'
+    },
+    'account-section': {
+      'email': 'account.email'
+    }
+  };
+  
+  // Get the current vendor data to preserve existing nested structure
+  const vendorDoc = await db.collection('vendors').doc(currentUser.uid).get();
+  const currentData = vendorDoc.exists ? vendorDoc.data() : {};
+  const updateData = { ...currentData };
+  
+  // Initialize nested objects if they don't exist
+  if (!updateData.personal) updateData.personal = {};
+  if (!updateData.store) updateData.store = {};
+  if (!updateData.account) updateData.account = {};
+  
+  // Process each input field
   inputs.forEach(input => {
-    if (input.type === 'checkbox') {
-      data[input.name] = input.checked;
-    } else {
-      data[input.name] = input.value.trim();
+    const value = input.type === 'checkbox' ? input.checked : input.value.trim();
+    
+    // Find the field in our mappings
+    const sectionMappings = fieldMappings[sectionId];
+    if (sectionMappings && sectionMappings[input.name]) {
+      const fieldPath = sectionMappings[input.name].split('.');
+      
+      // Navigate the nested structure and set the value
+      let current = updateData;
+      for (let i = 0; i < fieldPath.length - 1; i++) {
+        if (!current[fieldPath[i]]) {
+          current[fieldPath[i]] = {};
+        }
+        current = current[fieldPath[i]];
+      }
+      current[fieldPath[fieldPath.length - 1]] = value;
     }
   });
+  
+  // Add/update timestamps
+  updateData.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
   
   // Handle password update if in account section
   if (sectionId === 'account-section' && passwordInput && passwordInput.value) {
@@ -193,7 +237,7 @@ async function saveSection(section) {
   
   // Update user profile in Firestore
   try {
-    await db.collection('vendors').doc(currentUser.uid).update(data);
+    await db.collection('vendors').doc(currentUser.uid).set(updateData, { merge: true });
     toggleEditMode(section, false);
     showNotification('Profile updated successfully', 'success');
     return true;
@@ -227,72 +271,73 @@ function showNotification(message, type = 'info') {
 async function loadVendorData(user) {
   try {
     console.log('Loading vendor data for user:', user.uid);
-    const vendorDoc = await db.collection('vendors').doc(user.uid).get();
+    const vendorRef = db.collection('vendors').doc(user.uid);
+    const vendorDoc = await vendorRef.get();
     
     if (!vendorDoc.exists) {
       console.log('No vendor data found, creating new document');
       // Create a new vendor document with default values
       const defaultVendorData = {
-        // Personal Information
-        familyName: '',
-        givenName: '',
-        middleInitial: '',
-        age: '',
-        birthDate: '',
-        sex: '',
-        
-        // Store Information
-        storeName: '',
-        description: '',
-        
-        // Account Information
-        email: user.email || '',
-        
-        // System fields
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        
-        // Backward compatibility
-        ownerName: '',
-        phone: '',
-        address: ''
+        personal: {
+          familyName: '',
+          givenName: '',
+          middleInitial: '',
+          age: 0,
+          birthDate: '',
+          sex: ''
+        },
+        store: {
+          name: '',
+          description: ''
+        },
+        account: {
+          email: user.email || '',
+          uid: user.uid,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          status: 'active',
+          userType: 'vendor'
+        },
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
       
-      await db.collection('vendors').doc(user.uid).set(defaultVendorData);
+      console.log('Creating new vendor document with data:', defaultVendorData);
+      await vendorRef.set(defaultVendorData);
+      console.log('New vendor document created successfully');
       return defaultVendorData;
     }
     
     const vendorData = vendorDoc.data();
+    console.log('Raw vendor data from Firestore:', vendorData);
     
-    // Ensure all fields exist for backward compatibility
+    // Ensure all fields exist with proper structure
     const completeVendorData = {
-      // Personal Information
-      familyName: vendorData.familyName || '',
-      givenName: vendorData.givenName || '',
-      middleInitial: vendorData.middleInitial || '',
-      age: vendorData.age || '',
-      birthDate: vendorData.birthDate || '',
-      sex: vendorData.sex || '',
-      
-      // Store Information
-      storeName: vendorData.storeName || '',
-      description: vendorData.description || '',
-      
-      // Account Information
-      email: vendorData.email || user.email || '',
-      
-      // System fields
-      createdAt: vendorData.createdAt || firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      
-      // Backward compatibility
-      ownerName: vendorData.ownerName || '',
-      phone: vendorData.phone || '',
-      address: vendorData.address || ''
+      personal: {
+        familyName: vendorData.personal?.familyName || '',
+        givenName: vendorData.personal?.givenName || '',
+        middleInitial: vendorData.personal?.middleInitial || '',
+        age: vendorData.personal?.age || 0,
+        birthDate: vendorData.personal?.birthDate || '',
+        sex: vendorData.personal?.sex || ''
+      },
+      store: {
+        name: vendorData.store?.name || '',
+        description: vendorData.store?.description || ''
+      },
+      account: {
+        email: vendorData.account?.email || user.email || '',
+        uid: user.uid,
+        status: vendorData.account?.status || 'active',
+        userType: 'vendor',
+        createdAt: vendorData.account?.createdAt || firebase.firestore.FieldValue.serverTimestamp()
+      },
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
     
-    // Update the document with any new fields
-    await db.collection('vendors').doc(user.uid).set(completeVendorData, { merge: true });
+    console.log('Processed vendor data:', completeVendorData);
+    
+    // Update the document with the new structure if needed
+    await vendorRef.set(completeVendorData, { merge: true });
+    console.log('Vendor document updated with complete structure');
     
     return completeVendorData;
   } catch (error) {
@@ -301,87 +346,81 @@ async function loadVendorData(user) {
   }
 }
 
+// Format date string for input[type="date"]
+function formatDateForInput(dateString) {
+  if (!dateString) return '';
+  
+  try {
+    // If it's a Firebase Timestamp
+    if (dateString.toDate) {
+      return dateString.toDate().toISOString().split('T')[0];
+    }
+    
+    // If it's a date string
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return '';
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Error formatting date:', error);
+    return '';
+  }
+}
+
 // Populate form fields with vendor data
 function populateForm(form, vendorData) {
-  if (!form || !vendorData) return;
+  if (!vendorData) {
+    console.error('No vendor data provided to populateForm');
+    return;
+  }
   
   console.log('Populating form with data:', vendorData);
   
-  // Personal Information
-  const personalFields = {
-    'familyName': 'familyName',
-    'givenName': 'givenName',
-    'middleInitial': 'middleInitial',
-    'age': 'age',
-    'birthDate': 'birthDate',
-    'sex': 'sex'
+  // Set default values if data is missing
+  const data = {
+    personal: vendorData.personal || {},
+    store: vendorData.store || {},
+    account: vendorData.account || {}
   };
-  
-  // Store Information
-  const storeFields = {
-    'storeName': 'storeName',
-    'description': 'storeDescription'  // Note: This maps to textarea
-  };
-  
-  // Account Information
-  const accountFields = {
-    'email': 'email'
-  };
-  
-  // Populate personal information fields
-  Object.entries(personalFields).forEach(([dataKey, elementId]) => {
-    const element = document.getElementById(elementId);
-    if (element && vendorData[dataKey] !== undefined) {
-      if (element.tagName === 'SELECT') {
-        // For select elements, find and select the matching option
-        const option = Array.from(element.options).find(opt => opt.value === vendorData[dataKey]);
-        if (option) option.selected = true;
+
+  console.log('Normalized data for form population:', data);
+
+  // Helper function to set element value
+  const setElementValue = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) {
+      if (element.type === 'select-one') {
+        element.value = value || '';
       } else {
-        // For input elements, set the value directly
-        element.value = vendorData[dataKey] || '';
+        element.value = value || '';
       }
-      console.log(`Set ${elementId} to:`, vendorData[dataKey]);
+      console.log(`Set ${id} to:`, element.value);
+    } else {
+      console.warn(`Element with ID ${id} not found`);
     }
-  });
-  
-  // Populate store information fields
-  Object.entries(storeFields).forEach(([dataKey, elementId]) => {
-    const element = document.getElementById(elementId);
-    if (element && vendorData[dataKey] !== undefined) {
-      element.value = vendorData[dataKey] || '';
-      console.log(`Set ${elementId} to:`, vendorData[dataKey]);
-    }
-  });
-  
-  // Populate account information fields
-  Object.entries(accountFields).forEach(([dataKey, elementId]) => {
-    const element = document.getElementById(elementId);
-    if (element && vendorData[dataKey] !== undefined) {
-      element.value = vendorData[dataKey] || '';
-      console.log(`Set ${elementId} to:`, vendorData[dataKey]);
-    }
-  });
-  
-  // Handle any special cases or derived fields
-  if (vendorData.ownerName) {
-    // If ownerName exists in the format "Last, First M.", split it into components
-    const nameParts = vendorData.ownerName.split(/\s*,\s*/);
-    if (nameParts.length >= 2) {
-      const givenNameField = document.getElementById('givenName');
-      const familyNameField = document.getElementById('familyName');
-      const middleInitialField = document.getElementById('middleInitial');
-      
-      if (familyNameField) familyNameField.value = nameParts[0] || '';
-      
-      const givenNameParts = nameParts[1].trim().split(/\s+/);
-      if (givenNameField && givenNameParts.length > 0) {
-        givenNameField.value = givenNameParts[0] || '';
-      }
-      if (middleInitialField && givenNameParts.length > 1) {
-        middleInitialField.value = givenNameParts[1] ? givenNameParts[1].charAt(0) : '';
-      }
-    }
-  }
+  };
+
+  // Personal Information
+  console.log('Setting personal information fields...');
+  setElementValue('familyName', data.personal.familyName);
+  setElementValue('givenName', data.personal.givenName);
+  setElementValue('middleInitial', data.personal.middleInitial);
+  setElementValue('age', data.personal.age);
+  setElementValue('birthDate', data.personal.birthDate ? formatDateForInput(data.personal.birthDate) : '');
+  setElementValue('sex', data.personal.sex);
+
+  // Store Information
+  console.log('Setting store information fields...');
+  setElementValue('storeName', data.store.name);
+  setElementValue('storeDescription', data.store.description);
+
+  // Account Information
+  console.log('Setting account information fields...');
+  setElementValue('email', data.account.email);
 }
 
 // Set up event listeners
@@ -448,25 +487,29 @@ document.addEventListener('DOMContentLoaded', function() {
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       try {
         if (!user) {
+          console.log('No user logged in, redirecting to login page');
           window.location.href = "../VendorLogin/VendorLogin.html";
           return;
         }
 
         currentUser = user;
-        console.log('User authenticated:', user.uid);
+        console.log('User authenticated:', user.uid, 'Email:', user.email);
         
         try {
+          console.log('Loading vendor data...');
           // Load and populate vendor data
           const vendorData = await loadVendorData(user);
-          console.log('Vendor data loaded:', vendorData);
+          console.log('Vendor data loaded successfully:', vendorData);
           
-          const form = document.getElementById('vendorEditForm');
-          if (form) {
-            populateForm(form, vendorData);
-          }
+          // Since there's no form element, we'll pass null to populateForm
+          // and it will work directly with the input elements
+          console.log('Populating form fields...');
+          populateForm(null, vendorData);
           
           // Set up event listeners after data is loaded
+          console.log('Setting up event listeners...');
           setupEventListeners();
+          console.log('Page initialization complete');
           
         } catch (error) {
           console.error('Error loading vendor data:', error);

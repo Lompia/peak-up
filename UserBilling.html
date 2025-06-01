@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Billing and Payments</title>
+  <link rel="stylesheet" href="Billing.css">
+  <link rel="stylesheet" href="loading-screen.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Side Menu -->
+  <div class="side-menu">
+    <div class="menu-content">
+      <div class="navigation-logo">
+        <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+        <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
+      </div>
+
+      <a href="/Vendor/VendorOrder/VendorOrder.html" class="dashboard-item" data-page="orders">
+        <i class="fas fa-box"></i>
+        <span>Orders</span>
+      </a>
+      <a href="MenuListVendor.html" class="dashboard-item" data-page="menu">
+        <i class="fas fa-utensils"></i>
+        <span>Menu</span>
+      </a>
+      <a href="Billing.html" class="dashboard-item active" data-page="billing">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Billing</span>
+      </a>
+      <a href="VendorSales.html" class="dashboard-item" data-page="sales">
+        <i class="fas fa-chart-line"></i>
+        <span>Sales</span>
+      </a>
+    </div>
+
+    <div class="user-profile">
+      <a href="Vendor/VendorProfile/VendorProfile.html" class="profile-link">
+        <div class="user-avatar" id="user-avatar-img">
+          <i class="fas fa-user"></i>
+        </div>
+      </a>
+      <div class="user-details">
+        <div class="user-name" id="user-name">Loading...</div>
+        <div class="user-email" id="user-email"></div>
+      </div>
+      <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
+    </div>
+  </div>
+  
+  <!-- Overlay that appears when menu is open -->
+  <div class="overlay"></div>
+
+  <div class="container">
+    <div class="dashboard-container">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <div class="hamburger" id="hamburger">
+          <i class="fas fa-bars" style="color: white;"></i>
+        </div>
+        <a href="LandingPage-loggedinVendor.html">
+          <img src="FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
+        </a>
+      </div>
+      <div class="header-right">
+        <!-- Navigation buttons removed as per request -->
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <div class="billing-container">
+        <h1 class="page-title">Billing and Payments</h1>
+
+        <div class="tab-content active" id="orders-content">
+          <div class="table-container">
+            <table class="billing-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Total Amount</th>
+                  <th>Status</th>
+                  <th>Billing Date</th>
+                </tr>
+              </thead>
+              <tbody id="billing-table-body">
+                <!-- Table rows will be populated by JavaScript -->
+              </tbody>
+            </table>
+            <div id="empty-state" class="empty-state">
+              <i class="fas fa-receipt"></i>
+              <p>No billing data available</p>
+            </div>
+            <div id="loader" class="loader-container">
+              <div class="loader"></div>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="confirm-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  
+  <!-- Custom Scripts -->
+  <script src="Billing.js"></script>
+</body>
+</html>

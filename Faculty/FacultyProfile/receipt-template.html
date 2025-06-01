@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Receipt</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .receipt-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .receipt-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #376c03;
+        }
+        .receipt-header img {
+            max-width: 150px;
+            margin-bottom: 15px;
+        }
+        .receipt-title {
+            color: #376c03;
+            font-size: 24px;
+            margin: 0;
+        }
+        .receipt-info {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f8f8;
+            border-radius: 8px;
+        }
+        .receipt-info p {
+            margin: 5px 0;
+            color: #444;
+        }
+        .order-items {
+            margin: 20px 0;
+        }
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .order-total {
+            margin-top: 20px;
+            text-align: right;
+            font-weight: bold;
+            font-size: 18px;
+            color: #376c03;
+        }
+        .receipt-footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        .print-button {
+            display: block;
+            margin: 20px auto;
+            padding: 12px 24px;
+            background: #376c03;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        .print-button:hover {
+            background: #2a5002;
+        }
+        @media print {
+            body {
+                background: white;
+            }
+            .receipt-container {
+                box-shadow: none;
+                padding: 0;
+            }
+            .print-button {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt-container">
+        <div class="receipt-header">
+            <img src="../../FinalAssets/PeakUpLogo.png" alt="PeakUp Logo">
+            <h1 class="receipt-title">Order Receipt</h1>
+        </div>
+        
+        <div class="receipt-info">
+            <p><strong>Order ID:</strong> <span id="orderId"></span></p>
+            <p><strong>Date:</strong> <span id="orderDate"></span></p>
+            <p><strong>Customer:</strong> <span id="customerName"></span></p>
+            <p><strong>Faculty ID:</strong> <span id="facultyId"></span></p>
+            <p><strong>Email:</strong> <span id="customerEmail"></span></p>
+        </div>
+
+        <div class="order-items" id="orderItems">
+            <!-- Order items will be populated here -->
+        </div>
+
+        <div class="order-total">
+            <p>Total: ₱<span id="orderTotal">0.00</span></p>
+        </div>
+
+        <div class="receipt-footer">
+            <p>Thank you for your order!</p>
+            <p>This is a digital receipt. No physical copy will be provided.</p>
+        </div>
+
+        <button class="print-button" onclick="window.print()">Print Receipt</button>
+    </div>
+
+    <script>
+        // Function to populate receipt data
+        function populateReceipt(orderData) {
+            document.getElementById('orderId').textContent = orderData.orderId;
+            document.getElementById('orderDate').textContent = new Date(orderData.date).toLocaleString();
+            document.getElementById('customerName').textContent = orderData.customerName;
+            document.getElementById('facultyId').textContent = orderData.facultyId;
+            document.getElementById('customerEmail').textContent = orderData.customerEmail;
+            document.getElementById('orderTotal').textContent = orderData.total.toFixed(2);
+
+            const orderItemsContainer = document.getElementById('orderItems');
+            orderItemsContainer.innerHTML = '';
+
+            orderData.items.forEach(item => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'order-item';
+                itemElement.innerHTML = `
+                    <span>${item.name} x${item.quantity}</span>
+                    <span>₱${(item.price * item.quantity).toFixed(2)}</span>
+                `;
+                orderItemsContainer.appendChild(itemElement);
+            });
+        }
+
+        // Get order data from URL parameters
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const orderData = JSON.parse(decodeURIComponent(urlParams.get('data')));
+            populateReceipt(orderData);
+        };
+    </script>
+</body>
+</html> 

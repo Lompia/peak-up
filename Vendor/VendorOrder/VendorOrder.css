@@ -1563,7 +1563,7 @@ body.drawer-open .side-menu {
   }
   
   .orders-table td:last-child {
-    border-bottom: 0;
+    border-bottom: none;
   }
   
   .orders-table td::before {
@@ -1592,4 +1592,528 @@ body.drawer-open .side-menu {
   background-color: var(--white);
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Enhanced Responsive Design */
+@media screen and (max-width: 1200px) {
+  .order-layout {
+    grid-template-columns: 250px 1fr;
+  }
+  
+  .order-sidebar {
+    width: 250px;
+  }
+}
+
+@media screen and (max-width: 992px) {
+  .order-layout {
+    grid-template-columns: 1fr;
+  }
+  
+  .order-sidebar {
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--white);
+    padding: 15px;
+    margin-bottom: 20px;
+  }
+  
+  .tab-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .sidebar-button {
+    flex: 1;
+    min-width: 120px;
+    text-align: center;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .header {
+    padding: 10px 15px;
+  }
+  
+  .order-container {
+    padding: 15px;
+  }
+  
+  .tab-header {
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .order-filters {
+    width: 100%;
+  }
+  
+  #order-filter {
+    width: 100%;
+  }
+  
+  .orders-table {
+    display: block;
+    width: 100%;
+  }
+  
+  .orders-table thead {
+    display: none;
+  }
+  
+  .orders-table tr {
+    display: block;
+    margin-bottom: 20px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--white);
+  }
+  
+  .orders-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border-color);
+  }
+  
+  .orders-table td:last-child {
+    border-bottom: none;
+  }
+  
+  .orders-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--text-color);
+    margin-right: 10px;
+  }
+  
+  .order-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .order-actions .btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  
+  .modal-content {
+    width: 95%;
+    max-width: 500px;
+    margin: 20px auto;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .header-content {
+    padding: 10px;
+  }
+  
+  .logo {
+    height: 35px;
+  }
+  
+  .order-container {
+    padding: 10px;
+  }
+  
+  .tab-header h2 {
+    font-size: 1.2rem;
+  }
+  
+  .sidebar-button {
+    min-width: 100px;
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  
+  .orders-table td {
+    padding: 10px;
+  }
+  
+  .order-actions .btn {
+    min-width: 80px;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  
+  .modal-content {
+    width: 100%;
+    margin: 10px;
+  }
+  
+  .modal-header h3 {
+    font-size: 1.2rem;
+  }
+  
+  .modal-body {
+    padding: 15px;
+  }
+  
+  .modal-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .modal-actions .btn {
+    width: 100%;
+  }
+  
+  .empty-state {
+    padding: 20px;
+  }
+  
+  .empty-state i {
+    font-size: 2.5rem;
+  }
+  
+  .empty-state h3 {
+    font-size: 1.2rem;
+  }
+  
+  .empty-state p {
+    font-size: 0.9rem;
+  }
+}
+
+/* Fix for table responsiveness */
+.table-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -15px;
+  padding: 0 15px;
+}
+
+/* Enhanced mobile menu */
+@media screen and (max-width: 768px) {
+  .side-menu {
+    width: 100%;
+    max-width: 300px;
+  }
+  
+  .menu-content {
+    padding: 15px;
+  }
+  
+  .user-profile {
+    padding: 12px;
+  }
+  
+  .user-avatar {
+    width: 35px;
+    height: 35px;
+  }
+  
+  .user-details .user-name {
+    font-size: 13px;
+  }
+  
+  .user-details .user-email {
+    font-size: 11px;
+  }
+}
+
+/* Loading state improvements */
+.loader-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+}
+
+.loader {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@media screen and (max-width: 480px) {
+  .loader {
+    width: 30px;
+    height: 30px;
+    border-width: 2px;
+  }
+}
+
+/* Enhanced Mobile Responsiveness */
+@media screen and (max-width: 360px) {
+  .header {
+    padding: 8px 10px;
+    height: 50px;
+  }
+
+  .hamburger {
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+  }
+
+  .hamburger i {
+    font-size: 18px;
+  }
+
+  .logo {
+    height: 28px;
+  }
+
+  .order-container {
+    margin-top: 50px;
+    padding: 8px;
+  }
+
+  .tab-header {
+    padding: 12px;
+  }
+
+  .tab-header h2 {
+    font-size: 1.1rem;
+  }
+
+  .sidebar-button {
+    min-width: 80px;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+
+  .orders-table td {
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  .orders-table td::before {
+    font-size: 12px;
+    width: 40%;
+  }
+
+  .order-actions {
+    gap: 4px;
+  }
+
+  .order-actions .btn {
+    min-width: 70px;
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  .status-badge {
+    min-width: 70px;
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+
+  .modal-content {
+    margin: 5px;
+    max-height: 95vh;
+  }
+
+  .modal-header {
+    padding: 15px;
+  }
+
+  .modal-header h3 {
+    font-size: 1.1rem;
+  }
+
+  .modal-body {
+    padding: 12px;
+    font-size: 0.9rem;
+  }
+
+  .modal-actions {
+    gap: 8px;
+  }
+
+  .modal-actions .btn {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+  }
+
+  .empty-state {
+    padding: 15px;
+  }
+
+  .empty-state i {
+    font-size: 2rem;
+  }
+
+  .empty-state h3 {
+    font-size: 1.1rem;
+  }
+
+  .empty-state p {
+    font-size: 0.8rem;
+  }
+}
+
+/* Improved Table Responsiveness */
+@media screen and (max-width: 480px) {
+  .orders-table td {
+    padding-left: 45%;
+  }
+
+  .orders-table td::before {
+    width: 40%;
+    left: 10px;
+  }
+
+  .order-id-cell,
+  .customer-cell,
+  .items-cell,
+  .quantity-cell,
+  .status-cell,
+  .actions-cell {
+    width: 100%;
+  }
+
+  .customer-info {
+    gap: 2px;
+  }
+
+  .order-items,
+  .item-quantities {
+    gap: 2px;
+  }
+
+  .order-item,
+  .item-quantity {
+    font-size: 12px;
+  }
+}
+
+/* Enhanced Sidebar for Small Screens */
+@media screen and (max-width: 360px) {
+  .side-menu {
+    max-width: 280px;
+  }
+
+  .menu-content {
+    padding: 10px;
+  }
+
+  .navigation-logo {
+    padding: 15px 8px;
+  }
+
+  .navigation-logo img {
+    max-height: 30px;
+  }
+
+  .dashboard-item {
+    padding: 10px 15px;
+    font-size: 0.9rem;
+  }
+
+  .dashboard-item i {
+    font-size: 1rem;
+    margin-right: 8px;
+  }
+
+  .user-profile {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .user-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .user-details .user-name {
+    font-size: 12px;
+  }
+
+  .user-details .user-email {
+    font-size: 10px;
+  }
+
+  .profile-icon {
+    font-size: 16px;
+    padding: 6px;
+  }
+}
+
+/* Improved Loading States */
+@media screen and (max-width: 360px) {
+  .loader-container {
+    min-height: 150px;
+  }
+
+  .loader {
+    width: 25px;
+    height: 25px;
+    border-width: 2px;
+  }
+
+  .loading-screen p {
+    font-size: 0.9rem;
+  }
+}
+
+/* Better Touch Targets */
+@media screen and (max-width: 480px) {
+  .btn,
+  .sidebar-button,
+  .close-modal,
+  .profile-icon {
+    min-height: 36px;
+    min-width: 36px;
+  }
+
+  .order-actions .btn {
+    min-height: 32px;
+  }
+}
+
+/* Improved Message Container */
+@media screen and (max-width: 360px) {
+  .message {
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    max-width: 95%;
+  }
+}
+
+/* Fix for very small screens */
+@media screen and (max-width: 320px) {
+  .header-content {
+    padding: 5px;
+  }
+
+  .order-container {
+    padding: 5px;
+  }
+
+  .tab-header {
+    padding: 10px;
+  }
+
+  .orders-table td {
+    padding: 6px;
+    font-size: 11px;
+  }
+
+  .orders-table td::before {
+    font-size: 11px;
+  }
+
+  .order-actions .btn {
+    min-width: 60px;
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+
+  .status-badge {
+    min-width: 60px;
+    font-size: 10px;
+    padding: 2px 4px;
+  }
 }

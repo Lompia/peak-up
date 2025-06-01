@@ -428,13 +428,17 @@ function initializeOrderPage() {
       document.getElementById(`${tabId}-content`).classList.add("active")
 
       // Update the tab header text
-      tabHeader.textContent = tabId
-        .split("-")
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ")
+      const headerText = tabId === "to-pick-up" ? "To Pick Up" : 
+                        tabId === "receipts" ? "Receipts" :
+                        tabId.charAt(0).toUpperCase() + tabId.slice(1)
+      tabHeader.textContent = headerText
 
-      // Load orders for the selected tab
-      loadOrders(tabId)
+      // Load content for the selected tab
+      if (tabId === "receipts") {
+        loadReceipts()
+      } else {
+        loadOrders(tabId)
+      }
     })
   })
 
@@ -609,13 +613,189 @@ function initializeOrderPage() {
     }
   }
 
+  // Function to load and display receipts
+  async function loadReceipts() {
+    if (!auth.currentUser) return
+
+    const userId = auth.currentUser.uid
+    const contentDiv = document.getElementById("receipts-content")
+    contentDiv.innerHTML = '<div class="loader-container"><div class="loader"></div></div>'
+
+    try {
+      console.log('Loading receipts for user:', userId);
+      
+      // First, try with both status and paymentStatus
+      let ordersSnapshot;
+      try {
+        ordersSnapshot = await db
+          .collection("orders")
+          .where("userId", "==", userId)
+          .where("status", "==", "completed")
+          .orderBy("createdAt", "desc")
+          .get();
+          
+        console.log('Found', ordersSnapshot.size, 'completed orders');
+        
+        // If no orders found, try with just completed status in case paymentStatus isn't set
+        if (ordersSnapshot.empty) {
+          console.log('No orders with paymentStatus complete, trying with just completed status');
+          ordersSnapshot = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "==", "completed")
+            .orderBy("createdAt", "desc")
+            .get();
+            
+          console.log('Found', ordersSnapshot.size, 'orders with just completed status');
+        }
+      } catch (error) {
+        console.error('Error querying orders:', error);
+        // Fallback to a simpler query if there's an error with the compound query
+        console.log('Trying fallback query...');
+        ordersSnapshot = await db
+          .collection("orders")
+          .where("userId", "==", userId)
+          .where("status", "==", "completed")
+          .orderBy("createdAt", "desc")
+          .get();
+      }
+
+      if (ordersSnapshot.empty) {
+        console.log('No completed orders found');
+        contentDiv.innerHTML = `
+          <div class="empty-state">
+            <i class="fas fa-receipt"></i>
+            <p>No completed orders found</p>
+          </div>
+        `
+        return
+      }
+
+      // Group orders by date
+      const ordersByDate = {}
+      ordersSnapshot.forEach((doc) => {
+        const order = { id: doc.id, ...doc.data() }
+        const date = order.createdAt ? order.createdAt.toDate().toDateString() : 'No date'
+        
+        if (!ordersByDate[date]) {
+          ordersByDate[date] = []
+        }
+        ordersByDate[date].push(order)
+      })
+
+      // Create HTML for receipts
+      let receiptsHTML = ''
+      for (const [date, orders] of Object.entries(ordersByDate)) {
+        const hasScrollClass = orders.length > 3 ? 'has-scroll' : ''
+        receiptsHTML += `
+          <div class="receipts-date-group">
+            <h3 class="receipts-date">${date} ${orders.length > 3 ? `<span class="scroll-hint">← Scroll →</span>` : ''}</h3>
+            <div class="receipts-list ${hasScrollClass}">
+              ${orders.map(order => createReceiptCard(order)).join('')}
+            </div>
+          </div>
+        `
+      }
+
+      contentDiv.innerHTML = `
+        <div class="receipts-container">
+          ${receiptsHTML}
+        </div>
+      `
+
+    } catch (error) {
+      console.error("Error loading receipts:", error)
+      contentDiv.innerHTML = `
+        <div class="error-state">
+          <i class="fas fa-exclamation-circle"></i>
+          <p>Error loading receipts. Please try again.</p>
+        </div>
+      `
+    }
+  }
+
+  // Function to create a receipt card
+  function createReceiptCard(order) {
+    const orderDate = order.createdAt ? order.createdAt.toDate().toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }) : 'No date'
+    
+    // Use the same order number logic as in createOrderCard for consistency
+    const orderNumber = order.orderNumber || order.id
+    const total = order.total ? `₱${parseFloat(order.total).toFixed(2)}` : '₱0.00'
+    const itemsCount = order.items ? order.items.length : 0
+    
+    // Format order items for display (show first 2 items and count of remaining)
+    let itemsPreview = ''
+    if (order.items && order.items.length > 0) {
+      const maxItemsToShow = 2
+      const itemsToShow = order.items.slice(0, maxItemsToShow)
+      const remainingItems = order.items.length - maxItemsToShow
+      
+      itemsPreview = itemsToShow.map(item => 
+        `<div class="receipt-item">
+          <span class="item-name">${item.quantity}x ${item.name}</span>
+          <span class="item-price">₱${parseFloat(item.price).toFixed(2)}</span>
+        </div>`
+      ).join('')
+      
+      if (remainingItems > 0) {
+        itemsPreview += `
+          <div class="receipt-item more-items">
+            +${remainingItems} more item${remainingItems > 1 ? 's' : ''}
+          </div>
+        `
+      }
+    }
+    
+    return `
+      <div class="receipt-card" data-order-id="${order.id}">
+        <div class="receipt-header">
+          <div class="receipt-order-id">Order #${orderNumber}</div>
+          <div class="receipt-status ${order.status}">
+            ${order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+          </div>
+        </div>
+        
+        <div class="receipt-body">
+          <div class="receipt-info">
+            <div class="info-row">
+              <span class="info-label">Date & Time:</span>
+              <span class="info-value">${orderDate}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Items:</span>
+              <span class="info-value">${itemsCount} item${itemsCount !== 1 ? 's' : ''}</span>
+            </div>
+
+          </div>
+          
+          <div class="receipt-items">
+            ${itemsPreview || '<div class="no-items">No items in this order</div>'}
+          </div>
+          
+          <div class="receipt-total-row">
+            <span>Total Amount:</span>
+            <span class="total-amount">${total}</span>
+          </div>
+        </div>
+        
+
+      </div>
+    `
+  }
+
   // Function to load orders based on status
   async function loadOrders(status) {
     if (!auth.currentUser) return
 
     const userId = auth.currentUser.uid
     const statusMap = {
-      "to-pick-up": "pending",
+      "to-pick-up": "ready",
       completed: "completed",
       cancelled: "cancelled",
     }
@@ -747,43 +927,12 @@ function initializeOrderPage() {
         })
       }
 
-      // Set up ready button
-      if (readyButton) {
-        readyButton.addEventListener("click", async (e) => {
-          e.stopPropagation()
-          try {
-            await db.collection("orders").doc(orderId).update({
-              status: "completed",
-              updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-            })
-            showMessage("Order marked as ready!", "success")
-            loadOrders("to-pick-up")
-            loadOrders("completed")
-          } catch (error) {
-            console.error("Error updating order:", error)
-            showMessage("Failed to update order status. Please try again.", "error")
-          }
-        })
-      }
-
-      // Set up picked up button
+      // Set up picked up button - disabled and non-interactive
       if (pickedButton) {
-        pickedButton.addEventListener("click", async (e) => {
-          e.stopPropagation()
-          try {
-            await db.collection("orders").doc(orderId).update({
-              status: "completed",
-              pickedUpAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-              updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-            })
-            showMessage("Order marked as picked up!", "success")
-            loadOrders("to-pick-up")
-            loadOrders("completed")
-          } catch (error) {
-            console.error("Error updating order:", error)
-            showMessage("Failed to update order status. Please try again.", "error")
-          }
-        })
+        pickedButton.disabled = true;
+        pickedButton.style.opacity = "0.7";
+        pickedButton.style.cursor = "not-allowed";
+        pickedButton.style.pointerEvents = "none";
       }
     } else if (orderData.status === "completed") {
       // For completed orders, show the new footer

@@ -74,6 +74,7 @@
             <button class="sidebar-button active" data-tab="to-pick-up">To Pick Up</button>
             <button class="sidebar-button" data-tab="completed">Completed</button>
             <button class="sidebar-button" data-tab="cancelled">Cancelled</button>
+            <button class="sidebar-button" data-tab="receipts">Receipts</button>
           </div>
         </div>
 
@@ -84,20 +85,31 @@
             <h2>To Pick Up</h2>
           </div>
 
-          <!-- Orders list -->
+          <!-- To Pick Up Orders -->
           <div class="tab-content active" id="to-pick-up-content">
-            <!-- Orders will be loaded here dynamically -->
             <div class="loader-container">
               <div class="loader"></div>
             </div>
           </div>
 
+          <!-- Completed Orders -->
           <div class="tab-content" id="completed-content">
-            <!-- Completed orders will be loaded here -->
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
           </div>
 
+          <!-- Cancelled Orders -->
           <div class="tab-content" id="cancelled-content">
-            <!-- Cancelled orders will be loaded here -->
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
+          </div>
+          <!-- Receipts -->
+          <div class="tab-content" id="receipts-content">
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
           </div>
         </div>
       </div>

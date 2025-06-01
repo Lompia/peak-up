@@ -282,8 +282,7 @@ async function storeVendorData(user, password) {
       uid: user.uid,
       createdAt: new Date().toISOString(),
       status: 'pending',
-      userType: 'vendor',
-      passwordHash: btoa(password) 
+      userType: 'vendor'
     }
   };
   

@@ -457,27 +457,34 @@ async function updateOrderStatus(orderId, newStatus) {
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     
-    // Send notification if status is 'preparing'
-    if (newStatus === 'preparing') {
-      try {
-        // Create a notification in the notifications collection
-        await db.collection('notifications').add({
-          userId: orderData.userId || orderData.studentId || orderData.user,
-          orderId: orderId,
-          type: 'status_update',
-          status: 'preparing',
-          title: 'Your order is being prepared',
-          message: `Your order #${orderData.orderNumber || orderId} is now being prepared.`,
-          read: false,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-          vendorId: currentVendorId,
-          vendorName: orderData.vendorName || 'Vendor'
-        });
-        console.log('Notification sent for order:', orderId);
-      } catch (notificationError) {
-        console.error('Error sending notification:', notificationError);
-        // Don't fail the whole operation if notification fails
+    // Send notification based on status
+    try {
+      let notificationData = {
+        userId: orderData.userId || orderData.studentId || orderData.user,
+        orderId: orderId,
+        type: 'status_update',
+        status: newStatus,
+        read: false,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        vendorId: currentVendorId,
+        vendorName: orderData.vendorName || 'Vendor'
+      };
+
+      if (newStatus === 'preparing') {
+        notificationData.title = 'Your order is being prepared';
+        notificationData.message = `Your order #${orderData.orderNumber || orderId} is now being prepared.`;
+      } else if (newStatus === 'ready') {
+        notificationData.title = 'Your order is ready for pickup!';
+        notificationData.message = `Your order #${orderData.orderNumber || orderId} is ready for pickup. Please collect it from the counter.`;
       }
+
+      if (notificationData.title && notificationData.message) {
+        await db.collection('notifications').add(notificationData);
+        console.log('Notification sent for order:', orderId);
+      }
+    } catch (notificationError) {
+      console.error('Error sending notification:', notificationError);
+      // Don't fail the whole operation if notification fails
     }
     
     // Update local orders array

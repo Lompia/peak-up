@@ -520,14 +520,18 @@ body {
 }
 
 .sidebar-button {
-  padding: 10px;
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  margin: 4px 0;
   text-align: left;
-  background-color: transparent;
   border: none;
+  background: none;
   cursor: pointer;
-  font-size: 14px;
-  border-radius: 5px;
+  border-radius: 4px;
   transition: background-color 0.2s;
+  color: #333;
+  font-size: 14px;
 }
 
 .sidebar-button.active {
@@ -884,6 +888,164 @@ body {
   font-weight: normal;
 }
 
+/* Receipts Grid */
+.receipts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  padding: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Receipt Card */
+.receipt-card {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.receipt-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+.receipt-header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  background-color: #f9f9f9;
+}
+
+.receipt-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 5px;
+}
+
+.receipt-date {
+  font-size: 12px;
+  color: #777;
+}
+
+.receipt-body {
+  padding: 15px 20px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.receipt-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.receipt-item:last-child {
+  border-bottom: none;
+}
+
+.receipt-item-name {
+  flex: 1;
+  color: #444;
+  font-size: 14px;
+}
+
+.receipt-item-quantity {
+  display: inline-block;
+  min-width: 20px;
+  color: #666;
+  margin-right: 5px;
+}
+
+.receipt-item-price {
+  color: #333;
+  font-weight: 500;
+  margin-left: 10px;
+}
+
+.receipt-footer {
+  padding: 15px 20px;
+  background-color: #f9f9f9;
+  border-top: 1px solid #f0f0f0;
+}
+
+.receipt-total {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 15px;
+  color: #333;
+}
+
+.receipt-order-again-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 10px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.receipt-order-again-btn i {
+  margin-right: 8px;
+}
+
+.receipt-order-again-btn:hover {
+  background-color: #45a049;
+}
+
+/* Empty state for receipts */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  color: #666;
+  width: 100%;
+}
+
+.empty-state i {
+  font-size: 48px;
+  color: #ccc;
+  margin-bottom: 15px;
+}
+
+.empty-state p {
+  margin: 5px 0;
+  font-size: 16px;
+}
+
+.empty-state-subtext {
+  font-size: 14px !important;
+  color: #999 !important;
+  margin-top: 10px !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .receipts-grid {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+  
+  .receipt-card {
+    margin-bottom: 15px;
+  }
+}
+
 /* Modal Styles */
 .modal {
   display: none;
@@ -1186,7 +1348,6 @@ body {
   font-weight: 500;
   transition: background-color 0.2s ease;
 }
-
 .cancel-button:hover {
   background-color: #e8e8e8;
 }
@@ -1196,11 +1357,6 @@ body {
   border: none;
   background-color: #376c03;
   color: white;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: background-color 0.2s ease;
 }
 
 .confirm-button:hover {
