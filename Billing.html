@@ -13,40 +13,44 @@
   <!-- Side Menu -->
   <div class="side-menu">
     <div class="menu-content">
-      <div class="navigation-logo">
-        <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
-        <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
-      </div>
-
-      <a href="/Vendor/VendorOrder/VendorOrder.html" class="dashboard-item" data-page="orders">
-        <i class="fas fa-box"></i>
-        <span>Orders</span>
-      </a>
-      <a href="MenuListVendor.html" class="dashboard-item" data-page="menu">
-        <i class="fas fa-utensils"></i>
-        <span>Menu</span>
-      </a>
-      <a href="Billing.html" class="dashboard-item active" data-page="billing">
-        <i class="fas fa-file-invoice-dollar"></i>
-        <span>Billing</span>
-      </a>
-      <a href="VendorSales.html" class="dashboard-item" data-page="sales">
-        <i class="fas fa-chart-line"></i>
-        <span>Sales</span>
-      </a>
-    </div>
-
-    <div class="user-profile">
-      <a href="Vendor/VendorProfile/VendorProfile.html" class="profile-link">
-        <div class="user-avatar" id="user-avatar-img">
-          <i class="fas fa-user"></i>
+      <div class="menu-scrollable">
+        <div class="navigation-logo">
+          <img src="FinalAssets/faspec.jpg" alt="Faspecc Logo" class="fas">
+          <img src="FinalAssets/ustplogo.png" alt="USTP Logo" class="ustp">
         </div>
-      </a>
-      <div class="user-details">
-        <div class="user-name" id="user-name">Loading...</div>
-        <div class="user-email" id="user-email"></div>
+
+        <div class="menu-items">
+          <a href="/Vendor/VendorOrder/VendorOrder.html" class="dashboard-item" data-page="orders">
+            <i class="fas fa-box"></i>
+            <span>Orders</span>
+          </a>
+          <a href="MenuListVendor.html" class="dashboard-item" data-page="menu">
+            <i class="fas fa-utensils"></i>
+            <span>Menu</span>
+          </a>
+          <a href="Billing.html" class="dashboard-item active" data-page="billing">
+            <i class="fas fa-file-invoice-dollar"></i>
+            <span>Billing</span>
+          </a>
+          <a href="VendorSales.html" class="dashboard-item" data-page="sales">
+            <i class="fas fa-chart-line"></i>
+            <span>Sales</span>
+          </a>
+        </div>
       </div>
-      <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
+      
+      <div class="user-profile">
+        <a href="Vendor/VendorProfile/VendorProfile.html" class="profile-link">
+          <div class="user-avatar" id="user-avatar-img">
+            <i class="fas fa-user"></i>
+          </div>
+        </a>
+        <div class="user-details">
+          <div class="user-name" id="user-name">Loading...</div>
+          <div class="user-email" id="user-email"></div>
+        </div>
+        <i class="fas fa-sign-out-alt profile-icon" id="side-menu-signout" title="Sign Out"></i>
+      </div>
     </div>
   </div>
   
@@ -57,16 +61,13 @@
     <div class="dashboard-container">
     <!-- HEADER -->
     <header class="header">
-      <div class="header-left">
-        <div class="hamburger" id="hamburger">
-          <i class="fas fa-bars" style="color: white;"></i>
-        </div>
-        <a href="LandingPage-loggedinVendor.html">
-          <img src="FinalAssets/PeakUpLogo.png" alt="School Logo" class="logo" />
-        </a>
+      <div class="hamburger" id="hamburger">
+        <i class="fas fa-bars"></i>
       </div>
-      <div class="header-right">
-        <!-- Navigation buttons removed as per request -->
+      <div class="profile-section">
+        <a href="LandingPage-loggedinVendor.html" class="logo-link">
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </a>
       </div>
     </header>
 
