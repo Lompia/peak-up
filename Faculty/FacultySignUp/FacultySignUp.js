@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"
 import { getAuth, fetchSignInMethodsForEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"
-import {
-  getFirestore,
+import { 
+  getFirestore, 
   collection,
   query,
   where,
@@ -24,7 +24,7 @@ const db = getFirestore(app)
 window.togglePasswordVisibility = (inputId, toggleButton) => {
   const input = document.getElementById(inputId)
   const icon = toggleButton.querySelector("i")
-
+  
   if (input && icon) {
     if (input.type === "password") {
       input.type = "text"
@@ -57,9 +57,9 @@ function initializePasswordFields() {
 
 function showError(input, message) {
   if (!input) return
-
+  
   clearError(input)
-
+  
   // Create error element with icon - matching Student Sign Up style
   const errorElement = document.createElement("div")
   errorElement.className = "error-message show"
@@ -67,10 +67,10 @@ function showError(input, message) {
     <i class="fas fa-exclamation-circle"></i>
     <span>${message}</span>
   `
-
+  
   // Force error messages to display correctly
   errorElement.style.display = "flex"
-
+  
   if (input.id === "email") {
     const container = document.getElementById("email-error")
     if (container) {
@@ -112,11 +112,11 @@ function showError(input, message) {
 
 function clearError(input) {
   if (!input) return
-
+  
   if (["birthDate", "facultyId", "email", "password", "confirm-password"].includes(input.id)) {
     input.classList.remove("error")
   }
-
+  
   const clearContainer = (containerId) => {
     const container = document.getElementById(containerId)
     if (container) container.innerHTML = ""
@@ -158,11 +158,11 @@ function calculateAge(birthdate) {
 
   let age = today.getFullYear() - birthDate.getFullYear()
   const monthDiff = today.getMonth() - birthDate.getMonth()
-
+  
   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
     age--
   }
-
+  
   return age
 }
 
@@ -183,16 +183,16 @@ async function checkFacultyIdExists(facultyId) {
 function checkPasswordStrength(password) {
   if (!password)
     return {
-      length: false,
-      upper: false,
-      lower: false,
-      number: false,
-      special: false,
-      score: 0,
-      isValid: false,
+    length: false,
+    upper: false,
+    lower: false,
+    number: false,
+    special: false,
+    score: 0,
+    isValid: false,
       feedback: "Password is required",
     }
-
+  
   const strength = {
     length: password.length >= 8,
     upper: /[A-Z]/.test(password),
@@ -207,14 +207,14 @@ function checkPasswordStrength(password) {
   if (!strength.lower) missingRequirements.push("one lowercase letter")
   if (!strength.number) missingRequirements.push("one number")
   if (!strength.special) missingRequirements.push("one special character")
-
+  
   return {
     ...strength,
     score: Object.values(strength).filter(Boolean).length,
     isValid: Object.values(strength).every((rule) => rule),
     feedback:
       missingRequirements.length > 0
-        ? `Password must contain: ${missingRequirements.join(", ")}`
+      ? `Password must contain: ${missingRequirements.join(", ")}` 
         : "Password meets all requirements",
   }
 }
@@ -380,7 +380,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const currentYear = new Date().getFullYear()
       const birthYear = birthDate.getFullYear()
       const age = calculateAge(this.value)
-
+      
       if (birthYear > currentYear - 16) {
         showError(this, "Invalid Birthdate. Please try again.")
         this.value = ""
@@ -436,7 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (this.value.trim() === email) {
               if (error.message === "Email already registered in Auth" || error.message === "Email already registered in Firestore") {
                 showError(this, "This email is already registered. Please use a different email.")
-              } else {
+      } else {
                 showError(this, "Unable to verify email availability. Please try again.")
               }
               emailIsValid = false
@@ -494,12 +494,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     password.addEventListener("blur", function () {
       if (passwordRules) passwordRules.style.display = "none"
-
+      
       if (!this.value) {
         showError(this, "Password is required")
         return
       }
-
+      
       const { isValid, feedback } = checkPasswordStrength(this.value)
       if (!isValid) {
         showError(this, feedback)
@@ -515,18 +515,18 @@ document.addEventListener("DOMContentLoaded", () => {
     password.addEventListener("input", function () {
       const value = this.value
       const { length, upper, lower, number, special, score } = checkPasswordStrength(value)
-
+      
       // Clear any previous strength text if there's an error message present
       if (strengthDisplay) {
         // Remove any previous strength text but keep error messages
         const errorMsg = strengthDisplay.querySelector(".error-message")
         strengthDisplay.innerHTML = ""
         if (errorMsg) strengthDisplay.appendChild(errorMsg)
-
+        
         if (value) {
           const strengthText = ["Weak", "Medium", "Strong"][Math.min(2, Math.floor(score / 2))]
           const strengthColor = ["red", "orange", "green"][Math.min(2, Math.floor(score / 2))]
-
+          
           // Only show strength if no error message
           if (!errorMsg) {
             const strengthSpan = document.createElement("span")
@@ -538,7 +538,7 @@ document.addEventListener("DOMContentLoaded", () => {
           }
         }
       }
-
+      
       if (passwordRules) {
         document.getElementById("rule-length").style.color = length ? "green" : "red"
         document.getElementById("rule-uppercase").style.color = upper ? "green" : "red"
@@ -603,13 +603,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const birthDate = new Date(birthDateInput.value)
       const currentYear = new Date().getFullYear()
       const birthYear = birthDate.getFullYear()
-
+      
       if (birthYear > currentYear - 16) {
         showError(birthDateInput, "Invalid Birthdate. Please try again.")
         isValid = false
       }
     }
-
+    
     if (!facultyIdInput.value) {
       showError(facultyIdInput, "Faculty ID is required")
       isValid = false
@@ -644,7 +644,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     }
-
+    
     if (!password.value) {
       showError(password, "Password is required")
       isValid = false
@@ -663,7 +663,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showError(password, "Passwords do not match")
       isValid = false
     }
-
+    
     if (!isValid) {
       if (submitButton) {
         submitButton.disabled = false
