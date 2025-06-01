@@ -35,15 +35,7 @@ const ordersPerPage = 10;
 let allOrders = [];
 let filteredOrders = [];
 
-// Check authentication state
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    loadOrders();
-    loadOrderStatistics();
-  } else {
-    window.location.href = 'CustomerLogin/UserLogin/UserLogin.html';
-  }
-});
+
 
 // Load orders from Firestore
 async function loadOrders() {

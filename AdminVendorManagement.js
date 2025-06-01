@@ -46,7 +46,7 @@ onAuthStateChanged(auth, (user) => {
     loadRecentActivity();
   } else {
     // User is signed out
-    window.location.href = 'AdminLogin.html';
+    window.location.href = 'LandingPage.html';
   }
 });
 

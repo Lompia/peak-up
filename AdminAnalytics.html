@@ -230,8 +230,8 @@
         <p>Are you sure you want to sign out?</p>
       </div>
       <div class="modal-footer">
-        <button class="cancel-button">Cancel</button>
-        <button class="signout-button">Sign Out</button>
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="signout-button">Sign Out</button>
       </div>
     </div>
   </div>
@@ -257,8 +257,8 @@
       const signoutModal = document.getElementById('signout-modal');
       const adminProfile = document.querySelector('.admin-profile');
       const sidebarSignout = document.getElementById('sidebar-signout');
-      const cancelButton = document.querySelector('.cancel-button');
-      const signoutButton = document.querySelector('.signout-button');
+      const cancelButton = document.getElementById('cancel-signout');
+      const signoutButton = document.getElementById('confirm-signout');
       
       menuToggle.addEventListener('click', () => {
         sidebar.classList.toggle('active');
