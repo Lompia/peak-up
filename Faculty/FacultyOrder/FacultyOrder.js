@@ -236,7 +236,7 @@ function initializeOrderPage(auth, db) {
 
     const userId = auth.currentUser.uid
     const statusMap = {
-      "to-pick-up": "ready",
+      "to-pick-up": ["pending", "preparing", "ready"],
       completed: "completed",
       cancelled: "cancelled",
       receipts: "completed" // For receipts tab, we'll show completed orders
@@ -277,22 +277,41 @@ function initializeOrderPage(auth, db) {
         }
       }
       
-      // For other tabs, load orders as before
-      try {
-        ordersQuery = await db
-          .collection("orders")
-          .where("userId", "==", userId)
-          .where("status", "==", statusMap[status])
-          .orderBy("createdAt", "desc")
-          .get();
-      } catch (indexError) {
-        console.log("Index error, falling back to unordered query:", indexError);
-        // If there's an index error, fall back to just filtering without sorting
-        ordersQuery = await db
-          .collection("orders")
-          .where("userId", "==", userId)
-          .where("status", "==", statusMap[status])
-          .get();
+      // For 'to-pick-up', show pending, preparing, and ready orders
+      if (status === 'to-pick-up') {
+        try {
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "in", statusMap[status])
+            .orderBy("createdAt", "desc")
+            .get();
+        } catch (indexError) {
+          console.log("Index error, falling back to unordered query:", indexError);
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "in", statusMap[status])
+            .get();
+        }
+      } else {
+        // For other tabs, load orders as before
+        try {
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "==", statusMap[status])
+            .orderBy("createdAt", "desc")
+            .get();
+        } catch (indexError) {
+          console.log("Index error, falling back to unordered query:", indexError);
+          // If there's an index error, fall back to just filtering without sorting
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "==", statusMap[status])
+            .get();
+        }
       }
 
       contentDiv.innerHTML = "" // Clear loading indicator

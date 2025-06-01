@@ -623,8 +623,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-
-
   // Function to initialize favorites
   async function initializeFavorites() {
     // Add event listener to favorites link in side menu
@@ -1020,6 +1018,9 @@ document.addEventListener("DOMContentLoaded", () => {
               <i class="fas fa-plus"></i>
             </button>
           </div>
+          <button class="remove-item-btn" data-item-id="${item.id}">
+            <i class="fas fa-trash"></i>
+          </button>
         </div>
       `,
         )
@@ -1028,6 +1029,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // Add event listeners to quantity buttons
       const minusButtons = cartItemsContainer.querySelectorAll(".quantity-btn.minus")
       const plusButtons = cartItemsContainer.querySelectorAll(".quantity-btn.plus")
+      const removeButtons = cartItemsContainer.querySelectorAll(".remove-item-btn")
 
       minusButtons.forEach((button) => {
         button.addEventListener("click", () => {
@@ -1040,6 +1042,13 @@ document.addEventListener("DOMContentLoaded", () => {
         button.addEventListener("click", () => {
           const itemId = button.dataset.itemId
           addToCart(itemId)
+        })
+      })
+
+      removeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const itemId = button.dataset.itemId
+          removeItem(itemId)
         })
       })
 
@@ -1069,13 +1078,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const itemName = menuItem.dataset.name;
     
-    // Check if adding this item would exceed the 10-item total limit
-    const currentTotalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
-    if (currentTotalItems >= 10) {
-      showMessage("Maximum of 10 items allowed in cart", "error");
-      return;
-    }
-
     // Check if item already exists in cart
     const existingItemIndex = cartItems.findIndex((item) => item.id === itemId);
 
@@ -1164,6 +1166,25 @@ document.addEventListener("DOMContentLoaded", () => {
       // Update UI
       updateCartCount()
       updateCartDisplay()
+    }
+  }
+
+  // Function to remove an item completely from cart
+  function removeItem(itemId) {
+    const existingItemIndex = cartItems.findIndex((item) => item.id === itemId)
+    if (existingItemIndex !== -1) {
+      const itemName = cartItems[existingItemIndex].name
+      cartItems.splice(existingItemIndex, 1)
+      
+      // Save to localStorage
+      localStorage.setItem("cartItems", JSON.stringify(cartItems))
+      
+      // Update UI
+      updateCartCount()
+      updateCartDisplay()
+      
+      // Show success message
+      showMessage(`Removed ${itemName} from cart`)
     }
   }
 

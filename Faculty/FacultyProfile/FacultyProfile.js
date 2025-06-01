@@ -17,7 +17,8 @@ import {
   orderBy,
   limit,
   getDocs,
-  serverTimestamp
+  serverTimestamp,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
 
 // Firebase configuration
@@ -337,7 +338,7 @@ async function loadFacultyCurrentOrders(userId) {
     return;
   }
 
-  currentOrdersContainer.innerHTML = '<div class="loading-spinner"><div class="spinner"></div><p>Loading...</p></div>';
+  currentOrdersContainer.innerHTML = '<div class="loading-spinner"><div class="spinner"></div></div>';
 
   let allOrders = [];
   const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
@@ -382,7 +383,7 @@ async function loadFacultyCurrentOrders(userId) {
   });
 
   // Now add the "View All Orders" button under the order cards
-  if (allOrders.length > 0) {
+  if (allOrders.length > 5) {
     const seeMoreContainer = document.createElement('div');
     seeMoreContainer.className = 'see-more-container';
 
@@ -1023,3 +1024,228 @@ window.reorderMeal = reorderMeal
 window.rateMeal = rateMeal
 window.orderMeal = orderMeal
 window.addToCart = addToCart
+
+// Function to update notification badge
+async function updateNotificationBadge() {
+  const badge = document.querySelector('.notification-badge');
+  if (!badge) return;
+
+  try {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const lastClearedTime = localStorage.getItem('lastClearedNotifications') || 0;
+    const ordersRef = collection(db, 'orders');
+    const q = query(
+      ordersRef,
+      where('userId', '==', user.uid),
+      where('status', 'in', ['preparing', 'ready', 'to-pick-up']),
+      where('orderDate', '>', new Date(parseInt(lastClearedTime)))
+    );
+
+    const querySnapshot = await getDocs(q);
+    const count = querySnapshot.size;
+
+    if (count > 0) {
+      badge.textContent = count > 99 ? '99+' : count;
+      badge.style.display = 'flex';
+      document.querySelector('.notification-button').classList.add('has-notifications');
+    } else {
+      badge.style.display = 'none';
+      document.querySelector('.notification-button').classList.remove('has-notifications');
+    }
+  } catch (error) {
+    console.error('Error updating notification badge:', error);
+    badge.style.display = 'none';
+    document.querySelector('.notification-button').classList.remove('has-notifications');
+  }
+}
+
+// Function to setup notification dropdown
+function setupNotificationDropdown() {
+  const notificationButton = document.querySelector('.notification-button');
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  const clearAllButton = document.querySelector('.clear-all-notifications');
+
+  if (!notificationButton || !dropdownContent) return;
+
+  // Toggle dropdown on button click
+  notificationButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdownContent.style.display = dropdownContent.style.display === 'block' ? 'none' : 'block';
+    if (dropdownContent.style.display === 'block') {
+      loadNotifications();
+    }
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownContent.contains(e.target) && !notificationButton.contains(e.target)) {
+      dropdownContent.style.display = 'none';
+    }
+  });
+
+  // Clear all notifications
+  if (clearAllButton) {
+    clearAllButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearAllNotifications();
+    });
+  }
+}
+
+// Function to clear all notifications
+function clearAllNotifications() {
+  const currentTime = Date.now();
+  localStorage.setItem('lastClearedNotifications', currentTime.toString());
+  updateNotificationBadge();
+  loadNotifications();
+}
+
+// Function to setup notification listener
+function setupNotificationListener() {
+  const user = auth.currentUser;
+  if (!user) return;
+
+  const ordersRef = collection(db, 'orders');
+  const q = query(
+    ordersRef,
+    where('userId', '==', user.uid),
+    where('status', 'in', ['preparing', 'ready', 'to-pick-up'])
+  );
+
+  onSnapshot(q, async () => {
+    await loadNotifications(); // Reload notifications when there's a change
+    updateNotificationBadge(); // Update badge count when there's a change
+  });
+}
+
+// Initialize notification functionality
+document.addEventListener('DOMContentLoaded', async () => {
+  setupNotificationDropdown();
+  setupNotificationListener();
+  await loadNotifications(); // Load notifications immediately
+  updateNotificationBadge(); // Update badge count immediately
+});
+
+// Function to load notifications
+async function loadNotifications() {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    const notificationsContainer = document.querySelector('.notifications-container');
+    const emptyState = document.querySelector('.notification-empty-state');
+    const badge = document.querySelector('.notification-badge');
+    if (!notificationsContainer || !emptyState || !badge) return;
+
+    // Clear existing notifications
+    notificationsContainer.innerHTML = '';
+    notificationsContainer.appendChild(emptyState);
+
+    // Query orders from orders collection
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing", "cancelled"];
+    const q = query(
+      collection(db, 'orders'),
+      where('status', 'in', validStatuses)
+    );
+    const snapshot = await getDocs(q);
+
+    // Filter for current user and relevant statuses
+    const relevantOrders = [];
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      if (
+        order.userId === currentUser.uid ||
+        order.studentId === currentUser.uid ||
+        order.user === currentUser.uid ||
+        order.vendorId === currentUser.uid
+      ) {
+        if (order.status === "ready" || order.status === "pending" || order.status === "cancelled") {
+          relevantOrders.push({ id: doc.id, ...order });
+        }
+      }
+    });
+
+    // Get the last clear time from localStorage
+    const clearTime = parseInt(localStorage.getItem('notificationClearTime') || '0', 10);
+
+    // Only show orders that became relevant after the clear time
+    const filteredOrders = relevantOrders.filter(order => {
+      let orderDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
+      return orderDate.getTime() > clearTime;
+    });
+
+    // Sort by date descending (newest first)
+    filteredOrders.sort((a, b) => {
+      const dateA = new Date(a.date || a.readyAt || a.updatedAt || a.orderDate || a.createdAt || 0);
+      const dateB = new Date(b.date || b.readyAt || b.updatedAt || b.orderDate || b.createdAt || 0);
+      return dateB - dateA;
+    });
+
+    if (filteredOrders.length === 0) {
+      emptyState.style.display = 'block';
+      badge.style.display = 'none';
+      document.querySelector('.notification-button').classList.remove('has-notifications');
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    
+    // Update badge with the count
+    const count = filteredOrders.length;
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.style.display = 'flex';
+    document.querySelector('.notification-button').classList.add('has-notifications');
+
+    filteredOrders.forEach(order => {
+      const notificationItem = document.createElement('div');
+      notificationItem.className = 'notification-item';
+      
+      let statusText = '';
+      let statusColor = '';
+      switch (order.status) {
+        case 'ready':
+          statusText = 'Your order is ready for pickup';
+          statusColor = '#4CAF50';
+          break;
+        case 'pending':
+          statusText = 'Your order is pending';
+          statusColor = '#FFA000';
+          break;
+        case 'cancelled':
+          statusText = 'Your order has been cancelled';
+          statusColor = '#F44336';
+          break;
+        default:
+          statusText = `Order status: ${order.status}`;
+          statusColor = '#757575';
+      }
+
+      const orderDate = order.date || order.readyAt || order.updatedAt || order.orderDate || order.createdAt;
+      const formattedDate = orderDate ? new Date(orderDate.toDate ? orderDate.toDate() : orderDate).toLocaleString() : 'Unknown date';
+
+      notificationItem.innerHTML = `
+        <h4 style="color: ${statusColor}">${statusText}</h4>
+        <p>Order #${order.id.slice(-6)}</p>
+        <span>${formattedDate}</span>
+      `;
+
+      notificationItem.addEventListener('click', () => {
+        window.location.href = `../FacultyOrder/FacultyOrder.html?order=${order.id}`;
+      });
+
+      notificationsContainer.appendChild(notificationItem);
+    });
+  } catch (error) {
+    console.error('Error loading notifications:', error);
+    const badge = document.querySelector('.notification-badge');
+    if (badge) {
+      badge.style.display = 'none';
+      document.querySelector('.notification-button').classList.remove('has-notifications');
+    }
+  }
+}

@@ -961,6 +961,7 @@ body.cart-visible .menu-item {
   padding: 10px 0;
   border-bottom: 1px solid #eee;
   animation: fadeIn 0.3s ease;
+  position: relative;
 }
 
 .cart-item img {
@@ -991,6 +992,33 @@ body.cart-visible .menu-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 12px;
+}
+
+.remove-item-btn {
+  background: none;
+  border: none;
+  color: #dc3545;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.remove-item-btn:hover {
+  background-color: #fff5f5;
+  color: #c82333;
+}
+
+.remove-item-btn:active {
+  transform: scale(0.95);
+}
+
+.remove-item-btn i {
+  font-size: 14px;
 }
 
 .quantity-btn {

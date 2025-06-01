@@ -374,17 +374,21 @@ body {
 
 .notification-badge {
   position: absolute;
-  top: 0;
-  right: 0;
-  background-color: #ff5252;
+  top: -5px;
+  right: -5px;
+  background-color: #ff4444;
   color: white;
   border-radius: 50%;
-  width: 18px;
+  min-width: 18px;
   height: 18px;
-  font-size: 0.75rem;
+  font-size: 12px;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #376c03;
+  z-index: 1;
 }
 
 .user-profile-mini {
@@ -1444,5 +1448,248 @@ body {
   100% {
     opacity: 0;
     transform: scale(40, 40);
+  }
+}
+
+/* See More (View All Orders) Button Styles */
+.see-more-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin-top: 32px;
+  margin-bottom: 0;
+}
+
+.see-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--primary-color);
+  color: #fff;
+  padding: 12px 28px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(55, 108, 3, 0.08);
+  transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+  margin-top: 0;
+}
+
+.see-more-button:hover {
+  background-color: var(--accent-color);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(55, 108, 3, 0.12);
+  text-decoration: none;
+}
+
+/* Notification Button */
+.notification-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: white !important;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 8px;
+  margin-right: 8px;
+  transition: all 0.3s ease;
+}
+
+.notification-button:hover {
+  color: #e8e8d0 !important;
+  transform: scale(1.1);
+}
+
+.notification-button i {
+  transition: transform 0.3s ease;
+}
+
+.notification-button:hover i {
+  transform: rotate(15deg);
+}
+
+/* Notification Badge */
+.notification-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background-color: #ff4444;
+  color: white;
+  border-radius: 50%;
+  min-width: 18px;
+  height: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #376c03;
+  z-index: 1;
+}
+
+.notification-button::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  background-color: #ff4444;
+  border-radius: 50%;
+  display: none;
+}
+
+.notification-button.has-notifications::after {
+  display: block;
+}
+
+/* Notification Dropdown */
+.notification-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+
+.notification-dropdown-content {
+  display: none;
+  position: absolute;
+  background-color: #fff;
+  min-width: 300px;
+  max-width: 400px;
+  max-height: 400px;
+  overflow-y: auto;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  z-index: 1000;
+  border-radius: 8px;
+  top: calc(100% + 5px);
+  right: 0;
+}
+
+.notification-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.notification-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #333;
+}
+
+.clear-all-notifications {
+  background: none;
+  border: none;
+  color: #666;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.clear-all-notifications:hover {
+  background-color: #f5f5f5;
+}
+
+.notification-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.notification-item:hover {
+  background-color: #f5f5f5;
+}
+
+.notification-item h4 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  color: #333;
+}
+
+.notification-item p {
+  margin: 0;
+  font-size: 13px;
+  color: #666;
+}
+
+.notification-item span {
+  font-size: 12px;
+  color: #999;
+}
+
+.notification-empty-state {
+  padding: 20px;
+  text-align: center;
+  color: #666;
+}
+
+/* In-app Notification */
+.in-app-notification {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #4CAF50;
+  color: white;
+  padding: 15px 20px;
+  border-radius: 4px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 350px;
+  z-index: 1000;
+  animation: slideIn 0.3s ease-out;
+}
+
+.notification-content h4 {
+  margin: 0 0 5px 0;
+  font-size: 16px;
+}
+
+.notification-content p {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.close-notification {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  margin-left: 15px;
+  padding: 0 5px;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOut {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
   }
 }
