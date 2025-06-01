@@ -765,6 +765,108 @@ body.cart-visible .cart-overlay {
   display: block;
 }
 
+/* Confirmation Modal */
+.confirmation-modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 2000;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.confirmation-modal.active {
+  display: flex;
+  opacity: 1;
+}
+
+.confirmation-content {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 400px;
+  overflow: hidden;
+  box-shadow: 0 5px 30px rgba(0, 0, 0, 0.2);
+  transform: translateY(-20px);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  opacity: 0;
+}
+
+.confirmation-modal.active .confirmation-content {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.confirmation-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #eee;
+}
+
+.confirmation-header h3 {
+  margin: 0;
+  font-size: 20px;
+  color: #333;
+  font-weight: bold;
+}
+
+.confirmation-body {
+  padding: 24px;
+  text-align: center;
+}
+
+.confirmation-body p {
+  margin: 0;
+  color: #555;
+  line-height: 1.5;
+  font-size: 16px;
+  text-align: left;
+  margin-top: -30px;
+}
+
+.confirmation-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  background-color: #f9f9f9;
+  border-top: 1px solid #eee;
+}
+
+.btn-cancel,
+.btn-confirm {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-cancel {
+  background-color: #f0f0f0;
+  color: #555;
+}
+
+.btn-cancel:hover {
+  background-color: #e0e0e0;
+}
+
+.btn-confirm {
+  background-color: #a82a36;
+  color: white;
+}
+
+.btn-confirm:hover {
+  background-color: #691a22;
+}
+
 /* Menu items when cart is open */
 body.cart-visible .menu-item {
   position: relative;
@@ -793,10 +895,39 @@ body.cart-visible .menu-item {
 
 .cart-modal-header {
   padding: 20px;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid #eee;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.cart-header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.clear-cart {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.clear-cart:hover {
+  color: #dc3545;
+  background-color: #f8f9fa;
+}
+
+.clear-cart:active {
+  transform: scale(0.95);
 }
 
 .cart-modal-header h3 {

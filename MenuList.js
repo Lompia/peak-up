@@ -852,29 +852,81 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   
+  // Function to clear the cart
+  function clearCart() {
+    if (cartItems.length === 0) return;
+    
+    // Show confirmation modal
+    const confirmationModal = document.getElementById('confirmation-modal');
+    confirmationModal.classList.add('active');
+    
+    // Handle confirm button click
+    const confirmBtn = document.getElementById('confirm-clear');
+    const cancelBtn = document.getElementById('cancel-clear');
+    
+    const confirmHandler = () => {
+      cartItems = [];
+      localStorage.setItem("cartItems", JSON.stringify(cartItems));
+      updateCartCount();
+      updateCartDisplay();
+      showMessage('Cart cleared successfully', 'success');
+      closeConfirmationModal();
+    };
+    
+    const closeConfirmationModal = () => {
+      confirmationModal.classList.remove('active');
+      confirmBtn.removeEventListener('click', confirmHandler);
+      cancelBtn.removeEventListener('click', closeConfirmationModal);
+      window.removeEventListener('keydown', handleEscapeKey);
+    };
+    
+    const handleEscapeKey = (e) => {
+      if (e.key === 'Escape') {
+        closeConfirmationModal();
+      }
+    };
+    
+    confirmBtn.addEventListener('click', confirmHandler);
+    cancelBtn.addEventListener('click', closeConfirmationModal);
+    window.addEventListener('keydown', handleEscapeKey);
+    
+    // Close modal when clicking outside the content
+    confirmationModal.addEventListener('click', (e) => {
+      if (e.target === confirmationModal) {
+        closeConfirmationModal();
+      }
+    });
+  }
+
   // Function to initialize cart
   function initializeCart() {
-    const cartIcon = document.getElementById("cart-icon")
-    const cartModal = document.getElementById("cart-modal")
-    const closeCart = document.getElementById("close-cart")
-    const checkoutBtn = document.getElementById("checkout-btn")
+    const cartIcon = document.getElementById("cart-icon");
+    const cartModal = document.getElementById("cart-modal");
+    const closeCart = document.getElementById("close-cart");
+    const checkoutBtn = document.getElementById("checkout-btn");
+    const clearCartBtn = document.getElementById("clear-cart");
 
     // Update cart count
-    updateCartCount()
+    updateCartCount();
 
     // Set up cart icon click handler
     if (cartIcon) {
-      cartIcon.addEventListener("click", toggleCart)
+      cartIcon.addEventListener("click", toggleCart);
     }
 
     // Set up close cart button
     if (closeCart) {
-      closeCart.addEventListener("click", toggleCart)
+      closeCart.addEventListener("click", toggleCart);
     }
 
     // Set up checkout button
     if (checkoutBtn) {
-      checkoutBtn.addEventListener("click", handleCheckout)
+      checkoutBtn.addEventListener("click", handleCheckout);
+    }
+    
+    // Set up clear cart button
+    if (clearCartBtn) {
+      clearCartBtn.addEventListener("click", clearCart);
     }
   }
 
