@@ -1,0 +1,40 @@
+body {
+  font-family: 'Inter', sans-serif;
+  background: #f8f5e1;
+  margin: 0;
+  min-height: 100vh;
+}
+.pending-container {
+  max-width: 400px;
+  margin: 10vh auto 0 auto;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(57,108,3,0.08);
+  padding: 2.5rem 2rem 2rem 2rem;
+  text-align: center;
+}
+#pending-status {
+  margin: 1.5rem 0 1rem 0;
+  font-size: 1.1rem;
+  color: #396c03;
+}
+#status-text {
+  font-weight: bold;
+  text-transform: uppercase;
+}
+#proceed-btn {
+  display: block;
+  margin: 2rem auto 0 auto;
+  background: #396c03;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.85rem 2.2rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+#proceed-btn:hover {
+  background: #2a5002;
+} 
