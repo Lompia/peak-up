@@ -282,42 +282,70 @@
     });
   </script>
   <script type="module">
-    // Fetch and display total active users and orders count
+    // Fetch and display total active users and orders count once on page load
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
-    import { getFirestore, collection, getCountFromServer } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
     import { firebaseConfig } from './firebaseConfig.js';
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    async function updateActiveUsersCount() {
+    async function fetchActiveUsersCount() {
       try {
-        const [facultySnap, studentSnap] = await Promise.all([
-          getCountFromServer(collection(db, "faculty")),
-          getCountFromServer(collection(db, "student"))
-        ]);
-        const total = facultySnap.data().count + studentSnap.data().count;
-        document.getElementById('active-users-count').textContent = total;
+        console.log('Fetching faculty documents...');
+        const facultyDocs = await getDocs(collection(db, "faculty"));
+        console.log('Faculty count:', facultyDocs.size);
+
+        console.log('Fetching student documents...');
+        const studentDocs = await getDocs(collection(db, "student"));
+        console.log('Student count:', studentDocs.size);
+
+        const total = facultyDocs.size + studentDocs.size;
+        console.log('Total users:', total);
+
+        if (total === 0) {
+          console.log('Warning: Total user count is 0. This might indicate a connection issue or empty collections.');
+        }
+
+        const activeUsersElement = document.getElementById('active-users-count');
+        if (activeUsersElement) {
+          activeUsersElement.textContent = total;
+        } else {
+          console.error('Could not find active-users-count element in the DOM');
+        }
       } catch (err) {
-        console.error("Error fetching user counts:", err);
-        document.getElementById('active-users-count').textContent = "N/A";
+        console.error("Detailed error fetching user counts:", err);
+        const errorMessage = err.message || 'Unknown error';
+        console.error("Error message:", errorMessage);
+        console.error("Error code:", err.code);
+        
+        const activeUsersElement = document.getElementById('active-users-count');
+        if (activeUsersElement) {
+          activeUsersElement.textContent = 'Error';
+        }
       }
     }
 
-    async function updateTotalOrdersCount() {
+    async function fetchTotalOrdersCount() {
       try {
-        const ordersSnap = await getCountFromServer(collection(db, "orders"));
-        const total = ordersSnap.data().count;
-        document.getElementById('total-orders-count').textContent = total;
+        const orderDocs = await getDocs(collection(db, "orders"));
+        const activeOrders = orderDocs.docs.filter(doc => doc.data().status !== 'cancelled');
+        document.getElementById('total-orders-count').textContent = activeOrders.length;
       } catch (err) {
         console.error("Error fetching orders count:", err);
         document.getElementById('total-orders-count').textContent = "N/A";
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      updateActiveUsersCount();
-      updateTotalOrdersCount();
+    // Ensure Firebase is initialized before fetching
+    document.addEventListener('DOMContentLoaded', async () => {
+      console.log('DOM Content Loaded, initializing Firebase...');
+      try {
+        await fetchActiveUsersCount();
+        await fetchTotalOrdersCount();
+      } catch (err) {
+        console.error('Error during initialization:', err);
+      }
     });
   </script>
   <script>

@@ -1,4 +1,3 @@
-
 // Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
@@ -747,133 +746,100 @@ function showMessage(message, type = "info") {
 // Update user profile in the UI
 async function updateUserProfile(user) {
   try {
-    let userDoc
-    let userData
+    // Show loading state
+    document.querySelectorAll(".user-avatar").forEach(el => el.classList.add("loading"));
+    document.querySelectorAll(".user-name").forEach(el => el.textContent = "Loading...");
+    document.querySelectorAll(".user-email").forEach(el => el.textContent = "");
 
-    // Prioritize 'vendors' collection
-    const vendorDocRef = db.collection("vendors").doc(user.uid)
-    userDoc = await vendorDocRef.get()
+    // First try to get vendor data
+    const vendorDoc = await db.collection("vendors").doc(user.uid).get();
+    let userData = null;
 
-    if (userDoc.exists) {
-      userData = userDoc.data()
-      console.log("Displaying profile from 'vendors' collection.")
+    if (vendorDoc.exists) {
+      userData = vendorDoc.data();
+      console.log("Found vendor data in vendors collection");
     } else {
-      // Fallback to 'faculty' if marked as vendor
-      const facultyDocRef = db.collection("faculty").doc(user.uid)
-      userDoc = await facultyDocRef.get()
-      if (userDoc.exists && userDoc.data().isVendor === true) {
-        userData = userDoc.data()
-        console.log("Displaying profile from 'faculty' collection (as vendor).")
-      } else {
-        console.log("User data not found for profile display.")
-        // Set defaults or handle error
-        document.querySelectorAll(".user-name").forEach((el) => {
-          el.textContent = "Vendor"
-        })
-        document.querySelectorAll(".user-email").forEach((el) => {
-          el.textContent = user.email || "No email"
-        })
-        return
+      // Fallback to faculty collection for vendors
+      const facultyDoc = await db.collection("faculty").doc(user.uid).get();
+      if (facultyDoc.exists && facultyDoc.data().isVendor === true) {
+        userData = facultyDoc.data();
+        console.log("Found vendor data in faculty collection");
       }
     }
 
-    // Update all user name elements with first and last name
-    document.querySelectorAll(".user-name").forEach((el) => {
-      // Try to get name from personalInfo first, then fall back to other fields
-      const firstName = userData.personalInfo?.firstName || userData.firstName || ""
-      const lastName = userData.personalInfo?.lastName || userData.lastName || ""
-      const fullName = `${firstName} ${lastName}`.trim()
+    if (!userData) {
+      console.log("No vendor data found");
+      // Set defaults if no data found
+      document.querySelectorAll(".user-name").forEach(el => {
+        el.textContent = user.displayName || "Vendor";
+      });
+      document.querySelectorAll(".user-email").forEach(el => {
+        el.textContent = user.email || "";
+      });
+      document.querySelectorAll(".user-avatar").forEach(el => {
+        el.innerHTML = '<i class="fas fa-user"></i>';
+        el.classList.remove("loading");
+      });
+      return;
+    }
 
-      // Set the vendor's name with fallbacks
-      el.textContent =
-        fullName ||
-        userData.companyName ||
-        userData.businessName ||
-        userData.name ||
-        user.email?.split("@")[0] ||
-        "Vendor"
-    })
+    // Update name
+    const displayName = userData.businessName || 
+                       userData.companyName || 
+                       (userData.firstName && userData.lastName ? `${userData.firstName} ${userData.lastName}` : null) ||
+                       userData.name ||
+                       user.displayName ||
+                       "Vendor";
 
-    // Update all email elements
-    document.querySelectorAll(".user-email").forEach((el) => {
-      el.textContent = userData.email || userData.account?.email || user.email || "No email"
-    })
+    document.querySelectorAll(".user-name").forEach(el => {
+      el.textContent = displayName;
+    });
 
-    // Update all avatar images
-    document.querySelectorAll(".user-avatar, #user-avatar-img").forEach((avatarContainer) => {
-      // If it's an image, we'll update its src
-      if (avatarContainer.tagName === "IMG") {
-        const img = new Image()
-        img.onload = function () {
-          avatarContainer.src = this.src
-          avatarContainer.classList.remove("loading")
+    // Update email
+    const email = userData.email || user.email || "";
+    document.querySelectorAll(".user-email").forEach(el => {
+      el.textContent = email;
+    });
+
+    // Update avatar
+    const profilePicture = userData.profilePictureUrl || 
+                          userData.profilePicture || 
+                          userData.photoURL ||
+                          null;
+
+    document.querySelectorAll(".user-avatar").forEach(avatarContainer => {
+      if (profilePicture) {
+        if (avatarContainer.tagName === "DIV") {
+          avatarContainer.innerHTML = `<img src="${profilePicture}" alt="Vendor Profile" onerror="this.onerror=null; this.src='../../FinalAssets/default-avatar.png';">`;
+        } else if (avatarContainer.tagName === "IMG") {
+          avatarContainer.src = profilePicture;
+          avatarContainer.onerror = function() {
+            this.onerror = null;
+            this.src = '../../FinalAssets/default-avatar.png';
+          };
         }
-        img.onerror = () => {
-          // If image fails to load, keep the default icon
-          avatarContainer.classList.remove("loading")
-        }
-
-        // Set the image source based on available data
-        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
-          img.src = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`
-        } else if (userData.profilePictureUrl || userData.profilePicture) {
-          img.src = userData.profilePictureUrl || userData.profilePicture
-        } else if (userData.photoURL) {
-          img.src = userData.photoURL
-        } else {
-          avatarContainer.classList.remove("loading")
-        }
-      }
-      // If it's a div (inside an anchor), we'll update its content
-      else if (avatarContainer.tagName === "DIV") {
-        // Create image element to handle loading
-        const img = new Image()
-
-        // When image loads successfully
-        img.onload = function () {
-          // Create a new image element
-          const imgElement = document.createElement("img")
-          imgElement.src = this.src
-          imgElement.alt = "User"
-          imgElement.className = "user-avatar"
-
-          // Clear the container and append the image
-          while (avatarContainer.firstChild) {
-            avatarContainer.removeChild(avatarContainer.firstChild)
-          }
-          avatarContainer.appendChild(imgElement)
-          avatarContainer.classList.remove("loading")
-        }
-
-        // If image fails to load, keep the default avatar
-        img.onerror = () => {
-          avatarContainer.innerHTML = '<i class="fas fa-user"></i>'
-          avatarContainer.classList.remove("loading")
-        }
-
-        // Set the image source based on available data
-        if (userData.profilePictureBase64 && userData.profilePictureMimeType) {
-          img.src = `data:${userData.profilePictureMimeType};base64,${userData.profilePictureBase64}`
-        } else if (userData.profilePictureUrl || userData.profilePicture) {
-          img.src = userData.profilePictureUrl || userData.profilePicture
-        } else if (userData.photoURL) {
-          img.src = userData.photoURL
-        } else {
-          // No profile picture available
-          avatarContainer.innerHTML = '<i class="fas fa-user"></i>'
-          avatarContainer.classList.remove("loading")
+      } else {
+        // No profile picture - show default icon
+        if (avatarContainer.tagName === "DIV") {
+          avatarContainer.innerHTML = '<i class="fas fa-user"></i>';
         }
       }
-    })
+      avatarContainer.classList.remove("loading");
+    });
+
   } catch (error) {
-    console.error("Error fetching vendor data:", error)
-    // Fallback to basic user info
-    document.querySelectorAll(".user-name").forEach((el) => {
-      el.textContent = user.displayName || "Vendor"
-    })
-    document.querySelectorAll(".user-email").forEach((el) => {
-      el.textContent = user.email || "No email"
-    })
+    console.error("Error updating user profile:", error);
+    // Set defaults on error
+    document.querySelectorAll(".user-name").forEach(el => {
+      el.textContent = user.displayName || "Vendor";
+    });
+    document.querySelectorAll(".user-email").forEach(el => {
+      el.textContent = user.email || "";
+    });
+    document.querySelectorAll(".user-avatar").forEach(el => {
+      el.innerHTML = '<i class="fas fa-user"></i>';
+      el.classList.remove("loading");
+    });
   }
 }
 
