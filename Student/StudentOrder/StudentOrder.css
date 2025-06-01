@@ -796,24 +796,58 @@ body {
   color: #333;
 }
 
-/* Order Footer */
+/* Status Badge */
+.status-badge-container {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: none;
+}
+
+.status-badge.pending {
+  background-color: #FFF3CD;
+  color: #856404;
+  border: 1px solid #FFEEBA;
+}
+
+.status-badge.preparing {
+  background-color: #E2F0FD;
+  color: #004085;
+  border: 1px solid #B8DAFF;
+}
+
+.status-badge.ready {
+  background-color: #D4EDDA;
+  color: #155724;
+  border: 1px solid #C3E6CB;
+}
+
+/* Order Card Footer */
 .order-card-footer {
   background-color: #fafaf7;
   padding: 15px 20px;
   border-top: 1px solid #e0e0e0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
 }
 
 .order-total {
   font-weight: bold;
   text-align: right;
-  margin-bottom: 15px;
-}
-
-.order-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  align-items: center;
+  margin: 0;
+  flex-shrink: 0;
 }
 
 /* Status badges */
@@ -827,11 +861,38 @@ body {
   margin-left: 10px;
 }
 
-/* Completed status badge */
-.status-badge:not(.cancelled) {
+/* Pending status badge - Yellow */
+.status-badge.pending {
+  border: 1px solid #ffc107;
+  color: #856404;
+  background-color: #fff3cd;
+}
+
+/* Preparing status badge - Blue */
+.status-badge.preparing {
+  border: 1px solid #17a2b8;
+  color: #0c5460;
+  background-color: #d1ecf1;
+}
+
+/* Ready status badge - Green */
+.status-badge.ready {
   border: 1px solid #28a745;
-  color: #28a745;
-  background-color: rgba(40, 167, 69, 0.1);
+  color: #155724;
+  background-color: #d4edda;
+}
+
+/* Completed status badge - Green border with text */
+.status-badge.completed {
+  border: 1px solid #28a745;
+  border-radius: 15px;
+  padding: 4px 12px;
+  color: #155724;
+  background-color: #d4edda;
+  font-size: 14px;
+  font-weight: 500;
+  margin-left: 10px;
+  white-space: nowrap;
 }
 
 /* Cancelled status badge */
