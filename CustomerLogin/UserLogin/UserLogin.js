@@ -165,14 +165,35 @@ document.addEventListener('DOMContentLoaded', function() {
           loading.updateMessage('Verifying account...');
         }
         
-        const studentDoc = await getDoc(doc(db, 'students', user.uid));
-        
-        if (!studentDoc.exists()) {
-          const facultyDoc = await getDoc(doc(db, 'faculty', user.uid));
-          if (!facultyDoc.exists()) {
-            await signOut(auth);
-            throw { code: 'auth/not-authorized', message: 'Access Denied: This portal is for students and faculty only.' };
+        // Check status in students/faculty
+        let docRef = doc(db, 'students', user.uid);
+        let docSnap = await getDoc(docRef);
+        let userType = 'student';
+        if (!docSnap.exists()) {
+          docRef = doc(db, 'faculty', user.uid);
+          docSnap = await getDoc(docRef);
+          userType = 'faculty';
+        }
+        if (!docSnap.exists()) {
+          await signOut(auth);
+          throw { code: 'auth/not-authorized', message: 'Access Denied: This portal is for students and faculty only.' };
+        }
+        const data = docSnap.data();
+        if (data.status === 'pending') {
+          sessionStorage.setItem('signup_uid', user.uid);
+          window.location.href = '../../Student/SignUpPending/SignUpPending.html';
+          return;
+        } else if (data.status === 'confirmed') {
+          // Redirect to profile
+          if (userType === 'student') {
+            window.location.href = '../../Student/StudentProfile/StudentProfile.html';
+          } else {
+            window.location.href = '../../Faculty/FacultyProfile/FacultyProfile.html';
           }
+          return;
+        } else {
+          await signOut(auth);
+          throw { code: 'auth/not-authorized', message: 'Your account status does not allow access.' };
         }
         
         sessionStorage.setItem('userLoggedIn', 'true');
@@ -265,15 +286,10 @@ document.addEventListener('DOMContentLoaded', function() {
     
     switch (error.code) {
       case 'auth/user-not-found':
-        errorMessage = 'The email or password you entered is incorrect.';
-        errorField = 'form';
-        failedAttempts = Math.max(0, failedAttempts - 0.5);
+        showError('form', 'Your account is not yet active. Please complete your registration and wait for admin approval.');
         break;
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
-        errorMessage = 'The password you entered is incorrect.';
-        errorField = 'password';
-        
         incrementFailedAttempts();
         
         const remainingAttempts = MAX_ATTEMPTS - failedAttempts;

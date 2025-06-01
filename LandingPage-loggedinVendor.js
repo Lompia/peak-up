@@ -1,7 +1,7 @@
 // Import Firebase modules
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+import { getFirestore, doc, getDoc, collection, query, where, orderBy, limit, onSnapshot, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
 
 // Firebase configuration
 const firebaseConfig = {
@@ -76,6 +76,416 @@ function hideProfileSpinner() {
   }
 }
 
+// Function to update notification badge
+async function updateNotificationBadge() {
+  const notificationButton = document.querySelector('.notification-button');
+  if (!notificationButton) return;
+
+  try {
+    // Query pending orders
+    const ordersQuery = query(
+      collection(db, 'orders'),
+      where('status', '==', 'pending'),
+      orderBy('createdAt', 'desc')
+    );
+
+    // Set up real-time listener
+    const unsubscribe = onSnapshot(ordersQuery, (snapshot) => {
+      // Get the last clear time from localStorage
+      const lastClearTime = localStorage.getItem('lastNotificationClear') || '0';
+      
+      // Filter orders that are newer than the last clear time
+      const relevantOrders = snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        .filter(order => order.createdAt?.toDate() > new Date(parseInt(lastClearTime)));
+
+      // Create or update notification badge
+      let badge = notificationButton.querySelector('.notification-badge');
+      if (relevantOrders.length > 0) {
+        if (!badge) {
+          badge = document.createElement('div');
+          badge.className = 'notification-badge';
+          notificationButton.appendChild(badge);
+        }
+        badge.textContent = relevantOrders.length;
+      } else if (badge) {
+        badge.remove();
+      }
+    });
+
+    // Store unsubscribe function for cleanup
+    window.notificationUnsubscribe = unsubscribe;
+  } catch (error) {
+    console.error("Error updating notification badge:", error);
+  }
+}
+
+// Function to load notifications
+async function loadNotifications() {
+  try {
+    const notificationsContainer = document.querySelector('.notifications-container');
+    const emptyState = document.querySelector('.notification-empty-state');
+    if (!notificationsContainer || !emptyState) return;
+
+    // Clear existing notifications
+    notificationsContainer.innerHTML = '';
+    notificationsContainer.appendChild(emptyState);
+
+    // Query pending orders
+    const ordersQuery = query(
+      collection(db, 'orders'),
+      where('status', '==', 'pending'),
+      orderBy('createdAt', 'desc')
+    );
+
+    const snapshot = await getDocs(ordersQuery);
+
+    // Get the last clear time from localStorage
+    const lastClearTime = localStorage.getItem('lastNotificationClear') || '0';
+
+    // Filter orders that are newer than the last clear time
+    const relevantOrders = snapshot.docs
+      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .filter(order => order.createdAt?.toDate() > new Date(parseInt(lastClearTime)));
+
+    if (relevantOrders.length === 0) {
+      emptyState.style.display = 'block';
+      return;
+    }
+    emptyState.style.display = 'none';
+
+    relevantOrders.forEach(order => {
+      // Format date
+      let orderDate = order.createdAt;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
+      
+      const formattedDate = new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
+      }).format(orderDate);
+
+      // Get order contents (items)
+      let itemsHtml = '';
+      if (Array.isArray(order.items)) {
+        itemsHtml = '<ul style="margin: 4px 0 0 16px; padding: 0;">' +
+          order.items.map(item => `<li>${item.name || item.itemName || 'Item'}${item.quantity ? ' x' + item.quantity : ''}</li>`).join('') +
+          '</ul>';
+      } else {
+        itemsHtml = '<em>No items listed</em>';
+      }
+
+      // Create notification element
+      const notificationEl = document.createElement('div');
+      notificationEl.className = 'notification-item';
+      notificationEl.style.padding = '12px 16px';
+      notificationEl.style.borderBottom = '1px solid #eee';
+      notificationEl.style.cursor = 'pointer';
+      notificationEl.style.transition = 'background-color 0.2s';
+      notificationEl.addEventListener('mouseover', () => {
+        notificationEl.style.backgroundColor = '#f5f5f5';
+      });
+      notificationEl.addEventListener('mouseout', () => {
+        notificationEl.style.backgroundColor = 'transparent';
+      });
+
+      notificationEl.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <h4 style="margin: 0 0 4px 0; font-size: 14px; color: #333;">New pending order #${order.orderNumber || order.id}</h4>
+            <div style="font-size: 13px; color: #666; margin-bottom: 2px;">Date: ${formattedDate}</div>
+            <div style="font-size: 13px; color: #666;">${itemsHtml}</div>
+          </div>
+        </div>
+      `;
+
+      // Set click handler to go to vendor order page
+      notificationEl.addEventListener('click', () => {
+        window.location.href = `Vendor/VendorOrder/VendorOrder.html?orderId=${order.id}`;
+      });
+
+      notificationsContainer.appendChild(notificationEl);
+    });
+  } catch (error) {
+    console.error('Error loading notifications:', error);
+  }
+}
+
+// Function to set up real-time notification listener
+function setupNotificationListener() {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      console.log('No current user for notification listener');
+      return;
+    }
+    
+    console.log('Setting up notification listener for user:', currentUser.uid);
+    const ordersRef = collection(db, 'orders');
+    const q = query(
+      ordersRef,
+      where('status', '==', 'pending'),
+      orderBy('createdAt', 'desc')
+    );
+    
+    return onSnapshot(q, async (snapshot) => {
+      console.log('Order status changed, updating badge');
+      await updateNotificationBadge();
+    }, (error) => {
+      console.error('Error in order status listener:', error);
+    });
+  } catch (error) {
+    console.error('Error setting up notification listener:', error);
+  }
+}
+
+// Function to display a notification to the user
+function showNotification(notification) {
+  // Check if the browser supports notifications
+  if (!('Notification' in window)) {
+    console.log('This browser does not support desktop notification');
+    // Fallback to in-app notification
+    showInAppNotification(notification);
+    return;
+  }
+
+  // Check if notification permissions have been granted
+  if (Notification.permission === 'granted') {
+    // Create and show the notification
+    const notificationObj = new Notification(notification.title || 'Order Update', {
+      body: notification.message || 'Your order status has been updated',
+      icon: '/images/logo.png' // Update this path to your notification icon
+    });
+
+    // Handle notification click
+    notificationObj.onclick = function(event) {
+      event.preventDefault();
+      window.focus();
+      // You can add navigation logic here if needed
+      notificationObj.close();
+    };
+  } 
+  // If permission hasn't been granted yet, request it
+  else if (Notification.permission !== 'denied') {
+    Notification.requestPermission().then(function(permission) {
+      if (permission === 'granted') {
+        showNotification(notification); // Retry showing the notification
+      } else {
+        showInAppNotification(notification);
+      }
+    });
+  } else {
+    // Fallback to in-app notification if permission is denied
+    showInAppNotification(notification);
+  }
+}
+
+// Function to show in-app notification (fallback)
+function showInAppNotification(notification) {
+  // Create notification element
+  const notificationEl = document.createElement('div');
+  notificationEl.className = 'in-app-notification';
+  notificationEl.innerHTML = `
+    <div class="notification-content">
+      <h4>${notification.title || 'Order Update'}</h4>
+      <p>${notification.message || 'Your order status has been updated'}</p>
+    </div>
+    <button class="close-notification">&times;</button>
+  `;
+  
+  // Add styles if not already added
+  if (!document.getElementById('notification-styles')) {
+    const style = document.createElement('style');
+    style.id = 'notification-styles';
+    style.textContent = `
+      .in-app-notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #4CAF50;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 4px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 350px;
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+      }
+      .notification-content h4 {
+        margin: 0 0 5px 0;
+        font-size: 16px;
+      }
+      .notification-content p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+      .close-notification {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        margin-left: 15px;
+        padding: 0 5px;
+      }
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+  
+  // Add close functionality
+  const closeBtn = notificationEl.querySelector('.close-notification');
+  closeBtn.addEventListener('click', () => {
+    notificationEl.style.animation = 'slideOut 0.3s ease-out forwards';
+    setTimeout(() => {
+      notificationEl.remove();
+    }, 300);
+  });
+  
+  // Auto-remove after 5 seconds
+  setTimeout(() => {
+    if (document.body.contains(notificationEl)) {
+      notificationEl.style.animation = 'slideOut 0.3s ease-out forwards';
+      setTimeout(() => {
+        notificationEl.remove();
+      }, 300);
+    }
+  }, 5000);
+  
+  // Add to the page
+  document.body.appendChild(notificationEl);
+  
+  // Add slideOut animation to style tag
+  if (!document.getElementById('notification-animations')) {
+    const style = document.createElement('style');
+    style.id = 'notification-animations';
+    style.textContent = `
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
+
+// Function to set up notification dropdown
+function setupNotificationDropdown() {
+  const notificationButton = document.querySelector('.notification-button');
+  if (!notificationButton) return;
+
+  // Create dropdown container if it doesn't exist
+  let dropdownContainer = document.querySelector('.notification-dropdown-container');
+  if (!dropdownContainer) {
+    dropdownContainer = document.createElement('div');
+    dropdownContainer.className = 'notification-dropdown-container';
+    dropdownContainer.style.position = 'relative';
+    dropdownContainer.style.display = 'inline-block';
+
+    // Create dropdown content
+    const dropdownContent = document.createElement('div');
+    dropdownContent.className = 'notification-dropdown-content';
+    dropdownContent.style.display = 'none';
+    dropdownContent.style.position = 'absolute';
+    dropdownContent.style.backgroundColor = '#fff';
+    dropdownContent.style.minWidth = '300px';
+    dropdownContent.style.maxWidth = '400px';
+    dropdownContent.style.maxHeight = '400px';
+    dropdownContent.style.overflowY = 'auto';
+    dropdownContent.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+    dropdownContent.style.zIndex = '1000';
+    dropdownContent.style.borderRadius = '8px';
+    dropdownContent.style.top = 'calc(100% + 5px)';
+    dropdownContent.style.right = '0';
+
+    // Add header
+    const header = document.createElement('div');
+    header.className = 'notification-header';
+    header.style.padding = '12px 16px';
+    header.style.borderBottom = '1px solid #eee';
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
+    header.innerHTML = `
+      <h3 style="margin: 0; font-size: 16px; color: #333;">Notifications</h3>
+      <button class="clear-all-notifications" style="background: none; border: none; color: #666; cursor: pointer; font-size: 14px;">Clear All</button>
+    `;
+    dropdownContent.appendChild(header);
+
+    // Add notifications container
+    const notificationsContainer = document.createElement('div');
+    notificationsContainer.className = 'notifications-container';
+    dropdownContent.appendChild(notificationsContainer);
+
+    // Add empty state
+    const emptyState = document.createElement('div');
+    emptyState.className = 'notification-empty-state';
+    emptyState.style.padding = '20px';
+    emptyState.style.textAlign = 'center';
+    emptyState.style.color = '#666';
+    emptyState.innerHTML = 'No notifications';
+    notificationsContainer.appendChild(emptyState);
+
+    // Wrap the notification button in the dropdown container
+    notificationButton.parentNode.insertBefore(dropdownContainer, notificationButton);
+    dropdownContainer.appendChild(notificationButton);
+    dropdownContainer.appendChild(dropdownContent);
+
+    // Toggle dropdown on notification button click
+    notificationButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isDisplayed = dropdownContent.style.display === 'block';
+      dropdownContent.style.display = isDisplayed ? 'none' : 'block';
+      
+      if (!isDisplayed) {
+        // Load notifications when dropdown is opened
+        loadNotifications();
+      }
+    });
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', () => {
+      dropdownContent.style.display = 'none';
+    });
+
+    // Handle clear all button
+    const clearAllButton = dropdownContent.querySelector('.clear-all-notifications');
+    clearAllButton.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await clearAllNotifications();
+    });
+  }
+}
+
+// Function to clear all notifications
+function clearAllNotifications() {
+  // Store the clear time in localStorage
+  localStorage.setItem('notificationClearTime', Date.now().toString());
+
+  // Clear the notifications list visually
+  const notificationsContainer = document.querySelector('.notifications-container');
+  const emptyState = document.querySelector('.notification-empty-state');
+  if (notificationsContainer && emptyState) {
+    notificationsContainer.innerHTML = '';
+    notificationsContainer.appendChild(emptyState);
+    emptyState.style.display = 'block';
+  }
+
+  // Clear the notification badge
+  const notificationButton = document.querySelector('.notification-button');
+  if (notificationButton) {
+    const badge = notificationButton.querySelector('.notification-badge');
+    if (badge) badge.remove();
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   // Show loading spinner immediately when page loads
   showProfileSpinner();
@@ -114,6 +524,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Set up profile dropdown with correct paths
             setupProfileDropdown(userType)
+
+            // Set up notification system
+            setupNotificationDropdown();
+            setupNotificationListener();
+            
+            // Initial update of notification badge
+            await updateNotificationBadge();
           } else {
             console.log(`No ${userType} data found!`)
           }
@@ -448,7 +865,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Clear any stored data
         sessionStorage.clear()
         localStorage.clear()
-        window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
+        window.location.href = "Vendor/VendorLogin/VendorLogin.html"
       } catch (error) {
         console.error("Error signing out:", error)
       }

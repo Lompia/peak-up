@@ -130,6 +130,122 @@ const requirements = [
   { regex: /[^A-Za-z0-9]/, index: 4, id: 'special' } // Contains a special character
 ]
 
+// Validation Manager for personal/account info
+class ValidationManager {
+  constructor() {
+    this.errors = new Map()
+    this.validators = {
+      email: (value) => {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+        return {
+          isValid: emailRegex.test(value),
+          message: "Please enter a valid email address",
+        }
+      },
+      name: (value) => {
+        const nameRegex = /^[A-Za-z\s]+$/
+        return {
+          isValid: nameRegex.test(value),
+          message: "Please enter a valid name (letters and spaces only)",
+        }
+      },
+      age: (value) => {
+        const age = Number.parseInt(value)
+        return {
+          isValid: !isNaN(age) && age >= 16 && age <= 100,
+          message: "Age must be between 16 and 100 years old",
+        }
+      },
+      middleInitial: (value) => {
+        if (!value) return { isValid: true }
+        return {
+          isValid: /^[A-Za-z]$/.test(value),
+          message: "Middle initial must be a single letter or empty",
+        }
+      },
+      required: (value) => ({
+        isValid: value && value.trim().length > 0,
+        message: "This field is required",
+      }),
+    }
+  }
+  validateField(input, rules) {
+    if (!input) return false
+    const value = input.value.trim()
+    let isValid = true
+    let errorMessage = ""
+    this.clearError(input)
+    for (const rule of rules) {
+      const validator = this.validators[rule]
+      if (!validator) continue
+      const result = validator(value)
+      if (!result.isValid) {
+        isValid = false
+        errorMessage = result.message
+        break
+      }
+    }
+    if (!isValid) {
+      this.showError(input, errorMessage)
+      return false
+    }
+    return true
+  }
+  showError(input, message, customId = '') {
+    if (!input) return
+    this.clearError(input)
+    const errorElement = document.createElement("div")
+    const errorId = customId || `${input.id}-error`
+    errorElement.id = errorId
+    errorElement.className = "error-message show"
+    errorElement.innerHTML = `
+      <i class="fas fa-exclamation-circle"></i>
+      <span>${message}</span>
+    `
+    let errorContainer = input.parentElement?.querySelector(".error-container")
+    if (!errorContainer) {
+      errorContainer = document.createElement("div")
+      errorContainer.className = "error-container"
+      const inputContainer = input.closest('.password-input-container') || input.parentElement
+      inputContainer.parentNode.insertBefore(errorContainer, inputContainer.nextSibling)
+    }
+    errorContainer.innerHTML = ''
+    errorContainer.appendChild(errorElement)
+    input.classList.add("error")
+    setTimeout(() => {
+      input.scrollIntoView({ behavior: "smooth", block: "center" })
+    }, 100)
+    this.errors.set(input.id, { message, element: errorElement })
+    return errorElement
+  }
+  clearError(input) {
+    if (!input) return
+    input.classList.remove("error")
+    input.style.borderColor = ""
+    input.style.backgroundColor = ""
+    const inputContainer = input.closest('.password-input-container') || input.parentElement
+    const errorContainer = inputContainer?.nextElementSibling?.classList?.contains('error-container') 
+      ? inputContainer.nextElementSibling 
+      : null
+    if (errorContainer) {
+      const errorId = `${input.id}-error`
+      const errorElement = errorContainer.querySelector(`#${errorId}`)
+      if (errorElement) {
+        errorContainer.removeChild(errorElement)
+      }
+      if (errorContainer.children.length === 0) {
+        errorContainer.remove()
+      }
+    }
+  }
+  clearAllErrors() {
+    this.errors.forEach(({ element }) => {
+      if (element && element.parentNode) element.parentNode.removeChild(element)
+    })
+    this.errors.clear()
+  }
+}
+
 // Set up all event listeners
 function setupEventListeners() {
   // Edit buttons
@@ -574,84 +690,6 @@ function setupPasswordStrengthChecker() {
   }
 }
 
-
-
-  // Edit buttons
-  editButtons.forEach(button => {
-    button.addEventListener('click', (e) => {
-      const section = e.target.closest('.settings-section').id
-      toggleEditMode(section, e.target)
-    })
-  })
-
-  // Save buttons
-  saveButtons.forEach(button => {
-    button.addEventListener('click', (e) => {
-      const section = e.target.closest('.settings-section').id
-      saveChanges(section)
-    })
-  })
-  
-  // Cancel buttons
-  cancelButtons.forEach(button => {
-    button.addEventListener('click', (e) => {
-      const section = e.target.closest('.settings-section').id
-      toggleEditMode(section, e.target, false)
-    })
-  })
-  
-  // Modal close buttons
-  if (closeModalBtn) {
-    closeModalBtn.addEventListener('click', closeModal)
-  }
-  
-  // Confirm button in modal
-  if (confirmButton) {
-    confirmButton.addEventListener('click', () => {
-      const action = confirmButton.getAttribute('data-action')
-      if (action === 'signout') {
-        signOut()
-      } else if (action === 'saveChanges') {
-        const section = confirmButton.getAttribute('data-section')
-        saveConfirmedChanges(section)
-      }
-      closeModal()
-    })
-  }
-  
-  // Cancel button in modal
-  if (cancelButton) {
-    cancelButton.addEventListener('click', closeModal)
-  }
-  
-  // Close success/error modals
-  const closeSuccessBtn = document.querySelector('.btn-close-success')
-  const closeErrorBtn = document.querySelector('.btn-close-error')
-  
-  if (closeSuccessBtn) {
-    closeSuccessBtn.addEventListener('click', closeSuccessModal)
-  }
-  
-  if (closeErrorBtn) {
-    closeErrorBtn.addEventListener('click', closeErrorModal)
-  }
-
-
-// [Previous toggleEditMode function removed - using the more complete version below]
-// Get section index for querySelector
-function getSectionIndex(section) {
-  switch (section) {
-    case "personal":
-      return 2 // Personal info is the 2nd section (1-indexed)
-    case "school":
-      return 3 // School info is the 3rd section
-    case "account":
-      return 4 // Account info is the 4th section
-    default:
-      return 0
-  }
-}
-
 // Save changes for a section
 async function saveChanges(section) {
   const loading = showLoading(`Saving ${section} information...`)
@@ -914,7 +952,6 @@ function showMessage(message, type = 'success') {
     messageContainer.innerHTML = '';
     
     // Set message content and style based on type
-    messageElement.textContent = message;
     messageElement.style.backgroundColor = type === "success" ? "#4CAF50" : type === "error" ? "#F44336" : "#2196F3";
     messageElement.style.color = "white";
     messageElement.style.padding = "10px 20px";
@@ -949,7 +986,7 @@ function showMessage(message, type = 'success') {
   closeButton.onclick = () => messageElement.remove()
   messageElement.appendChild(closeButton)
   
-  // Add to container
+  // Add to container (only ONCE)
   messageContainer.appendChild(messageElement)
   
   // Auto remove after 5 seconds
@@ -1101,14 +1138,10 @@ async function toggleEditMode(section, button, isEditing = true) {
         break
         
       case 'school':
-        // Keep faculty ID and email disabled as they are read-only
+        // Keep faculty ID disabled as it's read-only
         if (facultyIdInput) {
           facultyIdInput.disabled = true
           facultyIdInput.classList.add('permanent-disabled')
-        }
-        if (emailInput) {
-          emailInput.disabled = true
-          emailInput.classList.add('permanent-disabled')
         }
         break
         
@@ -1180,7 +1213,6 @@ function resetPasswordFields() {
   }
   
   // Reset password strength meter
-  updateStrengthMeter(0, 'Weak')
   resetPasswordRequirements()
   
   // Hide password change fields
@@ -1246,12 +1278,6 @@ async function saveConfirmedChanges(section) {
     hideLoading(loading)
   }
 }
-
-
-
-
-
-
 
 // Clear all error messages for a section
 function clearFieldErrors(section) {
@@ -1408,4 +1434,185 @@ function signOut() {
     console.error('Error signing out:', error)
     showMessage('Failed to sign out. Please try again.', 'error')
   })
+}
+
+// Define the enableSection and disableSection functions
+function enableSection(section) {
+  switch (section) {
+    case "personal":
+      // Enable all inputs except age
+      familyNameInput?.removeAttribute("disabled")
+      givenNameInput?.removeAttribute("disabled")
+      middleInitialInput?.removeAttribute("disabled")
+      birthDateInput?.removeAttribute("disabled")
+      sexInput?.removeAttribute("disabled")
+
+      // Keep age disabled as it's calculated from birth date
+      if (ageInput) {
+        ageInput.setAttribute("disabled", "")
+        ageInput.classList.add("permanent-disabled")
+      }
+      break
+
+    case "school":
+      // Keep faculty ID disabled as it's read-only
+      if (facultyIdInput) {
+        facultyIdInput.setAttribute("disabled", "")
+        facultyIdInput.classList.add("permanent-disabled")
+      }
+      break
+
+    case "account":
+      // Enable all account inputs
+      emailInput?.removeAttribute("disabled")
+      currentPasswordInput?.removeAttribute("disabled")
+
+      // Show password change fields
+      const passwordChangeFields = document.querySelector(".password-change-fields")
+      if (passwordChangeFields) {
+        passwordChangeFields.style.display = "block"
+        newPasswordInput?.removeAttribute("disabled")
+        confirmPasswordInput?.removeAttribute("disabled")
+      }
+      break
+  }
+}
+
+function disableSection(section) {
+  switch (section) {
+    case "personal":
+      // Disable all personal inputs
+      familyNameInput?.setAttribute("disabled", "")
+      givenNameInput?.setAttribute("disabled", "")
+      middleInitialInput?.setAttribute("disabled", "")
+      birthDateInput?.setAttribute("disabled", "")
+      sexInput?.setAttribute("disabled", "")
+      ageInput?.setAttribute("disabled", "")
+      break
+
+    case "school":
+      // Keep faculty ID disabled
+      if (facultyIdInput) {
+        facultyIdInput.setAttribute("disabled", "")
+        facultyIdInput.classList.add("permanent-disabled")
+      }
+      break
+
+    case "account":
+      // Disable all account inputs
+      emailInput?.setAttribute("disabled", "")
+      currentPasswordInput?.setAttribute("disabled", "")
+
+      // Hide password change fields
+      const passwordChangeFields = document.querySelector(".password-change-fields")
+      if (passwordChangeFields) {
+        passwordChangeFields.style.display = "none"
+      }
+
+      // Disable password fields and clear them
+      newPasswordInput?.setAttribute("disabled", "")
+      confirmPasswordInput?.setAttribute("disabled", "")
+
+      if (currentPasswordInput) currentPasswordInput.value = ""
+      if (newPasswordInput) newPasswordInput.value = ""
+      if (confirmPasswordInput) confirmPasswordInput.value = ""
+      break
+  }
+}
+
+// Add event listeners when the DOM is loaded
+document.addEventListener("DOMContentLoaded", () => {
+  // Add event listeners to edit buttons
+  document.querySelectorAll(".btn-edit").forEach((button) => {
+    button.addEventListener("click", function () {
+      const section = this.dataset.section
+      const saveButton = document.querySelector(`.btn-save[data-section="${section}"]`)
+
+      // Reset all sections first
+      document.querySelectorAll(".btn-edit").forEach((btn) => {
+        const otherSection = btn.dataset.section
+        if (otherSection !== section) {
+          const otherSaveBtn = document.querySelector(`.btn-save[data-section="${otherSection}"]`)
+          if (otherSaveBtn) otherSaveBtn.style.display = "none"
+          btn.style.display = "flex"
+          btn.classList.remove("editing")
+          disableSection(otherSection)
+        }
+      })
+
+      // Toggle current section
+      this.style.display = "none"
+      if (saveButton) {
+        saveButton.style.display = "flex"
+        this.classList.add("editing")
+        enableSection(section)
+      }
+    })
+  })
+
+  // Add event listeners to save buttons
+  document.querySelectorAll(".btn-save").forEach((button) => {
+    button.addEventListener("click", async function () {
+      const section = this.dataset.section
+      const editButton = document.querySelector(`.btn-edit[data-section="${section}"]`)
+
+      try {
+        this.disabled = true
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...'
+
+        await saveChanges(section)
+
+        this.style.display = "none"
+        if (editButton) {
+          editButton.style.display = "flex"
+          editButton.classList.remove("editing")
+        }
+
+        disableSection(section)
+      } catch (error) {
+        console.error("Error saving changes:", error)
+        showMessage(error.message || "Failed to save changes", "error")
+      } finally {
+        this.disabled = false
+        this.innerHTML = '<i class="fas fa-save"></i> Save'
+      }
+    })
+  })
+
+  // Mark faculty ID field as permanent
+  if (facultyIdInput) {
+    const facultyIdContainer = facultyIdInput.closest(".info-item")
+    if (facultyIdContainer) {
+      facultyIdContainer.classList.add("faculty-id-field")
+    }
+    facultyIdInput.classList.add("permanent-disabled")
+    facultyIdInput.setAttribute("disabled", "")
+  }
+
+  // Mark age field as permanent disabled
+  if (ageInput) {
+    ageInput.classList.add("permanent-disabled")
+    ageInput.setAttribute("disabled", "")
+    const ageContainer = ageInput.closest(".info-item")
+    if (ageContainer) {
+      ageContainer.classList.add("age-field")
+      // Add tooltip explaining age is calculated
+      const ageTooltip = document.createElement("div")
+      ageTooltip.className = "field-tooltip"
+      ageTooltip.textContent = "Age is calculated from birth date"
+      ageContainer.appendChild(ageTooltip)
+    }
+  }
+})
+
+// Add this function to reset password requirements UI
+function resetPasswordRequirements() {
+  document.querySelectorAll('.requirement-item').forEach(item => {
+    item.classList.remove('valid');
+    const icon = item.querySelector('.requirement-icon');
+    if (icon) {
+      icon.className = 'fas fa-check requirement-icon';
+      icon.style.color = '';
+    }
+  });
 }
