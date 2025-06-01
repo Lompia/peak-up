@@ -154,7 +154,7 @@
               <button class="quantity-btn" id="decrease-quantity">
                 <i class="fas fa-minus"></i>
               </button>
-              <input type="number" id="item-quantity" value="1" min="1" max="99">
+              <input type="number" id="item-quantity" value="1" min="1" max="5" title="Maximum 5 of the same item allowed">
               <button class="quantity-btn" id="increase-quantity">
                 <i class="fas fa-plus"></i>
               </button>
@@ -168,6 +168,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Cart Overlay -->
+  <div id="cart-overlay" class="cart-overlay"></div>
 
   <!-- Cart Modal -->
   <div id="cart-modal" class="cart-modal">
