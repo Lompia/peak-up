@@ -18,7 +18,8 @@ import {
   limit,
   getDocs,
   serverTimestamp,
-  onSnapshot
+  onSnapshot,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
 
 // Firebase configuration
@@ -138,6 +139,195 @@ function showMessage(message, type = "success") {
       messageDiv.remove()
     }, 300)
   }, 5000)
+}
+
+// Function to set up notification dropdown
+function setupNotificationDropdown() {
+  const notificationButton = document.querySelector('.notification-button');
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  const clearAllButton = document.querySelector('.clear-all-notifications');
+
+  if (!notificationButton || !dropdownContent) {
+    console.log('Notification elements not found');
+    return;
+  }
+
+  // Toggle dropdown on button click
+  notificationButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdownContent.style.display = dropdownContent.style.display === 'block' ? 'none' : 'block';
+    if (dropdownContent.style.display === 'block') {
+      loadNotifications();
+    }
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownContent.contains(e.target) && !notificationButton.contains(e.target)) {
+      dropdownContent.style.display = 'none';
+    }
+  });
+
+  // Clear all notifications
+  if (clearAllButton) {
+    clearAllButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearAllNotifications();
+    });
+  }
+}
+
+// Function to set up real-time notification listener
+function setupNotificationListener() {
+  if (!currentUser) {
+    console.log('No user logged in, skipping notification listener setup');
+    return;
+  }
+
+  // Listen for changes to the user's notifications
+  const notificationsRef = collection(db, 'users', currentUser.uid, 'notifications');
+  const q = query(notificationsRef, orderBy('timestamp', 'desc'), limit(50));
+  
+  return onSnapshot(q, (snapshot) => {
+    const notifications = [];
+    let unreadCount = 0;
+    
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      if (!data.read) unreadCount++;
+      notifications.push({
+        id: doc.id,
+        ...data
+      });
+    });
+    
+    // Update notification badge
+    updateNotificationBadge(unreadCount);
+    
+    // Update notifications dropdown if it's open
+    const dropdownContent = document.querySelector('.notification-dropdown-content');
+    if (dropdownContent && dropdownContent.style.display === 'block') {
+      renderNotifications(notifications);
+    }
+  }, (error) => {
+    console.error('Error setting up notification listener:', error);
+  });
+}
+
+// Function to update notification badge
+async function updateNotificationBadge(count) {
+  const badge = document.querySelector('.notification-badge');
+  if (!badge) return;
+  
+  if (count === undefined) {
+    // If count not provided, fetch it
+    const unreadQuery = query(
+      collection(db, 'users', currentUser.uid, 'notifications'),
+      where('read', '==', false)
+    );
+    const snapshot = await getDocs(unreadQuery);
+    count = snapshot.size;
+  }
+  
+  if (count > 0) {
+    badge.textContent = count > 9 ? '9+' : count;
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// Function to render notifications in dropdown
+function renderNotifications(notifications) {
+  const container = document.querySelector('.notification-dropdown-content');
+  if (!container) return;
+  
+  if (notifications.length === 0) {
+    container.innerHTML = '<div class="notification-item">No notifications</div>';
+    return;
+  }
+  
+  container.innerHTML = notifications.map(notification => `
+    <div class="notification-item ${notification.read ? '' : 'unread'}" data-id="${notification.id}">
+      <div class="notification-title">${notification.title || 'Notification'}</div>
+      <div class="notification-message">${notification.message || ''}</div>
+      <div class="notification-time">${formatTimeAgo(notification.timestamp?.toDate())}</div>
+    </div>
+  `).join('');
+  
+  // Add click handler to mark as read
+  container.querySelectorAll('.notification-item').forEach(item => {
+    item.addEventListener('click', async (e) => {
+      const notificationId = item.dataset.id;
+      if (notificationId) {
+        await markNotificationAsRead(notificationId);
+      }
+    });
+  });
+}
+
+// Helper function to format time
+function formatTimeAgo(date) {
+  if (!date) return '';
+  const seconds = Math.floor((new Date() - date) / 1000);
+  
+  const intervals = {
+    year: 31536000,
+    month: 2592000,
+    week: 604800,
+    day: 86400,
+    hour: 3600,
+    minute: 60
+  };
+  
+  for (const [unit, secondsInUnit] of Object.entries(intervals)) {
+    const interval = Math.floor(seconds / secondsInUnit);
+    if (interval >= 1) {
+      return interval === 1 ? `1 ${unit} ago` : `${interval} ${unit}s ago`;
+    }
+  }
+  return 'just now';
+}
+
+// Function to mark a notification as read
+async function markNotificationAsRead(notificationId) {
+  if (!currentUser) return;
+  
+  try {
+    await updateDoc(doc(db, 'users', currentUser.uid, 'notifications', notificationId), {
+      read: true,
+      readAt: serverTimestamp()
+    });
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+  }
+}
+
+// Function to clear all notifications
+async function clearAllNotifications() {
+  if (!currentUser) return;
+  
+  try {
+    // Instead of deleting, we'll mark all as read
+    const q = query(collection(db, 'users', currentUser.uid, 'notifications'), where('read', '==', false));
+    const snapshot = await getDocs(q);
+    
+    const batch = writeBatch(db);
+    snapshot.docs.forEach(doc => {
+      const ref = doc.ref;
+      batch.update(ref, { 
+        read: true,
+        readAt: serverTimestamp()
+      });
+    });
+    
+    await batch.commit();
+    updateNotificationBadge(0);
+    
+  } catch (error) {
+    console.error('Error clearing notifications:', error);
+    showMessage('Failed to clear notifications', 'error');
+  }
 }
 
 // Initialize profile data
@@ -386,23 +576,43 @@ function createOrderCard(orderData) {
     
     // Handle different status formats
     let statusText = 'Pending';
+    let statusClass = 'order-status-pending';
     let statusIcon = 'clock';
-    
-    if (status.includes('ready') || status.includes('to-pick-up') || status.includes('to pick up')) {
-        statusIcon = 'check-circle';
-        statusText = 'Ready for Pickup';
-    } else if (status.includes('prepar')) {
-        statusIcon = 'utensils';
-        statusText = 'Preparing';
-    } else if (status.includes('complete')) {
-        statusIcon = 'check-circle';
-        statusText = 'Completed';
-    } else if (status.includes('cancel')) {
-        statusIcon = 'times-circle';
-        statusText = 'Cancelled';
-    } else if (status === 'pending') {
-        statusText = 'Pending';
-    }
+
+    // Map statuses to their display text and styles with proper capitalization
+    const statusMap = {
+      // Pending statuses - all map to 'Pending'
+      'pending': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'new': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'received': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'cancelled': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'canceled': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      
+      // Preparing statuses - all map to 'Preparing'
+      'preparing': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      'in-progress': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      'in progress': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      'processing': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      
+      // Ready statuses - map to 'Ready'
+      'ready': { text: 'Ready', class: 'order-status-ready', icon: 'check-circle' },
+      'done': { text: 'Ready', class: 'order-status-ready', icon: 'check-circle' },
+      'prepared': { text: 'Ready', class: 'order-status-ready', icon: 'check-circle' },
+      
+      // Ready for Pickup statuses - all map to 'Ready for Pickup'
+      'completed': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'picked-up': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'to-pick-up': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'to pick up': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'ready for pickup': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'ready-for-pickup': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' }
+    };
+
+    // Apply status mapping with Pending as default
+    const statusInfo = statusMap[status] || { text: 'Pending', class: 'order-status-pending', icon: 'clock' };
+    statusText = statusInfo.text;
+    statusClass = statusInfo.class;
+    statusIcon = statusInfo.icon;
     
     // Format order items
     let itemsText = 'No items';
@@ -455,15 +665,8 @@ function createOrderCard(orderData) {
     // Get order number (prefer orderNumber field, fallback to ID)
     const orderNumber = order.orderNumber || order.orderId || orderId.substring(0, 8);
     
-        // Determine status class for the badge
-    let statusClass = 'order-status-pending';
-    if (status.includes('ready') || status.includes('to-pick-up') || status.includes('to pick up')) {
-        statusClass = 'order-status-to-pick-up';
-    } else if (status.includes('prepar')) {
-        statusClass = 'order-status-preparing';
-    } else if (status.includes('complete')) {
-        statusClass = 'order-status-ready';
-    }
+    // Determine status class for the badge based on the status mapping
+    // The statusClass is already set in the status mapping above
     
     // Create card HTML with status badge at the top
     const cardHTML = `
@@ -1614,14 +1817,53 @@ function showInAppNotification(notification) {
   }
 }
 
-// Export functions for global access
-window.pickupOrder = pickupOrder
-window.reorderMeal = reorderMeal
-window.rateMeal = rateMeal
-window.orderMeal = orderMeal
-window.addToCart = addToCart
+// Function to set up notification dropdown
+function setupNotificationDropdown() {
+  const notificationButton = document.querySelector('.notification-button');
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  const clearAllButton = document.querySelector('.clear-all-notifications');
 
-setupSignOutFunctionality()
-loadAnnouncements()
-loadFavoriteMeals()
-loadOrderHistory()
+  if (!notificationButton || !dropdownContent) {
+    console.log('Notification elements not found');
+    return;
+  }
+
+  // Toggle dropdown on button click
+  notificationButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdownContent.style.display = dropdownContent.style.display === 'block' ? 'none' : 'block';
+    if (dropdownContent.style.display === 'block') {
+      loadNotifications();
+    }
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownContent.contains(e.target) && !notificationButton.contains(e.target)) {
+      dropdownContent.style.display = 'none';
+    }
+  });
+
+  // Clear all notifications
+  if (clearAllButton) {
+    clearAllButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearAllNotifications();
+    });
+  }
+}
+
+// Export functions for global access
+window.pickupOrder = pickupOrder;
+window.reorderMeal = reorderMeal;
+window.rateMeal = rateMeal;
+window.orderMeal = orderMeal;
+window.addToCart = addToCart;
+
+// Initialize page
+setupSignOutFunctionality();
+setupNotificationDropdown();
+loadAnnouncements();
+loadFavoriteMeals();
+loadOrderHistory();
+}
