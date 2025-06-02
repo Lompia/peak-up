@@ -890,48 +890,96 @@ function initializeOrderPage(auth, db) {
   }
 
   // Initialize sign out functionality
-  const signOutBtn = document.getElementById("side-menu-signout")
-  if (signOutBtn) {
-    signOutBtn.addEventListener("click", (e) => {
+  function setupSignOut() {
+    console.log('Setting up sign out functionality...');
+    
+    // Get references to all required elements
+    const signOutBtn = document.getElementById("side-menu-signout");
+    const signoutModal = document.getElementById("signout-modal");
+    const cancelSignoutBtn = document.getElementById("cancel-signout");
+    const confirmSignoutBtn = document.getElementById("confirm-signout");
+    
+    // Log element status for debugging
+    console.log('Sign out elements:', { 
+      signOutBtn: !!signOutBtn, 
+      signoutModal: !!signoutModal,
+      cancelSignoutBtn: !!cancelSignoutBtn,
+      confirmSignoutBtn: !!confirmSignoutBtn
+    });
+    
+    // Set up sign out button click handler
+    if (signOutBtn) {
+      signOutBtn.addEventListener("click", (e) => {
+        console.log('Sign out button clicked');
+        e.preventDefault();
+        e.stopPropagation();
+        if (signoutModal) {
+          console.log('Showing sign out modal');
+          signoutModal.style.display = "flex";
+        } else {
+          console.error('Sign out modal not found');
+        }
+      });
+    } else {
+      console.error('Sign out button not found');
+    }
+    
+    // Set up cancel button in modal
+    if (cancelSignoutBtn) {
+      cancelSignoutBtn.addEventListener("click", () => {
+        console.log('Cancel sign out clicked');
+        if (signoutModal) {
+          signoutModal.style.display = "none";
+        }
+      });
+    }
+    
+    // Set up confirm sign out button
+    if (confirmSignoutBtn) {
+      confirmSignoutBtn.addEventListener("click", async () => {
+        console.log('Confirm sign out clicked');
+        try {
+          console.log('Attempting to sign out...');
+          await auth.signOut();
+          console.log('Sign out successful, redirecting...');
+          // Use absolute path to ensure it works from any page
+          window.location.href = new URL("../../FacultyLogin/FacultyLogin.html", window.location.origin).href;
+        } catch (error) {
+          console.error("Sign out error:", error);
+          showMessageToast("Error signing out. Please try again.", "error");
+        } finally {
+          if (signoutModal) {
+            signoutModal.style.display = "none";
+          }
+        }
+      });
+    }
+    
+    // Close modal when clicking outside
+    if (signoutModal) {
+      window.addEventListener("click", (e) => {
+        if (e.target === signoutModal) {
+          signoutModal.style.display = "none";
+        }
+      });
+    }
+  }
+  
+  // Call the setup function when the DOM is fully loaded
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupSignOut);
+  } else {
+    setupSignOut();
+  }
+
+  // Avatar click handler
+  const userAvatar = document.querySelector('.user-avatar')
+  const profileLink = document.querySelector('.profile-link')
+  if (userAvatar && profileLink) {
+    profileLink.addEventListener('click', (e) => {
       e.preventDefault()
-      const signoutModal = document.getElementById("signout-modal")
-      if (signoutModal) {
-        signoutModal.style.display = "flex"
-      }
-    })
-  }
-
-  // Set up sign out confirmation modal
-  const signoutModal = document.getElementById("signout-modal")
-  const cancelSignoutBtn = document.getElementById("cancel-signout")
-  const confirmSignoutBtn = document.getElementById("confirm-signout")
-
-  if (cancelSignoutBtn) {
-    cancelSignoutBtn.addEventListener("click", () => {
-      if (signoutModal) {
-        signoutModal.style.display = "none"
-      }
-    })
-  }
-
-  if (confirmSignoutBtn) {
-    confirmSignoutBtn.addEventListener("click", async () => {
-      try {
-        await auth.signOut()
-        window.location.href = "/CustomerLogin/UserLogin/UserLogin.html"
-      } catch (error) {
-        console.error("Error signing out:", error)
-        showMessageToast("Error signing out. Please try again.", "error")
-      }
-    })
-  }
-
-  // Close modal when clicking outside
-  if (signoutModal) {
-    window.addEventListener("click", (e) => {
-      if (e.target === signoutModal) {
-        signoutModal.style.display = "none"
-      }
+      // Use the same path structure as other navigation links
+      window.location.href = '../../Faculty/FacultyProfile/FacultyProfile.html'
     })
   }
 
