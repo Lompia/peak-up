@@ -336,8 +336,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         currentUser = user; // Set the currentUser variable
-        await loadUserProfile(user)
-        await loadFacultyCurrentOrders(user.uid)
+        await loadUserProfile(user);
+        // Load top 3 favorites after profile is loaded
+        await loadTopFavorites(user.uid);
+        await loadFacultyCurrentOrders(user.uid);
         
         // Set up notification system - exact match to landing page
         setupNotificationDropdown();
@@ -386,6 +388,108 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error("Error initializing profile page:", error)
   }
 })
+
+// Load user's top 3 favorites
+async function loadTopFavorites(userId) {
+  console.log(`[loadTopFavorites] Starting to load favorites for user: ${userId}`);
+  try {
+    const favoritesContainer = document.getElementById('favorites-container');
+    if (!favoritesContainer) {
+      console.error('[loadTopFavorites] favorites-container element not found');
+      return;
+    }
+
+    console.log('[loadTopFavorites] Starting to load favorites');
+
+    console.log('[loadTopFavorites] Querying Firestore for favorites');
+    // Get top 3 favorites (most recently added) from the 'fave' collection
+    const favoritesQuery = query(
+      collection(db, 'fave'),
+      where('userId', '==', userId),
+      orderBy('timestamp', 'desc'),
+      limit(3)
+    );
+
+    console.log('[loadTopFavorites] Executing query...');
+    const querySnapshot = await getDocs(favoritesQuery);
+    console.log(`[loadTopFavorites] Query completed, found ${querySnapshot.size} documents`);
+    
+    const favorites = [];
+    
+    querySnapshot.forEach(doc => {
+      console.log(`[loadTopFavorites] Processing document: ${doc.id}`, doc.data());
+      const data = doc.data();
+      favorites.push({
+        id: doc.id,
+        ...data
+      });
+    });
+    
+    console.log('[loadTopFavorites] Processed favorites:', favorites);
+    
+    if (favorites.length === 0) {
+      console.log('[loadTopFavorites] No favorites found for user, showing empty state');
+      favoritesContainer.innerHTML = `
+        <div class="no-favorites">
+          <i class="far fa-heart"></i>
+          <p>No favorites yet. Add some from the menu!</p>
+          <a href="../../MenuList.html" class="browse-menu-btn">
+            Browse Menu <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
+      `;
+      return;
+    }
+
+    let favoritesHTML = '<div class="favorites-grid">';
+    
+    for (const favorite of favorites) {
+      console.log('Creating favorite card for:', favorite);
+      
+      // Handle different possible field names
+      const itemName = favorite.name || favorite.itemName || favorite.foodName || 'Unknown Item';
+      const itemPrice = favorite.price || 0;
+      const itemCategory = favorite.category || 'Uncategorized';
+      const itemImage = favorite.image || favorite.imageUrl || 'https://via.placeholder.com/100';
+      const itemId = favorite.itemId || favorite.foodId || favorite.id;
+      
+      // Handle base64 image data if present
+      const imageSrc = itemImage.startsWith('data:image/') ? itemImage : 
+                      (itemImage ? itemImage : 'https://via.placeholder.com/100');
+      
+      favoritesHTML += `
+        <div class="favorite-item">
+          <div class="favorite-image" style="background-image: url('${imageSrc}');"></div>
+          <div class="favorite-details">
+            <h4>${itemName}</h4>
+            <p class="favorite-category">${itemCategory}</p>
+            <p class="favorite-price">₱${parseFloat(itemPrice).toFixed(2)}</p>
+            <div class="favorite-actions">
+              <a href="../../MenuList.html#${itemId}" class="order-again-btn">
+                <i class="fas fa-utensils"></i> Order Again
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    favoritesHTML += '</div>';
+    favoritesContainer.innerHTML = favoritesHTML;
+    
+  } catch (error) {
+    console.error('Error loading favorites:', error);
+    const favoritesContainer = document.getElementById('favorites-container');
+    if (favoritesContainer) {
+      favoritesContainer.innerHTML = `
+        <div class="error-message">
+          <i class="fas fa-exclamation-circle"></i>
+          <p>Failed to load favorites. Please try again later.</p>
+        </div>
+      `;
+    }
+  }
+}
 
 // Load user profile
 async function loadUserProfile(user) {
@@ -1193,6 +1297,10 @@ async function reorderMeal(orderId) {
 
       // Reload current orders
       await loadFacultyCurrentOrders(currentUser.uid)
+      // Load order history
+      await loadOrderHistory()
+      // Load top 3 favorites
+      await loadTopFavorites(currentUser.uid)
     } else {
       showMessage("Order not found", "error")
     }
