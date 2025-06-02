@@ -65,9 +65,9 @@
         </div>
         <div class="header-right">
           <div class="admin-notifications">
-            <button class="notification-btn">
+            <button class="notification-button">
               <i class="fas fa-bell"></i>
-              <span class="notification-badge">3</span>
+              <span class="notification-badge"></span>
             </button>
           </div>
           <div class="admin-profile">
@@ -277,67 +277,11 @@
   </div>
 
   <script type="module" src="AdminManageOrders.js"></script>
-  <script>
+  <script type="module" src="AdminNotifications.js"></script>
+  <script type="module">
+    import { initializeSignOut } from './AdminSignOut.js';
     document.addEventListener('DOMContentLoaded', () => {
-      const menuToggle = document.getElementById('menuToggle');
-      const sidebar = document.querySelector('.sidebar');
-      const mainContent = document.querySelector('.main-content');
-      const signoutModal = document.getElementById('signout-modal');
-      const adminProfile = document.querySelector('.admin-profile');
-      const sidebarSignout = document.getElementById('sidebar-signout');
-      const cancelButton = document.querySelector('.cancel-button');
-      const signoutButton = document.querySelector('.signout-button');
-      
-      menuToggle.addEventListener('click', () => {
-        sidebar.classList.toggle('active');
-        mainContent.classList.toggle('sidebar-active');
-      });
-
-      // Close sidebar when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && sidebar.classList.contains('active')) {
-          sidebar.classList.remove('active');
-          mainContent.classList.remove('sidebar-active');
-        }
-      });
-
-      // Show modal with animation
-      function showModal() {
-        signoutModal.style.display = 'flex';
-        setTimeout(() => signoutModal.classList.add('show'), 10);
-      }
-
-      // Hide modal with animation
-      function hideModal() {
-        signoutModal.classList.remove('show');
-        setTimeout(() => signoutModal.style.display = 'none', 300);
-      }
-
-      // Show signout modal when clicking profile or sidebar logout
-      adminProfile.addEventListener('click', showModal);
-      sidebarSignout.addEventListener('click', (e) => {
-        e.preventDefault();
-        showModal();
-      });
-
-      // Hide signout modal when clicking cancel
-      cancelButton.addEventListener('click', hideModal);
-
-      // Handle signout
-      signoutButton.addEventListener('click', () => {
-        auth.signOut().then(() => {
-          window.location.href = 'LandingPage.html';
-        }).catch((error) => {
-          console.error("Error signing out:", error);
-        });
-      });
-
-      // Close modal when clicking outside
-      signoutModal.addEventListener('click', (e) => {
-        if (e.target === signoutModal) {
-          hideModal();
-        }
-      });
+      initializeSignOut();
     });
   </script>
 </body>

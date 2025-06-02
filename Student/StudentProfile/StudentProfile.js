@@ -710,7 +710,7 @@ async function handleProfilePictureUpload(event) {
   };
 }
 
-// NOTIFICATION SYSTEM - Updated to match landing page implementation
+// NOTIFICATION SYSTEM - Exact match to landing page implementation
 
 // Function to update notification badge
 async function updateNotificationBadge() {
@@ -770,7 +770,7 @@ async function updateNotificationBadge() {
   }
 }
 
-// Function to load notifications into the dropdown
+// Function to load notifications into the dropdown - exact match to landing page
 async function loadNotifications() {
   try {
     const currentUser = auth.currentUser;
@@ -894,74 +894,40 @@ async function loadNotifications() {
   }
 }
 
-// Function to set up notification dropdown
+// Function to set up notification dropdown - exact match to landing page
 function setupNotificationDropdown() {
   const notificationButton = document.querySelector('.notification-button');
-  if (!notificationButton) return;
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  const clearAllButton = document.querySelector('.clear-all-notifications');
 
-  // Create dropdown container if it doesn't exist
-  let dropdownContainer = document.querySelector('.notification-dropdown-container');
-  if (!dropdownContainer) {
-    dropdownContainer = document.createElement('div');
-    dropdownContainer.className = 'notification-dropdown-container';
-    dropdownContainer.style.position = 'relative';
-    dropdownContainer.style.display = 'inline-block';
+  if (!notificationButton || !dropdownContent) return;
 
-    // Create dropdown content
-    const dropdownContent = document.createElement('div');
-    dropdownContent.className = 'notification-dropdown-content';
+  // Toggle dropdown on button click
+  notificationButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdownContent.style.display = dropdownContent.style.display === 'block' ? 'none' : 'block';
+    if (dropdownContent.style.display === 'block') {
+      loadNotifications();
+    }
+  });
 
-    // Add header
-    const header = document.createElement('div');
-    header.className = 'notification-header';
-    header.innerHTML = `
-      <h3>Notifications</h3>
-      <button class="clear-all-notifications">Clear All</button>
-    `;
-    dropdownContent.appendChild(header);
-
-    // Add notifications container
-    const notificationsContainer = document.createElement('div');
-    notificationsContainer.className = 'notifications-container';
-    dropdownContent.appendChild(notificationsContainer);
-
-    // Add empty state
-    const emptyState = document.createElement('div');
-    emptyState.className = 'notification-empty-state';
-    emptyState.innerHTML = 'No notifications';
-    notificationsContainer.appendChild(emptyState);
-
-    // Wrap the notification button in the dropdown container
-    notificationButton.parentNode.insertBefore(dropdownContainer, notificationButton);
-    dropdownContainer.appendChild(notificationButton);
-    dropdownContainer.appendChild(dropdownContent);
-
-    // Toggle dropdown on notification button click
-    notificationButton.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isDisplayed = dropdownContent.style.display === 'block';
-      dropdownContent.style.display = isDisplayed ? 'none' : 'block';
-      
-      if (!isDisplayed) {
-        loadNotifications();
-      }
-    });
-
-    // Close dropdown when clicking outside
-    document.addEventListener('click', () => {
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownContent.contains(e.target) && !notificationButton.contains(e.target)) {
       dropdownContent.style.display = 'none';
-    });
+    }
+  });
 
-    // Handle clear all button
-    const clearAllButton = dropdownContent.querySelector('.clear-all-notifications');
-    clearAllButton.addEventListener('click', async (e) => {
+  // Clear all notifications
+  if (clearAllButton) {
+    clearAllButton.addEventListener('click', (e) => {
       e.stopPropagation();
-      await clearAllNotifications();
+      clearAllNotifications();
     });
   }
 }
 
-// Function to clear all notifications
+// Function to clear all notifications - exact match to landing page
 function clearAllNotifications() {
   // Store the clear time in localStorage
   localStorage.setItem('notificationClearTime', Date.now().toString());
@@ -975,15 +941,21 @@ function clearAllNotifications() {
     emptyState.style.display = 'block';
   }
 
-  // Clear the notification badge
+  // Clear the notification badge immediately
   const notificationButton = document.querySelector('.notification-button');
   if (notificationButton) {
     const badge = notificationButton.querySelector('.notification-badge');
     if (badge) badge.remove();
   }
+
+  // Close the dropdown after clearing
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  if (dropdownContent) {
+    dropdownContent.style.display = 'none';
+  }
 }
 
-// Function to set up real-time notification listener
+// Function to set up real-time notification listener - exact match to landing page
 function setupNotificationListener() {
   try {
     const currentUser = auth.currentUser;
@@ -1000,7 +972,7 @@ function setupNotificationListener() {
   }
 }
 
-// Function to show in-app notification
+// Function to show in-app notification - exact match to landing page
 function showInAppNotification(notification) {
   // Create notification element
   const notificationEl = document.createElement('div');
@@ -1012,6 +984,53 @@ function showInAppNotification(notification) {
     </div>
     <button class="close-notification">&times;</button>
   `;
+  
+  // Add styles if not already added
+  if (!document.getElementById('notification-styles')) {
+    const style = document.createElement('style');
+    style.id = 'notification-styles';
+    style.textContent = `
+      .in-app-notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #4CAF50;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 4px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 350px;
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+      }
+      .notification-content h4 {
+        margin: 0 0 5px 0;
+        font-size: 16px;
+      }
+      .notification-content p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+      .close-notification {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        margin-left: 15px;
+        padding: 0 5px;
+      }
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
   
   // Add close functionality
   const closeBtn = notificationEl.querySelector('.close-notification');
@@ -1034,6 +1053,19 @@ function showInAppNotification(notification) {
   
   // Add to the page
   document.body.appendChild(notificationEl);
+  
+  // Add slideOut animation to style tag
+  if (!document.getElementById('notification-animations')) {
+    const style = document.createElement('style');
+    style.id = 'notification-animations';
+    style.textContent = `
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
 }
 
 // Main initialization
@@ -1050,7 +1082,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Setup sign out confirmation modal
         setupSignOutModal()
 
-        // Set up notification system
+        // Set up notification system - exact match to landing page
         setupNotificationDropdown();
         setupNotificationListener();
         
