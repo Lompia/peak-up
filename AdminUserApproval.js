@@ -22,14 +22,15 @@ const noUsersMessage = document.getElementById('noUsersMessage')
 const usersTableBody = document.getElementById('usersTableBody')
 const userTypeFilter = document.getElementById('userTypeFilter')
 const statusFilter = document.getElementById('statusFilter')
-const confirmationModal = document.getElementById('confirmationModal')
 const menuToggle = document.getElementById('menuToggle')
 const sidebar = document.querySelector('.sidebar')
+const rejectModal = document.getElementById('rejectModal')
 
 // State
 let currentUserType = 'all'
 let currentStatus = 'all'
 let unsubscribeUsers = null
+let pendingRejection = null
 
 // Initialize page
 document.addEventListener('DOMContentLoaded', () => {
@@ -64,14 +65,28 @@ function setupEventListeners() {
     })
 
     // Modal close button
-    document.querySelector('.close-modal').addEventListener('click', () => {
-        confirmationModal.classList.remove('active')
+    rejectModal.querySelector('.close-modal').addEventListener('click', () => {
+        closeRejectModal()
+    })
+
+    // Modal cancel button
+    rejectModal.querySelector('.cancel-btn').addEventListener('click', () => {
+        closeRejectModal()
+    })
+
+    // Modal confirm button
+    rejectModal.querySelector('.confirm-reject-btn').addEventListener('click', async () => {
+        if (pendingRejection) {
+            const { userId, userType, email } = pendingRejection
+            closeRejectModal()
+            await performUserRejection(userId, userType, email)
+        }
     })
 
     // Close modal when clicking outside
     window.addEventListener('click', (e) => {
-        if (e.target === confirmationModal) {
-            confirmationModal.classList.remove('active')
+        if (e.target === rejectModal) {
+            closeRejectModal()
         }
     })
 }
@@ -162,6 +177,18 @@ function removeUserFromTable(userId) {
     }
 }
 
+// Show rejection confirmation modal
+function showRejectModal(userId, userType, email) {
+    pendingRejection = { userId, userType, email }
+    rejectModal.classList.add('active')
+}
+
+// Close rejection modal
+function closeRejectModal() {
+    rejectModal.classList.remove('active')
+    pendingRejection = null
+}
+
 // Create table row for user
 function createUserRow(userData) {
     const tr = document.createElement('tr')
@@ -172,73 +199,46 @@ function createUserRow(userData) {
     const lastName = userData.personal?.familyName || userData.lastName || ''
     const fullName = `${firstName} ${lastName}`.trim() || 'N/A'
 
+    const isPending = !userData.status || userData.status === 'pending'
+
     tr.innerHTML = `
         <td>${fullName}</td>
         <td>${userData.email || 'N/A'}</td>
         <td>${userData.userType === 'student' ? 'Student' : 'Faculty'}</td>
         <td>${userData.studentId || userData.facultyId || 'N/A'}</td>
         <td>
-            <select class="status-select" data-user-id="${userData.id}" data-user-type="${userData.userType}" data-current-status="${userData.status || 'pending'}">
-                <option value="pending" ${userData.status === 'pending' ? 'selected' : ''}>Pending</option>
-                <option value="confirmed" ${userData.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
-                <option value="rejected" ${userData.status === 'rejected' ? 'selected' : ''}>Rejected</option>
-            </select>
+            ${isPending ? `
+                <select class="status-select" data-user-id="${userData.id}" data-user-type="${userData.userType}">
+                    <option value="pending" selected>Pending</option>
+                    <option value="confirmed">Confirmed</option>
+                </select>
+            ` : `
+                <span class="status-badge ${userData.status}">
+                    ${userData.status}
+                </span>
+            `}
         </td>
         <td>
-            <button class="action-btn confirm-btn" onclick="updateUserStatus('${userData.id}', '${userData.userType}', 'confirmed')">
-                Confirm
-            </button>
-            <button class="action-btn reject-btn" onclick="updateUserStatus('${userData.id}', '${userData.userType}', 'rejected')">
-                Reject
-            </button>
+            ${isPending ? `
+                <button class="action-btn reject-btn" onclick="showRejectModal('${userData.id}', '${userData.userType}', '${userData.email}')">
+                    Reject
+                </button>
+            ` : ''}
         </td>
     `
 
-    // Add event listener for status select
+    // Add event listener for status select if it exists
     const statusSelect = tr.querySelector('.status-select')
-    statusSelect.addEventListener('change', (e) => {
-        const newStatus = e.target.value
-        const userId = e.target.dataset.userId
-        const userType = e.target.dataset.userType
-        showConfirmationModal(userId, userType, newStatus)
-    })
+    if (statusSelect) {
+        statusSelect.addEventListener('change', async (e) => {
+            const newStatus = e.target.value
+            if (newStatus === 'confirmed') {
+                await updateUserStatus(userData.id, userData.userType, newStatus)
+            }
+        })
+    }
 
     return tr
-}
-
-// Show confirmation modal
-function showConfirmationModal(userId, userType, newStatus) {
-    const modal = document.getElementById('confirmationModal')
-    const confirmBtn = modal.querySelector('.confirm-btn')
-    const cancelBtn = modal.querySelector('.cancel-btn')
-
-    // Update modal content
-    modal.querySelector('.modal-body p').textContent = 
-        `Are you sure you want to change this user's status to ${newStatus}?`
-
-    // Remove existing event listeners
-    const newConfirmBtn = confirmBtn.cloneNode(true)
-    const newCancelBtn = cancelBtn.cloneNode(true)
-    confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn)
-    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn)
-
-    // Add new event listeners
-    newConfirmBtn.addEventListener('click', () => {
-        updateUserStatus(userId, userType, newStatus)
-        modal.classList.remove('active')
-    })
-
-    newCancelBtn.addEventListener('click', () => {
-        // Reset select to previous value
-        const select = document.querySelector(`select[data-user-id="${userId}"]`)
-        if (select) {
-            const currentStatus = select.getAttribute('data-current-status')
-            select.value = currentStatus
-        }
-        modal.classList.remove('active')
-    })
-
-    modal.classList.add('active')
 }
 
 // Update user status in Firestore
@@ -254,7 +254,7 @@ async function updateUserStatus(userId, userType, newStatus) {
 
         // Show success message
         const message = document.createElement('div')
-        message.className = `status-message ${newStatus}`
+        message.className = 'status-message success'
         message.textContent = `User status updated to ${newStatus}`
         document.body.appendChild(message)
         setTimeout(() => message.remove(), 3000)
@@ -262,12 +262,47 @@ async function updateUserStatus(userId, userType, newStatus) {
         console.log(`User ${userId} status updated to ${newStatus}`)
     } catch (error) {
         console.error('Error updating user status:', error)
-        // Reset select to previous value
-        const select = document.querySelector(`select[data-user-id="${userId}"]`)
-        if (select) {
-            const currentStatus = select.getAttribute('data-current-status')
-            select.value = currentStatus
+        const message = document.createElement('div')
+        message.className = 'status-message error'
+        message.textContent = 'Error updating user status. Please try again.'
+        document.body.appendChild(message)
+        setTimeout(() => message.remove(), 3000)
+    } finally {
+        showLoading(false)
+    }
+}
+
+// Perform the actual user rejection
+async function performUserRejection(userId, userType, email) {
+    try {
+        showLoading(true)
+        const collectionName = userType === 'student' ? 'students' : 'faculty'
+        
+        // Delete from Firestore
+        await db.collection(collectionName).doc(userId).delete()
+
+        // Delete from Auth
+        const users = await auth.listUsers()
+        const userToDelete = users.find(user => user.email === email)
+        if (userToDelete) {
+            await auth.deleteUser(userToDelete.uid)
         }
+
+        // Show success message
+        const message = document.createElement('div')
+        message.className = 'status-message rejected'
+        message.textContent = 'User has been rejected and removed'
+        document.body.appendChild(message)
+        setTimeout(() => message.remove(), 3000)
+
+        console.log(`User ${userId} has been rejected and removed`)
+    } catch (error) {
+        console.error('Error rejecting user:', error)
+        const message = document.createElement('div')
+        message.className = 'status-message error'
+        message.textContent = 'Error rejecting user. Please try again.'
+        document.body.appendChild(message)
+        setTimeout(() => message.remove(), 3000)
     } finally {
         showLoading(false)
     }
@@ -286,8 +321,15 @@ function applyFilters() {
     let visibleCount = 0
 
     for (const row of rows) {
-        const userType = row.querySelector('.status-select').dataset.userType
-        const status = row.querySelector('.status-select').value
+        // Get user type from the cell text
+        const userTypeCell = row.cells[2]
+        const userType = userTypeCell.textContent.toLowerCase() === 'student' ? 'student' : 'faculty'
+
+        // Get status from either select or badge
+        const statusCell = row.cells[4]
+        const statusSelect = statusCell.querySelector('.status-select')
+        const statusBadge = statusCell.querySelector('.status-badge')
+        const status = statusSelect ? statusSelect.value : (statusBadge ? statusBadge.classList[1] : 'pending')
         
         const matchesUserType = currentUserType === 'all' || userType === currentUserType
         const matchesStatus = currentStatus === 'all' || status === currentStatus
