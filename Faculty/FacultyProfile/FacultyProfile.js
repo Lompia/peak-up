@@ -464,11 +464,6 @@ async function loadTopFavorites(userId) {
             <h4>${itemName}</h4>
             <p class="favorite-category">${itemCategory}</p>
             <p class="favorite-price">₱${parseFloat(itemPrice).toFixed(2)}</p>
-            <div class="favorite-actions">
-              <a href="../../MenuList.html#${itemId}" class="order-again-btn">
-                <i class="fas fa-utensils"></i> Order Again
-              </a>
-            </div>
           </div>
         </div>
       `;
