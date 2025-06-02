@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - Peak Up</title>
+  <link rel="stylesheet" href="Admin.css" />
+  <link rel="stylesheet" href="loading-screen.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        
+        <h2>Admin Panel</h2>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active">
+          <i class="fas fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="AdminManageOrders.html" class="nav-item">
+          <i class="fas fa-clipboard-list"></i>
+          <span>Order Management</span>
+        </a>
+        <a href="AdminVendorManagement.html" class="nav-item">
+          <i class="fas fa-store"></i>
+          <span>Vendor Management</span>
+        </a>
+        <a href="AdminUserManagement.html" class="nav-item">
+          <i class="fas fa-users"></i>
+          <span>User Management</span>
+        </a>
+        <a href="AdminMenuInventory.html" class="nav-item">
+          <i class="fas fa-utensils"></i>
+          <span>Menu Inventory</span>
+        </a>
+        <a href="AdminAnalytics.html" class="nav-item">
+          <i class="fas fa-chart-bar"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="AdminSettings.html" class="nav-item">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </a>
+        <a href="#" class="nav-item logout" id="sidebar-signout">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Logout</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle" id="menuToggle">
+            <i class="fas fa-bars"></i>
+          </button>
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="header-logo">
+          <h1>Admin Dashboard</h1>
+        </div>
+        <div class="header-right">
+          <div class="admin-notifications">
+            <button class="notification-btn">
+              <i class="fas fa-bell"></i>
+              <span class="notification-badge">3</span>
+            </button>
+          </div>
+          <div class="admin-profile">
+            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Admin Profile" class="admin-avatar">
+            <span class="admin-name">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Content -->
+      <div class="dashboard-content">
+        <!-- Stats Overview -->
+        <section class="stats-overview">
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Total Orders</h3>
+              <p class="stat-value" id="total-orders-count">0</p>
+              <p class="stat-change positive" style="display: none;">+12.5% from last month</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Active Users</h3>
+              <p class="stat-value" id="active-users-count">0</p>
+              <p class="stat-change positive" style="display: none;">+8.3% from last month</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i class="fas fa-store"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Vendor Status</h3>
+              <p class="stat-value">Active</p>
+              <p class="stat-change positive" style="display: none;">All systems operational</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Total Revenue</h3>
+              <p class="stat-value">₱0</p>
+              <p class="stat-change positive" style="display: none;">+15.2% from last month</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="recent-activity dashboard-list-section">
+          <div class="section-header">
+            <h2>Recent Activity</h2>
+            <a href="#" class="view-all">View All <i class="fas fa-chevron-right"></i></a>
+          </div>
+          <div class="activity-list">
+            <div class="activity-item">
+              <div class="activity-icon">
+                <i class="fas fa-edit"></i>
+              </div>
+              <div class="activity-details">
+                <p class="activity-text">Menu update: <strong>Campus Cafeteria</strong></p>
+                <p class="activity-time">2 minutes ago</p>
+              </div>
+              <button class="activity-action">Review</button>
+            </div>
+            <div class="activity-item">
+              <div class="activity-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+              </div>
+              <div class="activity-details">
+                <p class="activity-text">System alert: High order volume detected</p>
+                <p class="activity-time">15 minutes ago</p>
+              </div>
+              <button class="activity-action">View</button>
+            </div>
+            <div class="activity-item">
+              <div class="activity-icon">
+                <i class="fas fa-user-plus"></i>
+              </div>
+              <div class="activity-details">
+                <p class="activity-text">New student registration: <strong>John Doe</strong></p>
+                <p class="activity-time">1 hour ago</p>
+              </div>
+              <button class="activity-action">Review</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="quick-actions">
+          <h2 class="section-title">Quick Actions</h2>
+          <div class="action-grid">
+            <a href="AdminManageOrders.html" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-clipboard-list"></i>
+              </div>
+              <h3>Manage Orders</h3>
+              <p>View and manage all orders</p>
+            </a>
+            <a href="AdminVendorManagement.html" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-store"></i>
+              </div>
+              <h3>Vendor Management</h3>
+              <p>Manage cafeteria settings</p>
+            </a>
+            <a href="AdminUserManagement.html" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-users-cog"></i>
+              </div>
+              <h3>User Management</h3>
+              <p>Manage user accounts</p>
+            </a>
+            <a href="AdminMenuInventory.html" class="action-card">
+              <div class="action-icon">
+                <i class="fas fa-utensils"></i>
+              </div>
+              <h3>Menu Inventory</h3>
+              <p>Manage menu items</p>
+            </a>
+          </div>
+        </section>
+
+        <!-- System Status -->
+        <section class="system-status dashboard-list-section">
+          <div class="section-header">
+            <h2>System Status</h2>
+            <span class="status-indicator online">All Systems Operational</span>
+          </div>
+          <div class="status-grid">
+            <div class="status-item">
+              <h3>Server Status</h3>
+              <div class="status-details">
+                <span class="status-dot online"></span>
+                <span>Operational</span>
+              </div>
+            </div>
+            <div class="status-item">
+              <h3>Database</h3>
+              <div class="status-details">
+                <span class="status-dot online"></span>
+                <span>Operational</span>
+              </div>
+            </div>
+            <div class="status-item">
+              <h3>API Services</h3>
+              <div class="status-details">
+                <span class="status-dot online"></span>
+                <span>Operational</span>
+              </div>
+            </div>
+            <div class="status-item">
+              <h3>Payment Gateway</h3>
+              <div class="status-details">
+                <span class="status-dot online"></span>
+                <span>Operational</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Partner Logos Section -->
+        <section class="partner-logos dashboard-list-section">
+          <div class="section-header">
+            <h2>Our Partners</h2>
+          </div>
+          <div class="logos-container">
+            <div class="logo-item">
+              <img src="FinalAssets/ustplogopng.png" alt="USTP Logo" class="partner-logo">
+              <span>USTP Campus</span>
+            </div>
+            <div class="logo-item">
+              <img src="FinalAssets/faspec.jpg" alt="FASPeCC Logo" class="partner-logo">
+              <span>USTP-FASPeCC</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="cancel-button">Cancel</button>
+        <button class="signout-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="Admin.js"></script>
+  <script type="module" src="AdminNotifications.js"></script>
+  <script type="module">
+    import { initializeSignOut } from './AdminSignOut.js';
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeSignOut();
+    });
+  </script>
+  <script type="module">
+    // Fetch and display total active users and orders count once on page load
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+    import { firebaseConfig } from './firebaseConfig.js';
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function fetchActiveUsersCount() {
+      try {
+        console.log('Fetching faculty documents...');
+        const facultyDocs = await getDocs(collection(db, "faculty"));
+        console.log('Faculty count:', facultyDocs.size);
+
+        console.log('Fetching student documents...');
+        const studentDocs = await getDocs(collection(db, "student"));
+        console.log('Student count:', studentDocs.size);
+
+        const total = facultyDocs.size + studentDocs.size;
+        console.log('Total users:', total);
+
+        if (total === 0) {
+          console.log('Warning: Total user count is 0. This might indicate a connection issue or empty collections.');
+        }
+
+        const activeUsersElement = document.getElementById('active-users-count');
+        if (activeUsersElement) {
+          activeUsersElement.textContent = total;
+        } else {
+          console.error('Could not find active-users-count element in the DOM');
+        }
+      } catch (err) {
+        console.error("Detailed error fetching user counts:", err);
+        const errorMessage = err.message || 'Unknown error';
+        console.error("Error message:", errorMessage);
+        console.error("Error code:", err.code);
+        
+        const activeUsersElement = document.getElementById('active-users-count');
+        if (activeUsersElement) {
+          activeUsersElement.textContent = 'Error';
+        }
+      }
+    }
+
+    async function fetchTotalOrdersCount() {
+      try {
+        const orderDocs = await getDocs(collection(db, "orders"));
+        const activeOrders = orderDocs.docs.filter(doc => doc.data().status !== 'cancelled');
+        document.getElementById('total-orders-count').textContent = activeOrders.length;
+      } catch (err) {
+        console.error("Error fetching orders count:", err);
+        document.getElementById('total-orders-count').textContent = "N/A";
+      }
+    }
+
+    // Ensure Firebase is initialized before fetching
+    document.addEventListener('DOMContentLoaded', async () => {
+      console.log('DOM Content Loaded, initializing Firebase...');
+      try {
+        await fetchActiveUsersCount();
+        await fetchTotalOrdersCount();
+      } catch (err) {
+        console.error('Error during initialization:', err);
+      }
+    });
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const menuToggle = document.getElementById('menuToggle');
+      const sidebar = document.querySelector('.sidebar');
+      const mainContent = document.querySelector('.main-content');
+      const signoutModal = document.getElementById('signout-modal');
+      const adminProfile = document.querySelector('.admin-profile');
+      const sidebarSignout = document.getElementById('sidebar-signout');
+      const cancelButton = document.querySelector('.cancel-button');
+      const signoutButton = document.querySelector('.signout-button');
+      
+      menuToggle.addEventListener('click', () => {
+        sidebar.classList.toggle('active');
+        mainContent.classList.toggle('sidebar-active');
+      });
+
+      // Close sidebar when clicking outside
+      document.addEventListener('click', (e) => {
+        if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && sidebar.classList.contains('active')) {
+          sidebar.classList.remove('active');
+          mainContent.classList.remove('sidebar-active');
+        }
+      });
+
+      // Show modal with animation
+      function showModal() {
+        signoutModal.style.display = 'flex';
+        setTimeout(() => signoutModal.classList.add('show'), 10);
+      }
+
+      // Hide modal with animation
+      function hideModal() {
+        signoutModal.classList.remove('show');
+        setTimeout(() => signoutModal.style.display = 'none', 300);
+      }
+
+      // Show signout modal when clicking profile or sidebar logout
+      adminProfile.addEventListener('click', showModal);
+      sidebarSignout.addEventListener('click', (e) => {
+        e.preventDefault();
+        showModal();
+      });
+
+      // Hide signout modal when clicking cancel
+      cancelButton.addEventListener('click', hideModal);
+
+      // Handle signout
+      signoutButton.addEventListener('click', () => {
+        auth.signOut().then(() => {
+          window.location.href = 'index.html';
+        }).catch((error) => {
+          console.error("Error signing out:", error);
+        });
+      });
+
+      // Close modal when clicking outside
+      signoutModal.addEventListener('click', (e) => {
+        if (e.target === signoutModal) {
+          hideModal();
+        }
+      });
+    });
+  </script>
+  <script>
+    // Menu toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+
+    menuToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+    });
+  </script>
+</body>
+</html>

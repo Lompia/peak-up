@@ -723,7 +723,7 @@ function initializeProfileInteractions() {
     confirmSignOutButton.addEventListener('click', async () => {
       try {
         await signOut(auth);
-        window.location.href = '../../LandingPage.html';
+        window.location.href = '../../index.html';
       } catch (error) {
         console.error('Error signing out:', error);
         alert('Error signing out. Please try again.');

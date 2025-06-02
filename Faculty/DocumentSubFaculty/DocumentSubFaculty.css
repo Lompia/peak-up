@@ -300,3 +300,26 @@ input[type="file"].hidden {
   background-color: #2a5002;
 }
 
+.primary {
+  background-color: #396c03;
+  color: #fff;
+  border: none;
+  padding: 0.75rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-right: 1.5rem;
+  transition: background 0.2s;
+  box-shadow: 0 2px 8px rgba(57,108,3,0.08);
+}
+.primary:last-child {
+  margin-right: 0;
+}
+.primary:hover {
+  background-color: #2a5002;
+}
+
+/* Remove .back-btn if not needed */
+.back-btn { display: none !important; }
+

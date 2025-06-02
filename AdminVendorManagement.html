@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vendor Management - Peak Up</title>
+  <link rel="stylesheet" href="Admin.css" />
+  <link rel="stylesheet" href="AdminVendorManagement.css" />
+  <link rel="stylesheet" href="loading-screen.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Admin Panel</h2>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="Admin.html" class="nav-item">
+          <i class="fas fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="AdminManageOrders.html" class="nav-item">
+          <i class="fas fa-clipboard-list"></i>
+          <span>Order Management</span>
+        </a>
+        <a href="AdminVendorManagement.html" class="nav-item active">
+          <i class="fas fa-store"></i>
+          <span>Vendor Management</span>
+        </a>
+        <a href="AdminUserManagement.html" class="nav-item">
+          <i class="fas fa-users"></i>
+          <span>User Management</span>
+        </a>
+        <a href="AdminMenuInventory.html" class="nav-item">
+          <i class="fas fa-utensils"></i>
+          <span>Menu Inventory</span>
+        </a>
+        <a href="AdminAnalytics.html" class="nav-item">
+          <i class="fas fa-chart-bar"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="AdminSettings.html" class="nav-item">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </a>
+        <a href="#" class="nav-item logout" id="sidebar-signout">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Logout</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle" id="menuToggle">
+            <i class="fas fa-bars"></i>
+          </button>
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="header-logo">
+          <h1>Vendor Management</h1>
+        </div>
+        <div class="header-right">
+          <div class="admin-notifications">
+            <button class="notification-btn">
+              <i class="fas fa-bell"></i>
+              <span class="notification-badge">3</span>
+            </button>
+          </div>
+          <div class="admin-profile">
+            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Admin Profile" class="admin-avatar">
+            <span class="admin-name">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Content -->
+      <div class="dashboard-content">
+        <!-- Vendor Overview -->
+        <div class="vendor-overview">
+          <div class="vendor-header">
+            <div class="vendor-info">
+              <div class="vendor-logo">
+                <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Vendor Logo" id="vendorLogo">
+              </div>
+              <div class="vendor-details">
+                <h2 id="storeName">Campus Cafeteria</h2>
+                <div class="vendor-meta">
+                  <span class="vendor-status active">
+                    <i class="fas fa-circle"></i> Active
+                  </span>
+                  <span class="vendor-email">
+                    <i class="fas fa-envelope"></i> cafeteria@ustp.edu.ph
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Stats -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-utensils"></i>
+              </div>
+              <div class="stat-content">
+                <h3>Menu Items</h3>
+                <p class="stat-value">45</p>
+                <p class="stat-label">Active items</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-shopping-cart"></i>
+              </div>
+              <div class="stat-content">
+                <h3>Today's Orders</h3>
+                <p class="stat-value">28</p>
+                <p class="stat-label">+5 from yesterday</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+              </div>
+              <div class="stat-content">
+                <h3>Operating Hours</h3>
+                <p class="stat-value">12h</p>
+                <p class="stat-label">7:00 AM - 7:00 PM</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-money-bill-wave"></i>
+              </div>
+              <div class="stat-content">
+                <h3>Today's Revenue</h3>
+                <p class="stat-value">₱12,450</p>
+                <p class="stat-label">+15% from yesterday</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+          <!-- Menu Management -->
+          <section class="content-section menu-section">
+            <div class="section-header">
+              <h2>Menu Items</h2>
+            </div>
+            <div class="menu-controls">
+              <div class="filter-group">
+                <select id="categoryFilter" class="filter-select">
+                  <option value="all">All Categories</option>
+                  <option value="main">Main Dishes</option>
+                  <option value="sides">Sides</option>
+                  <option value="drinks">Drinks</option>
+                  <option value="desserts">Desserts</option>
+                </select>
+                <select id="statusFilter" class="filter-select">
+                  <option value="all">All Status</option>
+                  <option value="available">Available</option>
+                  <option value="unavailable">Unavailable</option>
+                </select>
+              </div>
+            </div>
+            <div class="menu-grid" id="menuItemsGrid">
+              <!-- Menu items will be populated here -->
+            </div>
+          </section>
+
+          <!-- Operating Hours -->
+          <section class="content-section hours-section">
+            <div class="section-header">
+              <h2>Operating Hours</h2>
+            </div>
+            <div class="hours-list">
+              <div class="hours-item">
+                <div class="day-group">
+                  <span class="day">Monday - Friday</span>
+                  <span class="time">7:00 AM - 7:00 PM</span>
+                </div>
+                <span class="status active">Open</span>
+              </div>
+              <div class="hours-item">
+                <div class="day-group">
+                  <span class="day">Saturday</span>
+                  <span class="time">8:00 AM - 5:00 PM</span>
+                </div>
+                <span class="status active">Open</span>
+              </div>
+              <div class="hours-item">
+                <div class="day-group">
+                  <span class="day">Sunday</span>
+                  <span class="time">Closed</span>
+                </div>
+                <span class="status inactive">Closed</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Recent Activity -->
+          <section class="content-section activity-section">
+            <div class="section-header">
+              <h2>Recent Activity</h2>
+              <a href="#" class="view-all">View All <i class="fas fa-chevron-right"></i></a>
+            </div>
+            <div class="activity-list">
+              <div class="activity-item">
+                <div class="activity-icon">
+                  <i class="fas fa-edit"></i>
+                </div>
+                <div class="activity-content">
+                  <p class="activity-text">Menu item updated: <strong>Chicken Adobo</strong></p>
+                  <p class="activity-time">2 hours ago</p>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon">
+                  <i class="fas fa-clock"></i>
+                </div>
+                <div class="activity-content">
+                  <p class="activity-text">Operating hours updated</p>
+                  <p class="activity-time">Yesterday</p>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon">
+                  <i class="fas fa-image"></i>
+                </div>
+                <div class="activity-content">
+                  <p class="activity-text">Profile picture updated</p>
+                  <p class="activity-time">2 days ago</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="signout-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="AdminVendorManagement.js"></script>
+  <script type="module" src="AdminNotifications.js"></script>
+  <script type="module">
+    import { initializeSignOut } from './AdminSignOut.js';
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeSignOut();
+    });
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const menuToggle = document.getElementById('menuToggle');
+      const sidebar = document.querySelector('.sidebar');
+      const mainContent = document.querySelector('.main-content');
+      const signoutModal = document.getElementById('signout-modal');
+      const adminProfile = document.querySelector('.admin-profile');
+      const sidebarSignout = document.getElementById('sidebar-signout');
+      const cancelButton = document.querySelector('.cancel-button');
+      const signoutButton = document.querySelector('.signout-button');
+      
+      menuToggle.addEventListener('click', () => {
+        sidebar.classList.toggle('active');
+        mainContent.classList.toggle('sidebar-active');
+      });
+
+      // Close sidebar when clicking outside
+      document.addEventListener('click', (e) => {
+        if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && sidebar.classList.contains('active')) {
+          sidebar.classList.remove('active');
+          mainContent.classList.remove('sidebar-active');
+        }
+      });
+
+      // Show modal with animation
+      function showModal() {
+        signoutModal.style.display = 'flex';
+        setTimeout(() => signoutModal.classList.add('show'), 10);
+      }
+
+      // Hide modal with animation
+      function hideModal() {
+        signoutModal.classList.remove('show');
+        setTimeout(() => signoutModal.style.display = 'none', 300);
+      }
+
+      // Show signout modal when clicking profile or sidebar logout
+      adminProfile.addEventListener('click', showModal);
+      sidebarSignout.addEventListener('click', (e) => {
+        e.preventDefault();
+        showModal();
+      });
+
+      // Hide signout modal when clicking cancel
+      cancelButton.addEventListener('click', hideModal);
+
+      // Handle signout
+      signoutButton.addEventListener('click', () => {
+        auth.signOut().then(() => {
+          window.location.href = 'index.html';
+        }).catch((error) => {
+          console.error("Error signing out:", error);
+        });
+      });
+
+      // Close modal when clicking outside
+      signoutModal.addEventListener('click', (e) => {
+        if (e.target === signoutModal) {
+          hideModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

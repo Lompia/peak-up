@@ -87,7 +87,7 @@ async function updateNotificationBadge() {
     if (existingBadge) existingBadge.remove();
 
     // Query orders from orders collection
-    const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing", "cancelled"];
     const q = query(
       collection(db, 'orders'),
       where('status', 'in', validStatuses)
@@ -104,7 +104,7 @@ async function updateNotificationBadge() {
         order.user === currentUser.uid ||
         order.vendorId === currentUser.uid
       ) {
-        if (order.status === "ready" || order.status === "pending") {
+        if (order.status === "ready" || order.status === "pending" || order.status === "cancelled") {
           relevantOrders.push({ id: doc.id, ...order });
         }
       }
@@ -149,7 +149,7 @@ async function loadNotifications() {
     notificationsContainer.appendChild(emptyState);
 
     // Query orders from orders collection
-    const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing", "cancelled"];
     const q = query(
       collection(db, 'orders'),
       where('status', 'in', validStatuses)
@@ -166,7 +166,7 @@ async function loadNotifications() {
         order.user === currentUser.uid ||
         order.vendorId === currentUser.uid
       ) {
-        if (order.status === "ready" || order.status === "pending") {
+        if (order.status === "ready" || order.status === "pending" || order.status === "cancelled") {
           relevantOrders.push({ id: doc.id, ...order });
         }
       }
@@ -233,10 +233,18 @@ async function loadNotifications() {
 
       // Determine notification title based on order status and user role
       let notificationTitle = '';
-      if (order.vendorId === currentUser.uid) {
+      if (order.status === 'cancelled') {
+        notificationTitle = `Order #${order.orderNumber || order.id} was rejected`;
+      } else if (order.vendorId === currentUser.uid) {
         notificationTitle = `New ${order.status} order #${order.orderNumber || order.id}`;
       } else {
         notificationTitle = `Order #${order.orderNumber || order.id} is ${order.status}`;
+      }
+
+      // Add cancellation reason if available
+      let additionalInfo = '';
+      if (order.status === 'cancelled' && order.cancellationReason) {
+        additionalInfo = `<div style="font-size: 13px; color: #666; margin-top: 4px;">Reason: ${order.cancellationReason}</div>`;
       }
 
       notificationEl.innerHTML = `
@@ -245,6 +253,7 @@ async function loadNotifications() {
             <h4 style="margin: 0 0 4px 0; font-size: 14px; color: #333;">${notificationTitle}</h4>
             <div style="font-size: 13px; color: #666; margin-bottom: 2px;">Date: ${formattedDate}</div>
             <div style="font-size: 13px; color: #666;">${itemsHtml}</div>
+            ${additionalInfo}
           </div>
         </div>
       `;
@@ -574,6 +583,38 @@ document.addEventListener("DOMContentLoaded", () => {
             
             // Initial update of notification badge
             await updateNotificationBadge();
+
+            // Notify user of recently rejected (cancelled) orders
+            try {
+              const now = Date.now();
+              const oneDayAgo = now - 24 * 60 * 60 * 1000;
+              const cancelledOrdersQuery = query(
+                collection(db, 'orders'),
+                where('status', '==', 'cancelled'),
+                where('userId', '==', user.uid)
+              );
+              const cancelledSnapshot = await getDocs(cancelledOrdersQuery);
+              cancelledSnapshot.forEach(docSnap => {
+                const order = docSnap.data();
+                let updatedAt = order.updatedAt || order.cancelledAt || order.date || order.orderDate || order.createdAt;
+                if (updatedAt && updatedAt.toDate) updatedAt = updatedAt.toDate();
+                else if (typeof updatedAt === 'string') updatedAt = new Date(updatedAt);
+                else if (!updatedAt) updatedAt = new Date(0);
+                if (updatedAt.getTime() >= oneDayAgo) {
+                  // Only show notification if not already shown
+                  const shownKey = `cancelledOrderNotified_${docSnap.id}`;
+                  if (!localStorage.getItem(shownKey)) {
+                    showInAppNotification({
+                      title: 'Order Rejected',
+                      message: `Order #${order.orderNumber || docSnap.id.substring(0,6)} was recently rejected. Reason: ${order.cancellationReason || 'No reason provided.'}`
+                    });
+                    localStorage.setItem(shownKey, '1');
+                  }
+                }
+              });
+            } catch (err) {
+              console.error('Error checking for recently rejected orders:', err);
+            }
           } else {
             console.log(`No ${userType} data found!`)
           }

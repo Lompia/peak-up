@@ -795,7 +795,7 @@ function initializeOrderPage() {
 
     const userId = auth.currentUser.uid
     const statusMap = {
-      "to-pick-up": "ready",
+      "to-pick-up": ["pending", "preparing", "ready"], // Include multiple statuses for to-pick-up tab
       completed: "completed",
       cancelled: "cancelled",
     }
@@ -804,23 +804,41 @@ function initializeOrderPage() {
     contentDiv.innerHTML = '<div class="loader-container"><div class="loader"></div></div>'
 
     try {
-      // First try to get orders without ordering to avoid index error
       let ordersQuery
       try {
-        ordersQuery = await db
-          .collection("orders")
-          .where("userId", "==", userId)
-          .where("status", "==", statusMap[status])
-          .orderBy("createdAt", "desc")
-          .get()
+        if (status === "to-pick-up") {
+          // For to-pick-up tab, we need to use array-contains-any for multiple statuses
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "in", statusMap[status])
+            .orderBy("createdAt", "desc")
+            .get()
+        } else {
+          // For other tabs, use the existing query with single status
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "==", statusMap[status])
+            .orderBy("createdAt", "desc")
+            .get()
+        }
       } catch (indexError) {
         console.log("Index error, falling back to unordered query:", indexError)
         // If there's an index error, fall back to just filtering without sorting
-        ordersQuery = await db
-          .collection("orders")
-          .where("userId", "==", userId)
-          .where("status", "==", statusMap[status])
-          .get()
+        if (status === "to-pick-up") {
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "in", statusMap[status])
+            .get()
+        } else {
+          ordersQuery = await db
+            .collection("orders")
+            .where("userId", "==", userId)
+            .where("status", "==", statusMap[status])
+            .get()
+        }
       }
 
       contentDiv.innerHTML = "" // Clear loading indicator
@@ -896,6 +914,19 @@ function initializeOrderPage() {
 
     orderCard.querySelector(".total-amount").textContent = `₱${totalAmount.toFixed(2)}`
 
+    // Set up status badge
+    const statusBadge = orderCard.querySelector(".status-badge")
+    if (statusBadge) {
+      // Remove all status classes first
+      statusBadge.classList.remove('pending', 'preparing', 'ready', 'cancelled')
+      
+      // Format status text: lowercase for class, capitalized first letter for display
+      const status = (orderData.status || 'pending').toLowerCase()
+      const displayText = status.charAt(0).toUpperCase() + status.slice(1)
+      statusBadge.textContent = displayText
+      statusBadge.classList.add(status)
+    }
+
     // Set up action buttons
     const readyButton = orderCard.querySelector(".order-ready-btn")
     const pickedButton = orderCard.querySelector(".order-picked-btn")
@@ -939,7 +970,7 @@ function initializeOrderPage() {
       const orderFooter = orderCard.querySelector(".order-card-footer")
       orderFooter.innerHTML = `
         <div class="order-status">
-          <span class="status-badge">Order Completed</span>
+          <span class="status-badge completed">Completed</span>
         </div>
         <div class="order-actions">
           <button class="order-again-btn">
@@ -958,31 +989,12 @@ function initializeOrderPage() {
         })
       }
     } else if (orderData.status === "cancelled") {
-      // For cancelled orders, show Order Again button above cancellation details
+      // For cancelled orders, only show the status badge
       const orderFooter = orderCard.querySelector(".order-card-footer")
-      const cancellationReason = orderData.cancellationReason || 'No reason provided';
-      
       orderFooter.innerHTML = `
-        <div class="order-actions">
-          <button class="order-again-btn">
-            <i class="fas fa-redo"></i> Order Again
-          </button>
-        </div>
-        <div class="cancellation-details">
-          <div class="cancellation-label">Cancellation Details</div>
-          <div class="cancellation-reason">${cancellationReason}</div>
-        </div>
-      `
-      
-      // Add event listener for Order Again button
-      const orderAgainBtn = orderFooter.querySelector(".order-again-btn");
-      if (orderAgainBtn) {
-        orderAgainBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          // Redirect to menu page to place a new order
-          window.location.href = "../../MenuList.html";
-        });
-      }
+        <div class="order-status">
+          <span class="status-badge cancelled">Cancelled</span>
+        </div>`
     } else {
       // Hide action buttons for other statuses (like cancelled)
       if (readyButton) readyButton.style.display = "none"

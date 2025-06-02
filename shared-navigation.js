@@ -28,7 +28,11 @@ document.addEventListener("DOMContentLoaded", () => {
   
     const isVendorOrderPage = window.location.pathname.includes("/Vendor/VendorOrder/");
 
-    if (!isVendorOrderPage) {
+    if (isVendorOrderPage) {
+      // Ensure side menu is closed on VendorOrder page
+      document.body.classList.remove("drawer-open");
+      localStorage.removeItem("sideMenuOpen");
+    } else {
       // Check if side menu should be open (persistent state) immediately
       if (localStorage.getItem("sideMenuOpen") === "true") {
         document.body.classList.add("drawer-open");

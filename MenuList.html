@@ -154,7 +154,7 @@
               <button class="quantity-btn" id="decrease-quantity">
                 <i class="fas fa-minus"></i>
               </button>
-              <input type="number" id="item-quantity" value="1" min="1" max="99">
+              <input type="number" id="item-quantity" value="1" min="1" max="5" title="Maximum 5 of the same item allowed">
               <button class="quantity-btn" id="increase-quantity">
                 <i class="fas fa-plus"></i>
               </button>
@@ -169,14 +169,38 @@
     </div>
   </div>
 
+  <!-- Confirmation Modal -->
+  <div id="confirmation-modal" class="confirmation-modal">
+    <div class="confirmation-content">
+      <div class="confirmation-header">
+        <h3>Clear Cart</h3>
+      </div>
+      <div class="confirmation-body">
+        <p>Are you sure you want to clear your cart? This action cannot be undone.</p>
+      </div>
+      <div class="confirmation-footer">
+        <button id="cancel-clear" class="btn-cancel">Cancel</button>
+        <button id="confirm-clear" class="btn-confirm">Clear Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Overlay -->
+  <div id="cart-overlay" class="cart-overlay"></div>
+
   <!-- Cart Modal -->
   <div id="cart-modal" class="cart-modal">
     <div class="cart-modal-content">
       <div class="cart-modal-header">
         <h3>Your Cart</h3>
-        <button id="close-cart" class="close-cart">
-          <i class="fas fa-times"></i>
-        </button>
+        <div class="cart-header-actions">
+          <button id="clear-cart" class="clear-cart" title="Clear cart">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+          <button id="close-cart" class="close-cart">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
       </div>
       <div id="cart-items" class="cart-modal-body">
         <!-- Cart items will be added here dynamically -->

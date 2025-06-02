@@ -17,7 +17,9 @@ import {
   orderBy,
   limit,
   getDocs,
-  serverTimestamp
+  serverTimestamp,
+  onSnapshot,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
 
 // Firebase configuration
@@ -108,18 +110,275 @@ function setLoading(isLoading, caller) {
   }
 }
 
+// Show message function
+function showMessage(message, type = "success") {
+  const existingMessages = document.querySelectorAll(".message")
+  existingMessages.forEach((msg) => msg.remove())
+
+  const messageDiv = document.createElement("div")
+  messageDiv.className = `message ${type}-message`
+
+  const icon = document.createElement("i")
+  icon.className = `fas ${type === "success" ? "fa-check-circle" : type === "error" ? "fa-exclamation-circle" : "fa-info-circle"}`
+  messageDiv.appendChild(icon)
+
+  const textSpan = document.createElement("span")
+  textSpan.textContent = message
+  messageDiv.appendChild(textSpan)
+
+  document.body.appendChild(messageDiv)
+
+  setTimeout(() => {
+    messageDiv.classList.add("show")
+  }, 10)
+
+  setTimeout(() => {
+    messageDiv.classList.remove("show")
+    messageDiv.classList.add("hide")
+    setTimeout(() => {
+      messageDiv.remove()
+    }, 300)
+  }, 5000)
+}
+
+// Function to set up notification dropdown
+function setupNotificationDropdown() {
+  const notificationButton = document.querySelector('.notification-button');
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  const clearAllButton = document.querySelector('.clear-all-notifications');
+
+  if (!notificationButton || !dropdownContent) {
+    console.log('Notification elements not found');
+    return;
+  }
+
+  // Toggle dropdown on button click
+  notificationButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdownContent.style.display = dropdownContent.style.display === 'block' ? 'none' : 'block';
+    if (dropdownContent.style.display === 'block') {
+      loadNotifications();
+    }
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownContent.contains(e.target) && !notificationButton.contains(e.target)) {
+      dropdownContent.style.display = 'none';
+    }
+  });
+
+  // Clear all notifications
+  if (clearAllButton) {
+    clearAllButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearAllNotifications();
+    });
+  }
+}
+
+// Function to set up real-time notification listener
+function setupNotificationListener() {
+  if (!currentUser) {
+    console.log('No user logged in, skipping notification listener setup');
+    return;
+  }
+
+  // Listen for changes to the user's notifications
+  const notificationsRef = collection(db, 'users', currentUser.uid, 'notifications');
+  const q = query(notificationsRef, orderBy('timestamp', 'desc'), limit(50));
+  
+  return onSnapshot(q, (snapshot) => {
+    const notifications = [];
+    let unreadCount = 0;
+    
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      if (!data.read) unreadCount++;
+      notifications.push({
+        id: doc.id,
+        ...data
+      });
+    });
+    
+    // Update notification badge
+    updateNotificationBadge(unreadCount);
+    
+    // Update notifications dropdown if it's open
+    const dropdownContent = document.querySelector('.notification-dropdown-content');
+    if (dropdownContent && dropdownContent.style.display === 'block') {
+      renderNotifications(notifications);
+    }
+  }, (error) => {
+    console.error('Error setting up notification listener:', error);
+  });
+}
+
+// Function to update notification badge
+async function updateNotificationBadge(count) {
+  const badge = document.querySelector('.notification-badge');
+  if (!badge) return;
+  
+  if (count === undefined) {
+    // If count not provided, fetch it
+    const unreadQuery = query(
+      collection(db, 'users', currentUser.uid, 'notifications'),
+      where('read', '==', false)
+    );
+    const snapshot = await getDocs(unreadQuery);
+    count = snapshot.size;
+  }
+  
+  if (count > 0) {
+    badge.textContent = count > 9 ? '9+' : count;
+    badge.style.display = 'flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// Function to render notifications in dropdown
+function renderNotifications(notifications) {
+  const container = document.querySelector('.notification-dropdown-content');
+  if (!container) return;
+  
+  if (notifications.length === 0) {
+    container.innerHTML = '<div class="notification-item">No notifications</div>';
+    return;
+  }
+  
+  container.innerHTML = notifications.map(notification => `
+    <div class="notification-item ${notification.read ? '' : 'unread'}" data-id="${notification.id}">
+      <div class="notification-title">${notification.title || 'Notification'}</div>
+      <div class="notification-message">${notification.message || ''}</div>
+      <div class="notification-time">${formatTimeAgo(notification.timestamp?.toDate())}</div>
+    </div>
+  `).join('');
+  
+  // Add click handler to mark as read
+  container.querySelectorAll('.notification-item').forEach(item => {
+    item.addEventListener('click', async (e) => {
+      const notificationId = item.dataset.id;
+      if (notificationId) {
+        await markNotificationAsRead(notificationId);
+      }
+    });
+  });
+}
+
+// Helper function to format time
+function formatTimeAgo(date) {
+  if (!date) return '';
+  const seconds = Math.floor((new Date() - date) / 1000);
+  
+  const intervals = {
+    year: 31536000,
+    month: 2592000,
+    week: 604800,
+    day: 86400,
+    hour: 3600,
+    minute: 60
+  };
+  
+  for (const [unit, secondsInUnit] of Object.entries(intervals)) {
+    const interval = Math.floor(seconds / secondsInUnit);
+    if (interval >= 1) {
+      return interval === 1 ? `1 ${unit} ago` : `${interval} ${unit}s ago`;
+    }
+  }
+  return 'just now';
+}
+
+// Function to mark a notification as read
+async function markNotificationAsRead(notificationId) {
+  if (!currentUser) return;
+  
+  try {
+    await updateDoc(doc(db, 'users', currentUser.uid, 'notifications', notificationId), {
+      read: true,
+      readAt: serverTimestamp()
+    });
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+  }
+}
+
+// Function to clear all notifications
+async function clearAllNotifications() {
+  if (!currentUser) return;
+  
+  try {
+    // Instead of deleting, we'll mark all as read
+    const q = query(collection(db, 'users', currentUser.uid, 'notifications'), where('read', '==', false));
+    const snapshot = await getDocs(q);
+    
+    const batch = writeBatch(db);
+    snapshot.docs.forEach(doc => {
+      const ref = doc.ref;
+      batch.update(ref, { 
+        read: true,
+        readAt: serverTimestamp()
+      });
+    });
+    
+    await batch.commit();
+    updateNotificationBadge(0);
+    
+  } catch (error) {
+    console.error('Error clearing notifications:', error);
+    showMessage('Failed to clear notifications', 'error');
+  }
+}
+
 // Initialize profile data
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         currentUser = user; // Set the currentUser variable
-        await loadUserProfile(user)
-        await loadFacultyCurrentOrders(user.uid)
-        // await loadCurrentOrders(user)
-        // await loadRecentOrders(user)
-        // await loadFavorites(user)
-        // initializeUIInteractions()
+        await loadUserProfile(user);
+        // Load top 3 favorites after profile is loaded
+        await loadTopFavorites(user.uid);
+        await loadFacultyCurrentOrders(user.uid);
+        
+        // Set up notification system - exact match to landing page
+        setupNotificationDropdown();
+        setupNotificationListener();
+        
+        // Initial update of notification badge
+        await updateNotificationBadge();
+
+        // Check for recently cancelled orders and show notifications
+        try {
+          const now = Date.now();
+          const oneDayAgo = now - 24 * 60 * 60 * 1000;
+          const cancelledOrdersQuery = query(
+            collection(db, 'orders'),
+            where('status', '==', 'cancelled'),
+            where('userId', '==', user.uid)
+          );
+          const cancelledSnapshot = await getDocs(cancelledOrdersQuery);
+          cancelledSnapshot.forEach(docSnap => {
+            const order = docSnap.data();
+            let updatedAt = order.updatedAt || order.cancelledAt || order.date || order.orderDate || order.createdAt;
+            if (updatedAt && updatedAt.toDate) updatedAt = updatedAt.toDate();
+            else if (typeof updatedAt === 'string') updatedAt = new Date(updatedAt);
+            else if (!updatedAt) updatedAt = new Date(0);
+            if (updatedAt.getTime() >= oneDayAgo) {
+              // Only show notification if not already shown
+              const shownKey = `cancelledOrderNotified_${docSnap.id}`;
+              if (!localStorage.getItem(shownKey)) {
+                showInAppNotification({
+                  title: 'Order Rejected',
+                  message: `Order #${order.orderNumber || docSnap.id.substring(0,6)} was recently rejected. Reason: ${order.cancellationReason || 'No reason provided.'}`
+                });
+                localStorage.setItem(shownKey, '1');
+              }
+            }
+          });
+        } catch (err) {
+          console.error('Error checking for recently rejected orders:', err);
+        }
       } else {
         currentUser = null; // Clear currentUser when signed out
         showMessage("You are not signed in. Please log in.", "error")
@@ -129,6 +388,108 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error("Error initializing profile page:", error)
   }
 })
+
+// Load user's top 3 favorites
+async function loadTopFavorites(userId) {
+  console.log(`[loadTopFavorites] Starting to load favorites for user: ${userId}`);
+  try {
+    const favoritesContainer = document.getElementById('favorites-container');
+    if (!favoritesContainer) {
+      console.error('[loadTopFavorites] favorites-container element not found');
+      return;
+    }
+
+    console.log('[loadTopFavorites] Starting to load favorites');
+
+    console.log('[loadTopFavorites] Querying Firestore for favorites');
+    // Get top 3 favorites (most recently added) from the 'fave' collection
+    const favoritesQuery = query(
+      collection(db, 'fave'),
+      where('userId', '==', userId),
+      orderBy('timestamp', 'desc'),
+      limit(3)
+    );
+
+    console.log('[loadTopFavorites] Executing query...');
+    const querySnapshot = await getDocs(favoritesQuery);
+    console.log(`[loadTopFavorites] Query completed, found ${querySnapshot.size} documents`);
+    
+    const favorites = [];
+    
+    querySnapshot.forEach(doc => {
+      console.log(`[loadTopFavorites] Processing document: ${doc.id}`, doc.data());
+      const data = doc.data();
+      favorites.push({
+        id: doc.id,
+        ...data
+      });
+    });
+    
+    console.log('[loadTopFavorites] Processed favorites:', favorites);
+    
+    if (favorites.length === 0) {
+      console.log('[loadTopFavorites] No favorites found for user, showing empty state');
+      favoritesContainer.innerHTML = `
+        <div class="no-favorites">
+          <i class="far fa-heart"></i>
+          <p>No favorites yet. Add some from the menu!</p>
+          <a href="../../MenuList.html" class="browse-menu-btn">
+            Browse Menu <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
+      `;
+      return;
+    }
+
+    let favoritesHTML = '<div class="favorites-grid">';
+    
+    for (const favorite of favorites) {
+      console.log('Creating favorite card for:', favorite);
+      
+      // Handle different possible field names
+      const itemName = favorite.name || favorite.itemName || favorite.foodName || 'Unknown Item';
+      const itemPrice = favorite.price || 0;
+      const itemCategory = favorite.category || 'Uncategorized';
+      const itemImage = favorite.image || favorite.imageUrl || 'https://via.placeholder.com/100';
+      const itemId = favorite.itemId || favorite.foodId || favorite.id;
+      
+      // Handle base64 image data if present
+      const imageSrc = itemImage.startsWith('data:image/') ? itemImage : 
+                      (itemImage ? itemImage : 'https://via.placeholder.com/100');
+      
+      favoritesHTML += `
+        <div class="favorite-item">
+          <div class="favorite-image" style="background-image: url('${imageSrc}');"></div>
+          <div class="favorite-details">
+            <h4>${itemName}</h4>
+            <p class="favorite-category">${itemCategory}</p>
+            <p class="favorite-price">₱${parseFloat(itemPrice).toFixed(2)}</p>
+            <div class="favorite-actions">
+              <a href="../../MenuList.html#${itemId}" class="order-again-btn">
+                <i class="fas fa-utensils"></i> Order Again
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    favoritesHTML += '</div>';
+    favoritesContainer.innerHTML = favoritesHTML;
+    
+  } catch (error) {
+    console.error('Error loading favorites:', error);
+    const favoritesContainer = document.getElementById('favorites-container');
+    if (favoritesContainer) {
+      favoritesContainer.innerHTML = `
+        <div class="error-message">
+          <i class="fas fa-exclamation-circle"></i>
+          <p>Failed to load favorites. Please try again later.</p>
+        </div>
+      `;
+    }
+  }
+}
 
 // Load user profile
 async function loadUserProfile(user) {
@@ -305,94 +666,265 @@ function generateReceipt(order) {
     window.open(receiptUrl, '_blank');
 }
 
-// Modify the createOrderCard function to add receipt button for completed orders
-function createOrderCard(order) {
+// Create order card with proper error handling and display
+function createOrderCard(orderData) {
+    console.log('Creating order card with data:', orderData);
+    
+    // Handle case where order is wrapped in a data property
+    const order = orderData.data || orderData;
+    const orderId = order.id || orderData.id || 'N/A';
+    
     const card = document.createElement('div');
-    card.className = `order-card ${order.status.toLowerCase()}`;
+    const status = (order.status || 'pending').toLowerCase().trim();
+    card.className = `order-card ${status.toLowerCase().replace(/\s+/g, '-')}`;
     
-    const statusIcon = order.status === 'Ready' ? 'check-circle' : 
-                      order.status === 'Preparing' ? 'utensils' : 'clock';
+    // Handle different status formats
+    let statusText = 'Pending';
+    let statusClass = 'order-status-pending';
+    let statusIcon = 'clock';
+
+    // Map statuses to their display text and styles with proper capitalization
+    const statusMap = {
+      // Pending statuses - all map to 'Pending'
+      'pending': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'new': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'received': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'cancelled': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      'canceled': { text: 'Pending', class: 'order-status-pending', icon: 'clock' },
+      
+      // Preparing statuses - all map to 'Preparing'
+      'preparing': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      'in-progress': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      'in progress': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      'processing': { text: 'Preparing', class: 'order-status-preparing', icon: 'utensils' },
+      
+      // Ready statuses - map to 'Ready'
+      'ready': { text: 'Ready', class: 'order-status-ready', icon: 'check-circle' },
+      'done': { text: 'Ready', class: 'order-status-ready', icon: 'check-circle' },
+      'prepared': { text: 'Ready', class: 'order-status-ready', icon: 'check-circle' },
+      
+      // Ready for Pickup statuses - all map to 'Ready for Pickup'
+      'completed': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'picked-up': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'to-pick-up': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'to pick up': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'ready for pickup': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' },
+      'ready-for-pickup': { text: 'Ready for Pickup', class: 'order-status-ready', icon: 'check-circle' }
+    };
+
+    // Apply status mapping with Pending as default
+    const statusInfo = statusMap[status] || { text: 'Pending', class: 'order-status-pending', icon: 'clock' };
+    statusText = statusInfo.text;
+    statusClass = statusInfo.class;
+    statusIcon = statusInfo.icon;
     
-    card.innerHTML = `
-        <div class="order-status">
-            <i class="fas fa-${statusIcon}"></i>
-            ${order.status}
+    // Format order items
+    let itemsText = 'No items';
+    if ((order.items && order.items.length > 0) || (order.itemDetails && order.itemDetails.length > 0)) {
+        const items = order.items || order.itemDetails || [];
+        itemsText = items.map(item => {
+            const name = item.name || item.itemName || 'Unknown Item';
+            const quantity = item.quantity || 1;
+            return `${quantity}x ${name}`;
+        }).join(', ');
+    }
+    
+    // Format date
+    let dateText = 'Date not available';
+    try {
+        const dateValue = order.date || order.orderDate || order.timestamp || order.createdAt;
+        if (dateValue) {
+            let dateObj;
+            // Handle Firestore timestamp
+            if (dateValue.seconds) {
+                dateObj = new Date(dateValue.seconds * 1000);
+            } else if (dateValue.toDate) {
+                dateObj = dateValue.toDate();
+            } else {
+                dateObj = new Date(dateValue);
+            }
+            
+            // Format as 'Month DD, YYYY'
+            const options = { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric'
+            };
+            dateText = `Ordered on: ${dateObj.toLocaleDateString('en-US', options)}`;
+        }
+    } catch (e) {
+        console.error('Error formatting date:', e);
+    }
+    
+    // Format total
+    let totalText = 'Total not available';
+    if (typeof order.total === 'number') {
+        totalText = `Total: ₱${order.total.toFixed(2)}`;
+    } else if (order.totalAmount) {
+        totalText = `Total: ₱${parseFloat(order.totalAmount).toFixed(2)}`;
+    } else if (order.totalPrice) {
+        totalText = `Total: ₱${parseFloat(order.totalPrice).toFixed(2)}`;
+    }
+    
+    // Get order number (prefer orderNumber field, fallback to ID)
+    const orderNumber = order.orderNumber || order.orderId || orderId.substring(0, 8);
+    
+    // Determine status class for the badge based on the status mapping
+    // The statusClass is already set in the status mapping above
+    
+    // Create card HTML with status badge at the top
+    const cardHTML = `
+        <div class="order-card-header">
+            <div class="order-status-badge ${statusClass}">
+                <i class="fas fa-${statusIcon}"></i>
+                <span>${statusText}</span>
+            </div>
         </div>
-        <h3>Order #${order.id}</h3>
-        <p class="order-items">${order.items.map(item => `${item.name} x${item.quantity}`).join(', ')}</p>
-        <p class="order-date">${new Date(order.date).toLocaleString()}</p>
-        <p class="order-total">Total: ₱${order.total.toFixed(2)}</p>
-        <a href="../FacultyOrder/FacultyOrder.html" class="view-details-btn">View Details</a>
-        ${order.status === 'Ready' ? `<button class="view-details-btn" style="margin-top: 10px;" onclick="generateReceipt(${JSON.stringify(order)})">View Receipt</button>` : ''}
+        <div class="order-content">
+            <h3>Order #${orderNumber}</h3>
+            <p class="order-items">Items: ${itemsText}</p>
+            <p class="order-date">${dateText}</p>
+            <p class="order-total">${totalText}</p>
+            <div class="order-actions">
+                <a href="../FacultyOrder/FacultyOrder.html?orderId=${orderId}" class="view-details-btn">View Details</a>
+            </div>
+        </div>
     `;
+    
+    card.innerHTML = cardHTML;
     
     return card;
 }
 
 // Main function to load faculty's current orders
 async function loadFacultyCurrentOrders(userId) {
+  console.log("Loading orders for user:", userId);
   const currentOrdersContainer = document.querySelector(".faculty-current-orders-section .list-content-placeholder");
   if (!currentOrdersContainer) {
     console.error("Current orders container not found");
     return;
   }
 
-  currentOrdersContainer.innerHTML = '<div class="loading-spinner"><div class="spinner"></div><p>Loading...</p></div>';
-
+  // Show loading state
+  const loadingSpinner = currentOrdersContainer.querySelector('.loading-spinner');
+  if (loadingSpinner) loadingSpinner.style.display = 'flex';
+  
   let allOrders = [];
   const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
-
+  
   try {
-    const q = query(
-      collection(db, "orders"),
-      where("status", "in", validStatuses)
-    );
-    const snapshot = await getDocs(q);
-
-    snapshot.forEach(doc => {
-      const orderData = doc.data();
-      // Only include orders for this faculty user
-      if (orderData.userId === userId || orderData.facultyId === userId || orderData.user === userId) {
-        allOrders.push({ id: doc.id, data: orderData });
+    // Query for current user's orders with multiple possible user ID fields
+    const queryAttempts = [
+      // Primary query: Check multiple user ID fields in a single query
+      query(
+        collection(db, "orders"),
+        where("status", "in", validStatuses),
+        where("userType", "==", "faculty"),
+        orderBy("orderDate", "desc")
+      )
+    ];
+    
+    // Try each query until we find orders
+    for (const orderQuery of queryAttempts) {
+      try {
+        const snapshot = await getDocs(orderQuery);
+        console.log(`Query attempt returned ${snapshot.size} results`);
+        
+        if (!snapshot.empty) {
+          snapshot.forEach(doc => {
+            const orderData = doc.data();
+            // Verify the order belongs to the current user using any of the possible ID fields
+            if (orderData.userId === userId || orderData.userEmail === auth.currentUser?.email) {
+              console.log("Found matching order:", doc.id, orderData);
+              allOrders.push({ id: doc.id, data: orderData });
+            }
+          });
+          
+          if (allOrders.length > 0) {
+            console.log(`Found ${allOrders.length} orders for user ${userId}`);
+            break;
+          }
+        }
+      } catch (queryError) {
+        console.error("Error in query attempt:", queryError);
+        // Continue to next query attempt
       }
-    });
+    }
+    
+    // If no orders found with the primary query, try a more basic approach
+    if (allOrders.length === 0) {
+      console.log("No orders found with primary query, trying fallback");
+      try {
+        const allOrdersSnapshot = await getDocs(collection(db, "orders"));
+        
+        allOrdersSnapshot.forEach(doc => {
+          const data = doc.data();
+          // Check if this order belongs to the current user and has a valid status
+          if ((data.userId === userId || data.userEmail === auth.currentUser?.email) && 
+              validStatuses.includes(data.status) &&
+              data.userType === "faculty") {
+            console.log("Found matching order via fallback filtering:", doc.id, data);
+            allOrders.push({ id: doc.id, data: data });
+          }
+        });
+      } catch (fallbackError) {
+        console.error("Error in fallback query:", fallbackError);
+        throw fallbackError;
+      }
+    }
   } catch (error) {
-    console.error("Error loading faculty orders:", error);
+    console.error("Error in order loading:", error);
+    throw error;
   }
-
+  
+  // Sort orders by date (newest first)
   allOrders.sort((a, b) => {
     const dateA = getOrderDate(a.data);
     const dateB = getOrderDate(b.data);
     return dateB - dateA;
   });
-
+  
+  console.log(`Found ${allOrders.length} total orders`);
+  
+  // Clear the container and remove loading spinner
   currentOrdersContainer.innerHTML = "";
-
+  
   if (allOrders.length === 0) {
-    currentOrdersContainer.innerHTML = `<p class="empty-message">No current orders to display.</p>`;
+    currentOrdersContainer.innerHTML = `
+      <div class="empty-orders">
+        <i class="fas fa-inbox"></i>
+        <p>No current orders to display</p>
+      </div>`;
     return;
   }
 
+  // Show only the first 3 orders initially
   const initialDisplayCount = 3;
   const displayOrders = allOrders.slice(0, initialDisplayCount);
+  const hasMoreOrders = allOrders.length > initialDisplayCount;
 
+  // Create a container for the orders grid
+  const ordersGrid = document.createElement('div');
+  ordersGrid.className = 'orders-grid';
+  
+  // Create order cards for the initial display
   displayOrders.forEach((order) => {
     const orderCard = createOrderCard(order.data);
-    currentOrdersContainer.appendChild(orderCard);
+    ordersGrid.appendChild(orderCard);
   });
-
-  // Now add the "View All Orders" button under the order cards
-  if (allOrders.length > 0) {
+  
+  // Add the orders grid to the container
+  currentOrdersContainer.appendChild(ordersGrid);
+  
+  // Add "View All Orders" button if there are more orders
+  if (hasMoreOrders) {
     const seeMoreContainer = document.createElement('div');
     seeMoreContainer.className = 'see-more-container';
-
-    const seeMoreLink = document.createElement('a');
-    seeMoreLink.href = '../FacultyOrder/FacultyOrder.html';
-    seeMoreLink.className = 'see-more-button';
-    seeMoreLink.innerHTML = 'View All Orders <i class="fas fa-arrow-right"></i>';
-
-    seeMoreContainer.appendChild(seeMoreLink);
-    currentOrdersContainer.appendChild(seeMoreContainer); // Ensures it is after the cards
+    seeMoreContainer.innerHTML = `
+      <a href="../FacultyOrder/FacultyOrder.html" class="see-more-button">
+        View All Orders <i class="fas fa-chevron-right"></i>
+      </a>`;
+    currentOrdersContainer.appendChild(seeMoreContainer);
   }
 }
 
@@ -486,104 +1018,112 @@ function createHistoryItem(order) {
     })
   }
 
-  return item
-}
-
-// Load favorite meals
+// Load favorite meals for the faculty member
 async function loadFavoriteMeals() {
+  const favoritesContainer = document.querySelector(".faculty-favorites-section .list-content-placeholder");
+  if (!favoritesContainer) {
+    console.error("Favorites container not found");
+    return;
+  }
+
   try {
-    const userRef = doc(db, "faculty", currentUser.uid)
-    const userDoc = await getDoc(userRef)
+    console.log("Loading favorites for user:", auth.currentUser?.uid);
+    
+    // Show loading state
+    const loadingSpinner = favoritesContainer.querySelector('.loading-spinner');
+    if (loadingSpinner) loadingSpinner.style.display = 'flex';
 
-    if (!favoritesContainer) return
+    // Query the fave collection
+    const favesQuery = query(
+      collection(db, "fave"),
+      where("userId", "==", auth.currentUser?.uid)
+    );
+    
+    const favesSnapshot = await getDocs(favesQuery);
+    const allFavorites = [];
+    
+    favesSnapshot.forEach(doc => {
+      allFavorites.push({ id: doc.id, ...doc.data() });
+    });
 
-    let favorites = []
+    console.log("All favorites array:", allFavorites);
 
-    if (userDoc.exists() && userDoc.data().favorites) {
-      favorites = userDoc.data().favorites
-      userFavorites = [...favorites]
+    // Clear the container and remove loading spinner
+    favoritesContainer.innerHTML = "";
+    if (loadingSpinner) loadingSpinner.style.display = 'none';
 
-      if (favorites.length === 0) {
-        showNoFavorites()
-        return
+    if (allFavorites.length === 0) {
+      showNoFavorites();
+      return;
+    }
+
+    // Create favorites grid
+    const favoritesGrid = document.createElement('div');
+    favoritesGrid.className = 'favorites-grid';
+    favoritesContainer.appendChild(favoritesGrid);
+
+    // Display only the first 3 favorites
+    const displayFavorites = allFavorites.slice(0, 3);
+
+    // Create favorite cards
+    displayFavorites.forEach((favorite) => {
+      const favoriteCard = createFavoriteCard(favorite);
+      if (favoriteCard) {
+        favoritesGrid.appendChild(favoriteCard);
       }
+    });
 
-      const favoritesGrid = document.querySelector(".favorites-grid")
-      if (!favoritesGrid) return
-
-      favoritesGrid.innerHTML = ""
-
-      // Create a loading placeholder
-      const loadingPlaceholder = document.createElement("div")
-      loadingPlaceholder.className = "loading-favorites"
-      loadingPlaceholder.innerHTML = "Loading favorites..."
-      favoritesGrid.appendChild(loadingPlaceholder)
-
-      // Load each favorite meal
-      const mealPromises = favorites.map(async (mealId) => {
-        try {
-          const mealRef = doc(db, "meals", mealId)
-          const mealDoc = await getDoc(mealRef)
-
-          if (mealDoc.exists()) {
-            return { id: mealDoc.id, ...mealDoc.data() }
-          }
-          return null
-        } catch (error) {
-          console.error(`Error loading meal ${mealId}:`, error)
-          return null
-        }
-      })
-
-      // Wait for all meals to load
-      const meals = await Promise.all(mealPromises)
-
-      // Remove loading placeholder
-      favoritesGrid.innerHTML = ""
-
-      // Filter out null values and create cards
-      const validMeals = meals.filter((meal) => meal !== null)
-
-      if (validMeals.length === 0) {
-        showNoFavorites()
-        return
+    // Add "See More" link if there are more than 3 favorites
+    if (allFavorites.length > 3) {
+      const seeMoreLink = document.createElement("a");
+      seeMoreLink.href = "../FacultyFavorites/FacultyFavorites.html";
+      seeMoreLink.className = "see-more-link";
+      seeMoreLink.textContent = "See More";
+      
+      // Make sure the parent container has position: relative
+      const parentContainer = favoritesContainer.parentElement;
+      if (parentContainer) {
+        parentContainer.style.position = 'relative';
+        parentContainer.appendChild(seeMoreLink);
       }
-
-      validMeals.forEach((meal) => {
-        const favoriteCard = createFavoriteCard(meal)
-        favoritesGrid.appendChild(favoriteCard)
-      })
-    } else {
-      showNoFavorites()
     }
   } catch (error) {
-    console.error("Error loading favorites:", error)
-    showNoFavorites()
-    throw error
+    console.error("Error loading favorites:", error);
+    showNoFavorites();
   }
 }
 
 // Create favorite card
 function createFavoriteCard(meal) {
-  const card = document.createElement("div")
-  card.className = "favorite-card"
-
-  card.innerHTML = `
-    <img src="${meal.image || ""}" alt="${meal.name}" class="meal-image" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\' viewBox=\'0 0 150 150\'%3e%3crect width=\'150\' height=\'150\' fill=\'%23e0e0e0\'/%3e%3ctext x=\'75\' y=\'75\' font-size=\'20\' text-anchor=\'middle\' dominant-baseline=\'middle\' fill=\'%23858585\'%3eFood%3c/text%3e%3c/svg%3e'">
-    <h3>${meal.name || "Unnamed Item"}</h3>
-    <p class="price">₱${(meal.price || 0).toFixed(2)}</p>
-    <button class="order-btn" data-meal-id="${meal.id}">Order Now</button>
-  `
-
-  // Add event listener directly to the button
-  const orderBtn = card.querySelector(".order-btn")
-  if (orderBtn) {
-    orderBtn.addEventListener("click", () => {
-      orderMeal(meal.id)
-    })
-  }
-
-  return card
+  const card = document.createElement("div");
+  card.className = "favorite-card";
+  
+  // Create a link to the menu item
+  const menuLink = document.createElement("a");
+  menuLink.href = `../../MenuList/menulist.html#${meal.id}`;
+  menuLink.className = "favorite-link";
+  
+  // Format the price with proper fallback
+  const price = meal.price || meal.Price || 0;
+  const mealName = meal.name || meal.Name || meal.mealName || "Unnamed Item";
+  const imageUrl = meal.image || meal.imageUrl || '';
+  
+  // Set the inner HTML of the link (not the card directly)
+  menuLink.innerHTML = `
+    <div class="favorite-image-container">
+      <img src="${imageUrl}" alt="${mealName}" class="meal-image" 
+           onerror="this.onerror=null; this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\' viewBox=\'0 0 150 150\'%3e%3crect width=\'150\' height=\'150\' fill=\'%23e0e0e0\'/%3e%3ctext x=\'75\' y=\'75\' font-size=\'20\' text-anchor=\'middle\' dominant-baseline=\'middle\' fill=\'%23858585\'%3eFood%3c/text%3e%3c/svg%3e'">
+    </div>
+    <div class="favorite-details">
+      <h3>${mealName}</h3>
+      <p class="price">₱${parseFloat(price).toFixed(2)}</p>
+    </div>
+  `;
+  
+  // Append the link to the card
+  card.appendChild(menuLink);
+  
+  return card;
 }
 
 // Show no favorites message
@@ -591,13 +1131,14 @@ function showNoFavorites() {
   if (favoritesContainer) {
     favoritesContainer.innerHTML = `
       <div class="no-favorites">
+        <i class="far fa-heart"></i>
         <p>No favorites yet</p>
-        <a href="../MenuList/menulist.html" class="browse-menu-btn">
+        <a href="../../MenuList/menulist.html" class="browse-menu-btn">
           <i class="fas fa-utensils"></i>
           Browse Menu
         </a>
       </div>
-    `
+    `;
   }
 }
 
@@ -713,7 +1254,7 @@ async function pickupOrder(orderId) {
     })
 
     showMessage("Order picked up successfully!", "success")
-    await Promise.all([loadCurrentOrders(), loadOrderHistory()])
+    await Promise.all([loadFacultyCurrentOrders(currentUser.uid), loadOrderHistory()])
   } catch (error) {
     console.error("Error picking up order:", error)
     showMessage("Error picking up order", "error")
@@ -755,7 +1296,11 @@ async function reorderMeal(orderId) {
       showMessage("Order placed successfully!", "success")
 
       // Reload current orders
-      await loadCurrentOrders()
+      await loadFacultyCurrentOrders(currentUser.uid)
+      // Load order history
+      await loadOrderHistory()
+      // Load top 3 favorites
+      await loadTopFavorites(currentUser.uid)
     } else {
       showMessage("Order not found", "error")
     }
@@ -1017,9 +1562,416 @@ function showMessage(message, type = "success") {
   }, 5000)
 }
 
+// NOTIFICATION SYSTEM - Exact match to StudentProfile implementation
+
+// Function to update notification badge
+async function updateNotificationBadge() {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+    const notificationButton = document.querySelector('.notification-button');
+    if (!notificationButton) return;
+    const existingBadge = notificationButton.querySelector('.notification-badge');
+    if (existingBadge) existingBadge.remove();
+
+    // Query orders from orders collection
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing", "cancelled"];
+    const q = query(
+      collection(db, 'orders'),
+      where('status', 'in', validStatuses)
+    );
+    const snapshot = await getDocs(q);
+
+    // Filter for current user and relevant statuses
+    const relevantOrders = [];
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      if (
+        order.userId === currentUser.uid ||
+        order.studentId === currentUser.uid ||
+        order.user === currentUser.uid ||
+        order.vendorId === currentUser.uid
+      ) {
+        if (order.status === "ready" || order.status === "pending" || order.status === "cancelled") {
+          relevantOrders.push({ id: doc.id, ...order });
+        }
+      }
+    });
+
+    // Get the last clear time from localStorage
+    const clearTime = parseInt(localStorage.getItem('notificationClearTime') || '0', 10);
+
+    // Only count orders that became relevant after the clear time
+    const filteredOrders = relevantOrders.filter(order => {
+      let orderDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
+      return orderDate.getTime() > clearTime;
+    });
+
+    const orderCount = filteredOrders.length;
+    if (orderCount > 0) {
+      const badge = document.createElement('div');
+      badge.className = 'notification-badge';
+      badge.textContent = orderCount > 99 ? '99+' : orderCount;
+      notificationButton.appendChild(badge);
+    }
+  } catch (error) {
+    console.error('Error updating notification badge:', error);
+  }
+}
+
+// Function to load notifications into the dropdown - exact match to StudentProfile
+async function loadNotifications() {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    const notificationsContainer = document.querySelector('.notifications-container');
+    const emptyState = document.querySelector('.notification-empty-state');
+    if (!notificationsContainer || !emptyState) return;
+
+    // Clear existing notifications
+    notificationsContainer.innerHTML = '';
+    notificationsContainer.appendChild(emptyState);
+
+    // Query orders from orders collection
+    const validStatuses = ["to-pick-up", "ready", "pending", "preparing", "cancelled"];
+    const q = query(
+      collection(db, 'orders'),
+      where('status', 'in', validStatuses)
+    );
+    const snapshot = await getDocs(q);
+
+    // Filter for current user and relevant statuses
+    const relevantOrders = [];
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      if (
+        order.userId === currentUser.uid ||
+        order.studentId === currentUser.uid ||
+        order.user === currentUser.uid ||
+        order.vendorId === currentUser.uid
+      ) {
+        if (order.status === "ready" || order.status === "pending" || order.status === "cancelled") {
+          relevantOrders.push({ id: doc.id, ...order });
+        }
+      }
+    });
+
+    // Get the last clear time from localStorage
+    const clearTime = parseInt(localStorage.getItem('notificationClearTime') || '0', 10);
+
+    // Only show orders that became relevant after the clear time
+    const filteredOrders = relevantOrders.filter(order => {
+      let orderDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
+      return orderDate.getTime() > clearTime;
+    });
+
+    // Sort by date descending (newest first)
+    filteredOrders.sort((a, b) => {
+      const dateA = new Date(a.date || a.readyAt || a.updatedAt || a.orderDate || a.createdAt || 0);
+      const dateB = new Date(b.date || b.readyAt || b.updatedAt || b.orderDate || b.createdAt || 0);
+      return dateB - dateA;
+    });
+
+    if (filteredOrders.length === 0) {
+      emptyState.style.display = 'block';
+      return;
+    }
+    emptyState.style.display = 'none';
+
+    filteredOrders.forEach(order => {
+      // Format date
+      let orderDate = order.readyAt || order.date || order.updatedAt || order.orderDate || order.createdAt || null;
+      if (orderDate && orderDate.toDate) orderDate = orderDate.toDate();
+      else if (typeof orderDate === 'string') orderDate = new Date(orderDate);
+      else if (!orderDate) orderDate = new Date();
+      const formattedDate = new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
+      }).format(orderDate);
+
+      // Get order contents (items)
+      let itemsHtml = '';
+      if (Array.isArray(order.items)) {
+        itemsHtml = '<ul style="margin: 4px 0 0 16px; padding: 0;">' +
+          order.items.map(item => `<li>${item.name || item.itemName || 'Item'}${item.quantity ? ' x' + item.quantity : ''}</li>`).join('') +
+          '</ul>';
+      } else {
+        itemsHtml = '<em>No items listed</em>';
+      }
+
+      // Create notification element
+      const notificationEl = document.createElement('div');
+      notificationEl.className = 'notification-item';
+
+      // Determine notification title based on order status
+      let notificationTitle = '';
+      if (order.status === 'cancelled') {
+        notificationTitle = `Order #${order.orderNumber || order.id} was rejected`;
+      } else {
+        notificationTitle = `Order #${order.orderNumber || order.id} is ${order.status}`;
+      }
+
+      // Add cancellation reason if available
+      let additionalInfo = '';
+      if (order.status === 'cancelled' && order.cancellationReason) {
+        additionalInfo = `<div style="font-size: 13px; color: #666; margin-top: 4px;">Reason: ${order.cancellationReason}</div>`;
+      }
+
+      notificationEl.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <h4 style="margin: 0 0 4px 0; font-size: 14px; color: #333;">${notificationTitle}</h4>
+            <div style="font-size: 13px; color: #666; margin-bottom: 2px;">Date: ${formattedDate}</div>
+            <div style="font-size: 13px; color: #666;">${itemsHtml}</div>
+            ${additionalInfo}
+          </div>
+        </div>
+      `;
+
+      // Set click handler to go to order details
+      notificationEl.addEventListener('click', () => {
+        window.location.href = `../FacultyOrder/FacultyOrder.html?orderId=${order.id}`;
+      });
+
+      notificationsContainer.appendChild(notificationEl);
+    });
+  } catch (error) {
+    console.error('Error loading notifications:', error);
+  }
+}
+
+// Function to set up notification dropdown - exact match to StudentProfile
+function setupNotificationDropdown() {
+  const notificationButton = document.querySelector('.notification-button');
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  const clearAllButton = document.querySelector('.clear-all-notifications');
+
+  if (!notificationButton || !dropdownContent) return;
+
+  // Toggle dropdown on button click
+  notificationButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdownContent.style.display = dropdownContent.style.display === 'block' ? 'none' : 'block';
+    if (dropdownContent.style.display === 'block') {
+      loadNotifications();
+    }
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownContent.contains(e.target) && !notificationButton.contains(e.target)) {
+      dropdownContent.style.display = 'none';
+    }
+  });
+
+  // Clear all notifications
+  if (clearAllButton) {
+    clearAllButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearAllNotifications();
+    });
+  }
+}
+
+// Function to clear all notifications - exact match to StudentProfile
+function clearAllNotifications() {
+  // Store the clear time in localStorage
+  localStorage.setItem('notificationClearTime', Date.now().toString());
+
+  // Clear the notifications list visually
+  const notificationsContainer = document.querySelector('.notifications-container');
+  const emptyState = document.querySelector('.notification-empty-state');
+  if (notificationsContainer && emptyState) {
+    notificationsContainer.innerHTML = '';
+    notificationsContainer.appendChild(emptyState);
+    emptyState.style.display = 'block';
+  }
+
+  // Clear the notification badge immediately
+  const notificationButton = document.querySelector('.notification-button');
+  if (notificationButton) {
+    const badge = notificationButton.querySelector('.notification-badge');
+    if (badge) badge.remove();
+  }
+
+  // Close the dropdown after clearing
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  if (dropdownContent) {
+    dropdownContent.style.display = 'none';
+  }
+
+  // Force update the badge to respect the new clear time
+  setTimeout(() => {
+    updateNotificationBadge();
+  }, 100);
+}
+
+// Function to set up real-time notification listener - exact match to StudentProfile
+function setupNotificationListener() {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+    const ordersRef = collection(db, 'orders');
+    const q = query(ordersRef, where('userId', '==', currentUser.uid), where('status', '==', 'ready'));
+    return onSnapshot(q, async (snapshot) => {
+      updateNotificationBadge();
+    }, (error) => {
+      console.error('Error in order status listener:', error);
+    });
+  } catch (error) {
+    console.error('Error setting up notification listener:', error);
+  }
+}
+
+// Function to show in-app notification - exact match to StudentProfile
+function showInAppNotification(notification) {
+  // Create notification element
+  const notificationEl = document.createElement('div');
+  notificationEl.className = 'in-app-notification';
+  notificationEl.innerHTML = `
+    <div class="notification-content">
+      <h4>${notification.title || 'Order Update'}</h4>
+      <p>${notification.message || 'Your order status has been updated'}</p>
+    </div>
+    <button class="close-notification">&times;</button>
+  `;
+  
+  // Add styles if not already added
+  if (!document.getElementById('notification-styles')) {
+    const style = document.createElement('style');
+    style.id = 'notification-styles';
+    style.textContent = `
+      .in-app-notification {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #4CAF50;
+        color: white;
+        padding: 15px 20px;
+        border-radius: 4px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 350px;
+        z-index: 1000;
+        animation: slideIn 0.3s ease-out;
+      }
+      .notification-content h4 {
+        margin: 0 0 5px 0;
+        font-size: 16px;
+      }
+      .notification-content p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.9;
+      }
+      .close-notification {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        margin-left: 15px;
+        padding: 0 5px;
+      }
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+  
+  // Add close functionality
+  const closeBtn = notificationEl.querySelector('.close-notification');
+  closeBtn.addEventListener('click', () => {
+    notificationEl.style.animation = 'slideOut 0.3s ease-out forwards';
+    setTimeout(() => {
+      notificationEl.remove();
+    }, 300);
+  });
+  
+  // Auto-remove after 5 seconds
+  setTimeout(() => {
+    if (document.body.contains(notificationEl)) {
+      notificationEl.style.animation = 'slideOut 0.3s ease-out forwards';
+      setTimeout(() => {
+        notificationEl.remove();
+      }, 300);
+    }
+  }, 5000);
+  
+  // Add to the page
+  document.body.appendChild(notificationEl);
+  
+  // Add slideOut animation to style tag
+  if (!document.getElementById('notification-animations')) {
+    const style = document.createElement('style');
+    style.id = 'notification-animations';
+    style.textContent = `
+      @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
+
+// Function to set up notification dropdown
+function setupNotificationDropdown() {
+  const notificationButton = document.querySelector('.notification-button');
+  const dropdownContent = document.querySelector('.notification-dropdown-content');
+  const clearAllButton = document.querySelector('.clear-all-notifications');
+
+  if (!notificationButton || !dropdownContent) {
+    console.log('Notification elements not found');
+    return;
+  }
+
+  // Toggle dropdown on button click
+  notificationButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdownContent.style.display = dropdownContent.style.display === 'block' ? 'none' : 'block';
+    if (dropdownContent.style.display === 'block') {
+      loadNotifications();
+    }
+  });
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownContent.contains(e.target) && !notificationButton.contains(e.target)) {
+      dropdownContent.style.display = 'none';
+    }
+  });
+
+  // Clear all notifications
+  if (clearAllButton) {
+    clearAllButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearAllNotifications();
+    });
+  }
+}
+
 // Export functions for global access
-window.pickupOrder = pickupOrder
-window.reorderMeal = reorderMeal
-window.rateMeal = rateMeal
-window.orderMeal = orderMeal
-window.addToCart = addToCart
+window.pickupOrder = pickupOrder;
+window.reorderMeal = reorderMeal;
+window.rateMeal = rateMeal;
+window.orderMeal = orderMeal;
+window.addToCart = addToCart;
+
+// Initialize page
+setupSignOutFunctionality();
+setupNotificationDropdown();
+loadAnnouncements();
+loadFavoriteMeals();
+loadOrderHistory();
+}

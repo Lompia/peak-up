@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings - Admin Dashboard</title>
+  <link rel="stylesheet" href="Admin.css" />
+  <link rel="stylesheet" href="AdminSettings.css" />
+  <link rel="stylesheet" href="loading-screen.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Admin Panel</h2>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="Admin.html" class="nav-item">
+          <i class="fas fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="AdminManageOrders.html" class="nav-item">
+          <i class="fas fa-clipboard-list"></i>
+          <span>Order Management</span>
+        </a>
+        <a href="AdminVendorManagement.html" class="nav-item">
+          <i class="fas fa-store"></i>
+          <span>Vendor Management</span>
+        </a>
+        <a href="AdminUserManagement.html" class="nav-item">
+          <i class="fas fa-users"></i>
+          <span>User Management</span>
+        </a>
+        <a href="AdminMenuInventory.html" class="nav-item">
+          <i class="fas fa-utensils"></i>
+          <span>Menu Inventory</span>
+        </a>
+        <a href="AdminAnalytics.html" class="nav-item">
+          <i class="fas fa-chart-bar"></i>
+          <span>Analytics</span>
+        </a>
+        <a href="AdminSettings.html" class="nav-item">
+          <i class="fas fa-cog"></i>
+          <span>Settings</span>
+        </a>
+        <a href="#" class="nav-item logout" id="sidebar-signout">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Logout</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle" id="menuToggle">
+            <i class="fas fa-bars"></i>
+          </button>
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="header-logo">
+          <h1>Settings</h1>
+        </div>
+        <div class="header-right">
+          <div class="admin-notifications">
+            <button class="notification-btn">
+              <i class="fas fa-bell"></i>
+              <span class="notification-badge">3</span>
+            </button>
+          </div>
+          <div class="admin-profile">
+            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Admin Profile" class="admin-avatar">
+            <span class="admin-name">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Settings Content -->
+      <div class="dashboard-content">
+        <!-- Profile Settings -->
+        <section class="settings-section">
+          <div class="section-header">
+            <h2>Profile Settings</h2>
+          </div>
+          <div class="settings-card">
+            <div class="profile-settings">
+              <div class="profile-image-container">
+                <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Admin Profile" id="adminProfileImage">
+                <button class="change-image-btn">
+                  <i class="fas fa-camera"></i>
+                </button>
+              </div>
+              <div class="profile-form">
+                <div class="form-group">
+                  <label for="adminName">Full Name</label>
+                  <input type="text" id="adminName" value="Admin User">
+                </div>
+                <div class="form-group">
+                  <label for="adminEmail">Email Address</label>
+                  <input type="email" id="adminEmail" value="admin@ustp.edu.ph">
+                </div>
+                <div class="form-group">
+                  <label for="adminPhone">Phone Number</label>
+                  <input type="tel" id="adminPhone" value="+63 912 345 6789">
+                </div>
+                <button class="save-btn">Save Changes</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Security Settings -->
+        <section class="settings-section">
+          <div class="section-header">
+            <h2>Security Settings</h2>
+          </div>
+          <div class="settings-card">
+            <div class="security-settings">
+              <div class="form-group">
+                <label for="currentPassword">Current Password</label>
+                <div class="password-container">
+                  <input type="password" id="currentPassword" placeholder="Enter current password">
+                  <button type="button" class="password-toggle">
+                    <i class="fas fa-eye-slash"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="newPassword">New Password</label>
+                <div class="password-container">
+                  <input type="password" id="newPassword" placeholder="Enter new password">
+                  <button type="button" class="password-toggle">
+                    <i class="fas fa-eye-slash"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="confirmPassword">Confirm New Password</label>
+                <div class="password-container">
+                  <input type="password" id="confirmPassword" placeholder="Confirm new password">
+                  <button type="button" class="password-toggle">
+                    <i class="fas fa-eye-slash"></i>
+                  </button>
+                </div>
+              </div>
+              <button class="save-btn">Update Password</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Notification Settings -->
+        <section class="settings-section">
+          <div class="section-header">
+            <h2>Notification Settings</h2>
+          </div>
+          <div class="settings-card">
+            <div class="notification-settings">
+              <div class="toggle-group">
+                <div class="toggle-item">
+                  <div class="toggle-info">
+                    <h3>Email Notifications</h3>
+                    <p>Receive notifications via email</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-item">
+                  <div class="toggle-info">
+                    <h3>Order Updates</h3>
+                    <p>Get notified about new orders</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-item">
+                  <div class="toggle-info">
+                    <h3>User Registrations</h3>
+                    <p>Get notified about new user registrations</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-item">
+                  <div class="toggle-info">
+                    <h3>System Updates</h3>
+                    <p>Receive system maintenance notifications</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- System Settings -->
+        <section class="settings-section">
+          <div class="section-header">
+            <h2>System Settings</h2>
+          </div>
+          <div class="settings-card">
+            <div class="system-settings">
+              <div class="form-group">
+                <label for="operatingHours">Operating Hours</label>
+                <div class="time-range">
+                  <input type="time" id="operatingHoursStart" value="07:00">
+                  <span>to</span>
+                  <input type="time" id="operatingHoursEnd" value="19:00">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="maintenanceMode">Maintenance Mode</label>
+                <div class="toggle-item">
+                  <div class="toggle-info">
+                    <p>Enable maintenance mode to temporarily disable the system</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="maintenanceMode">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="backupFrequency">Backup Frequency</label>
+                <select id="backupFrequency">
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </div>
+              <button class="save-btn">Save System Settings</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signout-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Sign Out Confirmation</h3>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to sign out?</p>
+      </div>
+      <div class="modal-footer">
+        <button id="cancel-signout" class="cancel-button">Cancel</button>
+        <button id="confirm-signout" class="signout-button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Screen -->
+  <div class="loading-screen">
+    <div class="loading-spinner"></div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="AdminSettings.js"></script>
+  <script type="module" src="AdminNotifications.js"></script>
+  <script type="module">
+    import { initializeSignOut } from './AdminSignOut.js';
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeSignOut();
+    });
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const menuToggle = document.getElementById('menuToggle');
+      const sidebar = document.querySelector('.sidebar');
+      const mainContent = document.querySelector('.main-content');
+      const signoutModal = document.getElementById('signout-modal');
+      const adminProfile = document.querySelector('.admin-profile');
+      const sidebarSignout = document.getElementById('sidebar-signout');
+      const cancelButton = document.querySelector('.cancel-button');
+      const signoutButton = document.querySelector('.signout-button');
+      
+      menuToggle.addEventListener('click', () => {
+        sidebar.classList.toggle('active');
+        mainContent.classList.toggle('sidebar-active');
+      });
+
+      // Close sidebar when clicking outside
+      document.addEventListener('click', (e) => {
+        if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && sidebar.classList.contains('active')) {
+          sidebar.classList.remove('active');
+          mainContent.classList.remove('sidebar-active');
+        }
+      });
+
+      // Show modal with animation
+      function showModal() {
+        signoutModal.style.display = 'flex';
+        setTimeout(() => signoutModal.classList.add('show'), 10);
+      }
+
+      // Hide modal with animation
+      function hideModal() {
+        signoutModal.classList.remove('show');
+        setTimeout(() => signoutModal.style.display = 'none', 300);
+      }
+
+      // Show signout modal when clicking profile or sidebar logout
+      adminProfile.addEventListener('click', showModal);
+      sidebarSignout.addEventListener('click', (e) => {
+        e.preventDefault();
+        showModal();
+      });
+
+      // Hide signout modal when clicking cancel
+      cancelButton.addEventListener('click', hideModal);
+
+      // Handle signout
+      signoutButton.addEventListener('click', () => {
+        auth.signOut().then(() => {
+          window.location.href = 'index.html';
+        }).catch((error) => {
+          console.error("Error signing out:", error);
+        });
+      });
+
+      // Close modal when clicking outside
+      signoutModal.addEventListener('click', (e) => {
+        if (e.target === signoutModal) {
+          hideModal();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

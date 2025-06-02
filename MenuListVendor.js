@@ -778,10 +778,6 @@ async function proceedWithDishRemoval() {
       if (window.innerWidth <= 1024) {
         document.body.style.overflow = 'hidden';
       }
-      // Update hamburger icon
-      if (hamburger) {
-        hamburger.innerHTML = '<i class="fas fa-times"></i>';
-      }
       localStorage.setItem('sideMenuOpen', 'true');
     } else {
       // Menu is closing
@@ -794,10 +790,6 @@ async function proceedWithDishRemoval() {
       }
       // Re-enable body scroll
       document.body.style.overflow = '';
-      // Update hamburger icon
-      if (hamburger) {
-        hamburger.innerHTML = '<i class="fas fa-bars"></i>';
-      }
       localStorage.removeItem('sideMenuOpen');
     }
   }
@@ -843,22 +835,14 @@ async function proceedWithDishRemoval() {
       }
     });
     
-    // Initialize side menu state on page load
-    if (localStorage.getItem('sideMenuOpen') === 'true') {
-      document.body.classList.add('drawer-open');
-      if (overlay) {
-        overlay.style.display = 'block';
-        overlay.style.opacity = '1';
-      }
-      if (hamburger) {
-        hamburger.innerHTML = '<i class="fas fa-times"></i>';
-        hamburger.setAttribute('aria-expanded', 'true');
-      }
-      // Disable body scroll on mobile
-      if (window.innerWidth <= 1024) {
-        document.body.style.overflow = 'hidden';
-      }
+    // Ensure side menu is closed by default
+    document.body.classList.remove('drawer-open');
+    if (overlay) {
+      overlay.style.display = 'none';
+      overlay.style.opacity = '0';
     }
+    document.body.style.overflow = '';
+    localStorage.removeItem('sideMenuOpen');
   }
 
   // Initialize UI interactions and side menu are called within onAuthStateChanged

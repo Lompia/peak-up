@@ -120,15 +120,11 @@
         <!-- Items will be added dynamically -->
       </div>
       <div class="order-card-footer">
-        <div class="order-total">Total: <span class="total-amount"></span></div>
-        <div class="order-actions">
-          <button class="cancel-order-btn" data-order-id="">
-            <i class="fas fa-times"></i> Cancel Order
-          </button>
-          <button class="order-picked-btn">
-            <i class="fas fa-check"></i> Order Picked Up
-          </button>
+        <div class="status-badge-container">
+          <span class="status-badge" id="status-badge">Pending</span>
         </div>
+        <div class="order-total">Total: <span class="total-amount"></span></div>
+        <!-- Action buttons have been removed as per requirements -->
       </div>
     </div>
   </template>

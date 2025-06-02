@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (user) {
         window.location.href = '../../LandingPage-loggedin.html';
       } else {
-        window.location.href = '../../LandingPage.html';
+        window.location.href = '../../index.html';
       }
     });
   }
@@ -165,14 +165,35 @@ document.addEventListener('DOMContentLoaded', function() {
           loading.updateMessage('Verifying account...');
         }
         
-        const studentDoc = await getDoc(doc(db, 'students', user.uid));
-        
-        if (!studentDoc.exists()) {
-          const facultyDoc = await getDoc(doc(db, 'faculty', user.uid));
-          if (!facultyDoc.exists()) {
-            await signOut(auth);
-            throw { code: 'auth/not-authorized', message: 'Access Denied: This portal is for students and faculty only.' };
+        // Check status in students/faculty
+        let docRef = doc(db, 'students', user.uid);
+        let docSnap = await getDoc(docRef);
+        let userType = 'student';
+        if (!docSnap.exists()) {
+          docRef = doc(db, 'faculty', user.uid);
+          docSnap = await getDoc(docRef);
+          userType = 'faculty';
+        }
+        if (!docSnap.exists()) {
+          await signOut(auth);
+          throw { code: 'auth/not-authorized', message: 'Access Denied: This portal is for students and faculty only.' };
+        }
+        const data = docSnap.data();
+        if (data.status === 'pending') {
+          sessionStorage.setItem('signup_uid', user.uid);
+          window.location.href = '../../Student/SignUpPending/SignUpPending.html';
+          return;
+        } else if (data.status === 'confirmed') {
+          // Redirect to profile
+          if (userType === 'student') {
+            window.location.href = '../../Student/StudentProfile/StudentProfile.html';
+          } else {
+            window.location.href = '../../Faculty/FacultyProfile/FacultyProfile.html';
           }
+          return;
+        } else {
+          await signOut(auth);
+          throw { code: 'auth/not-authorized', message: 'Your account status does not allow access.' };
         }
         
         sessionStorage.setItem('userLoggedIn', 'true');
@@ -258,24 +279,28 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
     
-    let errorMessage = 'The email or password you entered is incorrect.';
+    let errorMessage = '';
     let errorField = 'form';
     
     if (passwordError) passwordError.textContent = '';
     
     switch (error.code) {
       case 'auth/user-not-found':
+        errorMessage = 'This email does not exist in our system.';
+        errorField = 'email';
+        break;
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
         incrementFailedAttempts();
         
         const remainingAttempts = MAX_ATTEMPTS - failedAttempts;
         if (remainingAttempts > 0) {
-          errorMessage += ` (${remainingAttempts} ${remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining)`;
+          errorMessage = `Incorrect password. ${remainingAttempts} ${remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining before account is locked.`;
         } else {
           errorMessage = 'Your account is temporarily locked due to multiple failed attempts.';
           isAccountLocked = true;
         }
+        errorField = 'password';
         break;
       case 'auth/too-many-requests':
         errorMessage = 'Your account is temporarily locked due to multiple failed attempts. Please try again later.';
@@ -286,6 +311,7 @@ document.addEventListener('DOMContentLoaded', function() {
         break;
       default:
         console.error('Authentication error:', error);
+        errorMessage = 'An error occurred during login. Please try again.';
     }
     
     showError(errorField, errorMessage);
