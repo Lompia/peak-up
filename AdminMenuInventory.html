@@ -376,7 +376,7 @@
       // Handle signout
       signoutButton.addEventListener('click', () => {
         auth.signOut().then(() => {
-          window.location.href = 'LandingPage.html';
+          window.location.href = 'index.html';
         }).catch((error) => {
           console.error("Error signing out:", error);
         });

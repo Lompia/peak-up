@@ -39,7 +39,7 @@ export function initializeAuthState(callback) {
       callback(user);
     } else {
       // User is signed out
-      window.location.href = 'LandingPage.html';
+      window.location.href = 'index.html';
     }
     // Unsubscribe after the first check
     unsubscribe();

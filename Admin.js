@@ -46,15 +46,13 @@ async function loadStatistics() {
     const studentsQuery = query(collection(db, 'students'));
     const facultyQuery = query(collection(db, 'faculty'));
     const vendorsQuery = query(collection(db, 'vendors'));
-    const billingQuery = query(collection(db, 'billing'));
 
     // Get all data at once
-    const [ordersSnapshot, studentsSnapshot, facultySnapshot, vendorsSnapshot, billingSnapshot] = await Promise.all([
+    const [ordersSnapshot, studentsSnapshot, facultySnapshot, vendorsSnapshot] = await Promise.all([
       getDocs(ordersQuery),
       getDocs(studentsQuery),
       getDocs(facultyQuery),
-      getDocs(vendorsQuery),
-      getDocs(billingQuery)
+      getDocs(vendorsQuery)
     ]);
 
     // Calculate statistics
@@ -72,30 +70,13 @@ async function loadStatistics() {
     const facultyCount = facultySnapshot.size;
     const vendorStatus = vendorsSnapshot.size > 0 ? 'Active' : 'Inactive';
 
-    // Calculate total revenue from billing
-    const totalRevenue = billingSnapshot.docs.reduce((sum, doc) => {
-      const amount = doc.data().totalAmount || 0;
-      return sum + amount;
-    }, 0);
-
     // Update UI with all statistics
     updateStatisticsUI({
       totalOrders,
       todayOrders,
       activeUsers: studentCount + facultyCount,
-      vendorStatus,
-      totalRevenue
+      vendorStatus
     });
-
-    // Log the counts for debugging
-    console.log('Orders by status:', {
-      pending: ordersSnapshot.docs.filter(doc => doc.data().status === 'pending').length,
-      preparing: ordersSnapshot.docs.filter(doc => doc.data().status === 'preparing').length,
-      ready: ordersSnapshot.docs.filter(doc => doc.data().status === 'ready').length,
-      total: totalOrders
-    });
-
-    console.log('Total Revenue:', totalRevenue);
 
   } catch (error) {
     console.error("Error in loadStatistics:", error);
@@ -104,42 +85,25 @@ async function loadStatistics() {
       totalOrders: 0,
       todayOrders: 0,
       activeUsers: 0,
-      vendorStatus: 'Error',
-      totalRevenue: 0
+      vendorStatus: 'Error'
     });
   }
 }
 
 // Update statistics UI
 function updateStatisticsUI(data) {
-  // Update total orders
-  const totalOrdersEl = document.querySelector('.stat-card:nth-child(1) .stat-value');
+  const totalOrdersEl = document.querySelector('.stat-value:nth-child(1)');
+  const activeUsersEl = document.querySelector('.stat-value:nth-child(2)');
+  const vendorStatusEl = document.querySelector('.stat-value:nth-child(3)');
+
   if (totalOrdersEl && data.totalOrders !== undefined) {
     totalOrdersEl.textContent = data.totalOrders;
   }
-
-  // Update active users
-  const activeUsersEl = document.querySelector('.stat-card:nth-child(2) .stat-value');
   if (activeUsersEl && data.activeUsers !== undefined) {
     activeUsersEl.textContent = data.activeUsers;
   }
-
-  // Update vendor status
-  const vendorStatusEl = document.querySelector('.stat-card:nth-child(3) .stat-value');
   if (vendorStatusEl && data.vendorStatus !== undefined) {
     vendorStatusEl.textContent = data.vendorStatus;
-  }
-
-  // Update total revenue
-  const totalRevenueEl = document.querySelector('.stat-card:nth-child(4) .stat-value');
-  if (totalRevenueEl && data.totalRevenue !== undefined) {
-    totalRevenueEl.textContent = `₱${data.totalRevenue.toFixed(2)}`;
-  }
-
-  // Hide the change indicator for total orders
-  const changeElement = document.querySelector('.stat-card:nth-child(1) .stat-change');
-  if (changeElement) {
-    changeElement.style.display = 'none';
   }
 }
 

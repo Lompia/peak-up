@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (user) {
         window.location.href = '../../LandingPage-loggedin.html';
       } else {
-        window.location.href = '../../LandingPage.html';
+        window.location.href = '../../index.html';
       }
     });
   }
