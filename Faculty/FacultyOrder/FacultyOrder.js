@@ -366,8 +366,28 @@ function initializeOrderPage(auth, db) {
       if (dateContainer) {
         const statusBadge = document.createElement('div');
         statusBadge.className = 'cancelled-badge';
-        statusBadge.textContent = 'Cancelled';
+        statusBadge.textContent = 'cancelled';
+        statusBadge.style.textTransform = 'lowercase';
         dateContainer.appendChild(statusBadge);
+      }
+    }
+    
+    // Add status badge to footer for pending, preparing, and ready statuses
+    if (['pending', 'preparing', 'ready'].includes(orderData.status)) {
+      const footer = orderCard.querySelector('.order-card-footer');
+      if (footer) {
+        const statusBadge = document.createElement('div');
+        statusBadge.className = `status-badge ${orderData.status}`;
+        statusBadge.textContent = orderData.status.toLowerCase();
+        statusBadge.style.textTransform = 'lowercase';
+        
+        // Create a container for the left side of the footer
+        const footerLeft = document.createElement('div');
+        footerLeft.className = 'order-footer-left';
+        
+        // Insert the status badge at the beginning of the footer
+        footer.insertBefore(footerLeft, footer.firstChild);
+        footerLeft.appendChild(statusBadge);
       }
     }
     
@@ -395,6 +415,34 @@ function initializeOrderPage(auth, db) {
     const readyButton = orderCard.querySelector(".order-ready-btn");
     const pickedButton = orderCard.querySelector(".order-picked-btn");
     const cancelOrderBtn = orderCard.querySelector(".cancel-order-btn");
+    
+    // Show action buttons based on order status
+    if (orderData.status === 'pending' || orderData.status === 'preparing' || orderData.status === 'ready') {
+      const orderFooter = orderCard.querySelector(".order-card-footer");
+      if (orderFooter) {
+        // Create actions container if it doesn't exist
+        let actionsContainer = orderFooter.querySelector('.order-actions');
+        if (!actionsContainer) {
+          actionsContainer = document.createElement('div');
+          actionsContainer.className = 'order-actions';
+          orderFooter.appendChild(actionsContainer);
+        }
+        
+        // Show cancel button for pending and preparing status
+        if (orderData.status === 'pending' || orderData.status === 'preparing') {
+          if (cancelOrderBtn) {
+            cancelOrderBtn.style.display = 'inline-flex';
+            actionsContainer.appendChild(cancelOrderBtn);
+          }
+        }
+        
+        // Show picked up button for ready status
+        if (orderData.status === 'ready' && pickedButton) {
+          pickedButton.style.display = 'inline-flex';
+          actionsContainer.appendChild(pickedButton);
+        }
+      }
+    }
 
     // Store the order data as a data attribute
     const order = {
