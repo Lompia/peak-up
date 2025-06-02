@@ -109,6 +109,37 @@ function setLoading(isLoading, caller) {
   }
 }
 
+// Show message function
+function showMessage(message, type = "success") {
+  const existingMessages = document.querySelectorAll(".message")
+  existingMessages.forEach((msg) => msg.remove())
+
+  const messageDiv = document.createElement("div")
+  messageDiv.className = `message ${type}-message`
+
+  const icon = document.createElement("i")
+  icon.className = `fas ${type === "success" ? "fa-check-circle" : type === "error" ? "fa-exclamation-circle" : "fa-info-circle"}`
+  messageDiv.appendChild(icon)
+
+  const textSpan = document.createElement("span")
+  textSpan.textContent = message
+  messageDiv.appendChild(textSpan)
+
+  document.body.appendChild(messageDiv)
+
+  setTimeout(() => {
+    messageDiv.classList.add("show")
+  }, 10)
+
+  setTimeout(() => {
+    messageDiv.classList.remove("show")
+    messageDiv.classList.add("hide")
+    setTimeout(() => {
+      messageDiv.remove()
+    }, 300)
+  }, 5000)
+}
+
 // Initialize profile data
 document.addEventListener("DOMContentLoaded", async () => {
   try {
@@ -306,94 +337,252 @@ function generateReceipt(order) {
     window.open(receiptUrl, '_blank');
 }
 
-// Modify the createOrderCard function to add receipt button for completed orders
-function createOrderCard(order) {
+// Create order card with proper error handling and display
+function createOrderCard(orderData) {
+    console.log('Creating order card with data:', orderData);
+    
+    // Handle case where order is wrapped in a data property
+    const order = orderData.data || orderData;
+    const orderId = order.id || orderData.id || 'N/A';
+    
     const card = document.createElement('div');
-    card.className = `order-card ${order.status.toLowerCase()}`;
+    const status = (order.status || 'pending').toLowerCase().trim();
+    card.className = `order-card ${status.toLowerCase().replace(/\s+/g, '-')}`;
     
-    const statusIcon = order.status === 'Ready' ? 'check-circle' : 
-                      order.status === 'Preparing' ? 'utensils' : 'clock';
+    // Handle different status formats
+    let statusText = 'Pending';
+    let statusIcon = 'clock';
     
-    card.innerHTML = `
-        <div class="order-status">
-            <i class="fas fa-${statusIcon}"></i>
-            ${order.status}
+    if (status.includes('ready') || status.includes('to-pick-up') || status.includes('to pick up')) {
+        statusIcon = 'check-circle';
+        statusText = 'Ready for Pickup';
+    } else if (status.includes('prepar')) {
+        statusIcon = 'utensils';
+        statusText = 'Preparing';
+    } else if (status.includes('complete')) {
+        statusIcon = 'check-circle';
+        statusText = 'Completed';
+    } else if (status.includes('cancel')) {
+        statusIcon = 'times-circle';
+        statusText = 'Cancelled';
+    } else if (status === 'pending') {
+        statusText = 'Pending';
+    }
+    
+    // Format order items
+    let itemsText = 'No items';
+    if ((order.items && order.items.length > 0) || (order.itemDetails && order.itemDetails.length > 0)) {
+        const items = order.items || order.itemDetails || [];
+        itemsText = items.map(item => {
+            const name = item.name || item.itemName || 'Unknown Item';
+            const quantity = item.quantity || 1;
+            return `${quantity}x ${name}`;
+        }).join(', ');
+    }
+    
+    // Format date
+    let dateText = 'Date not available';
+    try {
+        const dateValue = order.date || order.orderDate || order.timestamp || order.createdAt;
+        if (dateValue) {
+            let dateObj;
+            // Handle Firestore timestamp
+            if (dateValue.seconds) {
+                dateObj = new Date(dateValue.seconds * 1000);
+            } else if (dateValue.toDate) {
+                dateObj = dateValue.toDate();
+            } else {
+                dateObj = new Date(dateValue);
+            }
+            
+            // Format as 'Month DD, YYYY'
+            const options = { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric'
+            };
+            dateText = `Ordered on: ${dateObj.toLocaleDateString('en-US', options)}`;
+        }
+    } catch (e) {
+        console.error('Error formatting date:', e);
+    }
+    
+    // Format total
+    let totalText = 'Total not available';
+    if (typeof order.total === 'number') {
+        totalText = `Total: ₱${order.total.toFixed(2)}`;
+    } else if (order.totalAmount) {
+        totalText = `Total: ₱${parseFloat(order.totalAmount).toFixed(2)}`;
+    } else if (order.totalPrice) {
+        totalText = `Total: ₱${parseFloat(order.totalPrice).toFixed(2)}`;
+    }
+    
+    // Get order number (prefer orderNumber field, fallback to ID)
+    const orderNumber = order.orderNumber || order.orderId || orderId.substring(0, 8);
+    
+        // Determine status class for the badge
+    let statusClass = 'order-status-pending';
+    if (status.includes('ready') || status.includes('to-pick-up') || status.includes('to pick up')) {
+        statusClass = 'order-status-to-pick-up';
+    } else if (status.includes('prepar')) {
+        statusClass = 'order-status-preparing';
+    } else if (status.includes('complete')) {
+        statusClass = 'order-status-ready';
+    }
+    
+    // Create card HTML with status badge at the top
+    const cardHTML = `
+        <div class="order-card-header">
+            <div class="order-status-badge ${statusClass}">
+                <i class="fas fa-${statusIcon}"></i>
+                <span>${statusText}</span>
+            </div>
         </div>
-        <h3>Order #${order.id}</h3>
-        <p class="order-items">${order.items.map(item => `${item.name} x${item.quantity}`).join(', ')}</p>
-        <p class="order-date">${new Date(order.date).toLocaleString()}</p>
-        <p class="order-total">Total: ₱${order.total.toFixed(2)}</p>
-        <a href="../FacultyOrder/FacultyOrder.html" class="view-details-btn">View Details</a>
-        ${order.status === 'Ready' ? `<button class="view-details-btn" style="margin-top: 10px;" onclick="generateReceipt(${JSON.stringify(order)})">View Receipt</button>` : ''}
+        <div class="order-content">
+            <h3>Order #${orderNumber}</h3>
+            <p class="order-items">Items: ${itemsText}</p>
+            <p class="order-date">${dateText}</p>
+            <p class="order-total">${totalText}</p>
+            <div class="order-actions">
+                <a href="../FacultyOrder/FacultyOrder.html?orderId=${orderId}" class="view-details-btn">View Details</a>
+            </div>
+        </div>
     `;
+    
+    card.innerHTML = cardHTML;
     
     return card;
 }
 
 // Main function to load faculty's current orders
 async function loadFacultyCurrentOrders(userId) {
+  console.log("Loading orders for user:", userId);
   const currentOrdersContainer = document.querySelector(".faculty-current-orders-section .list-content-placeholder");
   if (!currentOrdersContainer) {
     console.error("Current orders container not found");
     return;
   }
 
-  currentOrdersContainer.innerHTML = '<div class="loading-spinner"><div class="spinner"></div></div>';
-
+  // Show loading state
+  const loadingSpinner = currentOrdersContainer.querySelector('.loading-spinner');
+  if (loadingSpinner) loadingSpinner.style.display = 'flex';
+  
   let allOrders = [];
   const validStatuses = ["to-pick-up", "ready", "pending", "preparing"];
-
+  
   try {
-    const q = query(
-      collection(db, "orders"),
-      where("status", "in", validStatuses)
-    );
-    const snapshot = await getDocs(q);
-
-    snapshot.forEach(doc => {
-      const orderData = doc.data();
-      // Only include orders for this faculty user
-      if (orderData.userId === userId || orderData.facultyId === userId || orderData.user === userId) {
-        allOrders.push({ id: doc.id, data: orderData });
+    // Query for current user's orders with multiple possible user ID fields
+    const queryAttempts = [
+      // Primary query: Check multiple user ID fields in a single query
+      query(
+        collection(db, "orders"),
+        where("status", "in", validStatuses),
+        where("userType", "==", "faculty"),
+        orderBy("orderDate", "desc")
+      )
+    ];
+    
+    // Try each query until we find orders
+    for (const orderQuery of queryAttempts) {
+      try {
+        const snapshot = await getDocs(orderQuery);
+        console.log(`Query attempt returned ${snapshot.size} results`);
+        
+        if (!snapshot.empty) {
+          snapshot.forEach(doc => {
+            const orderData = doc.data();
+            // Verify the order belongs to the current user using any of the possible ID fields
+            if (orderData.userId === userId || orderData.userEmail === auth.currentUser?.email) {
+              console.log("Found matching order:", doc.id, orderData);
+              allOrders.push({ id: doc.id, data: orderData });
+            }
+          });
+          
+          if (allOrders.length > 0) {
+            console.log(`Found ${allOrders.length} orders for user ${userId}`);
+            break;
+          }
+        }
+      } catch (queryError) {
+        console.error("Error in query attempt:", queryError);
+        // Continue to next query attempt
       }
-    });
+    }
+    
+    // If no orders found with the primary query, try a more basic approach
+    if (allOrders.length === 0) {
+      console.log("No orders found with primary query, trying fallback");
+      try {
+        const allOrdersSnapshot = await getDocs(collection(db, "orders"));
+        
+        allOrdersSnapshot.forEach(doc => {
+          const data = doc.data();
+          // Check if this order belongs to the current user and has a valid status
+          if ((data.userId === userId || data.userEmail === auth.currentUser?.email) && 
+              validStatuses.includes(data.status) &&
+              data.userType === "faculty") {
+            console.log("Found matching order via fallback filtering:", doc.id, data);
+            allOrders.push({ id: doc.id, data: data });
+          }
+        });
+      } catch (fallbackError) {
+        console.error("Error in fallback query:", fallbackError);
+        throw fallbackError;
+      }
+    }
   } catch (error) {
-    console.error("Error loading faculty orders:", error);
+    console.error("Error in order loading:", error);
+    throw error;
   }
-
+  
+  // Sort orders by date (newest first)
   allOrders.sort((a, b) => {
     const dateA = getOrderDate(a.data);
     const dateB = getOrderDate(b.data);
     return dateB - dateA;
   });
-
+  
+  console.log(`Found ${allOrders.length} total orders`);
+  
+  // Clear the container and remove loading spinner
   currentOrdersContainer.innerHTML = "";
-
+  
   if (allOrders.length === 0) {
-    currentOrdersContainer.innerHTML = `<p class="empty-message">No current orders to display.</p>`;
+    currentOrdersContainer.innerHTML = `
+      <div class="empty-orders">
+        <i class="fas fa-inbox"></i>
+        <p>No current orders to display</p>
+      </div>`;
     return;
   }
 
+  // Show only the first 3 orders initially
   const initialDisplayCount = 3;
   const displayOrders = allOrders.slice(0, initialDisplayCount);
+  const hasMoreOrders = allOrders.length > initialDisplayCount;
 
+  // Create a container for the orders grid
+  const ordersGrid = document.createElement('div');
+  ordersGrid.className = 'orders-grid';
+  
+  // Create order cards for the initial display
   displayOrders.forEach((order) => {
     const orderCard = createOrderCard(order.data);
-    currentOrdersContainer.appendChild(orderCard);
+    ordersGrid.appendChild(orderCard);
   });
-
-  // Now add the "View All Orders" button under the order cards
-  if (allOrders.length > 5) {
+  
+  // Add the orders grid to the container
+  currentOrdersContainer.appendChild(ordersGrid);
+  
+  // Add "View All Orders" button if there are more orders
+  if (hasMoreOrders) {
     const seeMoreContainer = document.createElement('div');
     seeMoreContainer.className = 'see-more-container';
-
-    const seeMoreLink = document.createElement('a');
-    seeMoreLink.href = '../FacultyOrder/FacultyOrder.html';
-    seeMoreLink.className = 'see-more-button';
-    seeMoreLink.innerHTML = 'View All Orders <i class="fas fa-arrow-right"></i>';
-
-    seeMoreContainer.appendChild(seeMoreLink);
-    currentOrdersContainer.appendChild(seeMoreContainer); // Ensures it is after the cards
+    seeMoreContainer.innerHTML = `
+      <a href="../FacultyOrder/FacultyOrder.html" class="see-more-button">
+        View All Orders <i class="fas fa-chevron-right"></i>
+      </a>`;
+    currentOrdersContainer.appendChild(seeMoreContainer);
   }
 }
 
@@ -487,104 +676,112 @@ function createHistoryItem(order) {
     })
   }
 
-  return item
-}
-
-// Load favorite meals
+// Load favorite meals for the faculty member
 async function loadFavoriteMeals() {
+  const favoritesContainer = document.querySelector(".faculty-favorites-section .list-content-placeholder");
+  if (!favoritesContainer) {
+    console.error("Favorites container not found");
+    return;
+  }
+
   try {
-    const userRef = doc(db, "faculty", currentUser.uid)
-    const userDoc = await getDoc(userRef)
+    console.log("Loading favorites for user:", auth.currentUser?.uid);
+    
+    // Show loading state
+    const loadingSpinner = favoritesContainer.querySelector('.loading-spinner');
+    if (loadingSpinner) loadingSpinner.style.display = 'flex';
 
-    if (!favoritesContainer) return
+    // Query the fave collection
+    const favesQuery = query(
+      collection(db, "fave"),
+      where("userId", "==", auth.currentUser?.uid)
+    );
+    
+    const favesSnapshot = await getDocs(favesQuery);
+    const allFavorites = [];
+    
+    favesSnapshot.forEach(doc => {
+      allFavorites.push({ id: doc.id, ...doc.data() });
+    });
 
-    let favorites = []
+    console.log("All favorites array:", allFavorites);
 
-    if (userDoc.exists() && userDoc.data().favorites) {
-      favorites = userDoc.data().favorites
-      userFavorites = [...favorites]
+    // Clear the container and remove loading spinner
+    favoritesContainer.innerHTML = "";
+    if (loadingSpinner) loadingSpinner.style.display = 'none';
 
-      if (favorites.length === 0) {
-        showNoFavorites()
-        return
+    if (allFavorites.length === 0) {
+      showNoFavorites();
+      return;
+    }
+
+    // Create favorites grid
+    const favoritesGrid = document.createElement('div');
+    favoritesGrid.className = 'favorites-grid';
+    favoritesContainer.appendChild(favoritesGrid);
+
+    // Display only the first 3 favorites
+    const displayFavorites = allFavorites.slice(0, 3);
+
+    // Create favorite cards
+    displayFavorites.forEach((favorite) => {
+      const favoriteCard = createFavoriteCard(favorite);
+      if (favoriteCard) {
+        favoritesGrid.appendChild(favoriteCard);
       }
+    });
 
-      const favoritesGrid = document.querySelector(".favorites-grid")
-      if (!favoritesGrid) return
-
-      favoritesGrid.innerHTML = ""
-
-      // Create a loading placeholder
-      const loadingPlaceholder = document.createElement("div")
-      loadingPlaceholder.className = "loading-favorites"
-      loadingPlaceholder.innerHTML = "Loading favorites..."
-      favoritesGrid.appendChild(loadingPlaceholder)
-
-      // Load each favorite meal
-      const mealPromises = favorites.map(async (mealId) => {
-        try {
-          const mealRef = doc(db, "meals", mealId)
-          const mealDoc = await getDoc(mealRef)
-
-          if (mealDoc.exists()) {
-            return { id: mealDoc.id, ...mealDoc.data() }
-          }
-          return null
-        } catch (error) {
-          console.error(`Error loading meal ${mealId}:`, error)
-          return null
-        }
-      })
-
-      // Wait for all meals to load
-      const meals = await Promise.all(mealPromises)
-
-      // Remove loading placeholder
-      favoritesGrid.innerHTML = ""
-
-      // Filter out null values and create cards
-      const validMeals = meals.filter((meal) => meal !== null)
-
-      if (validMeals.length === 0) {
-        showNoFavorites()
-        return
+    // Add "See More" link if there are more than 3 favorites
+    if (allFavorites.length > 3) {
+      const seeMoreLink = document.createElement("a");
+      seeMoreLink.href = "../FacultyFavorites/FacultyFavorites.html";
+      seeMoreLink.className = "see-more-link";
+      seeMoreLink.textContent = "See More";
+      
+      // Make sure the parent container has position: relative
+      const parentContainer = favoritesContainer.parentElement;
+      if (parentContainer) {
+        parentContainer.style.position = 'relative';
+        parentContainer.appendChild(seeMoreLink);
       }
-
-      validMeals.forEach((meal) => {
-        const favoriteCard = createFavoriteCard(meal)
-        favoritesGrid.appendChild(favoriteCard)
-      })
-    } else {
-      showNoFavorites()
     }
   } catch (error) {
-    console.error("Error loading favorites:", error)
-    showNoFavorites()
-    throw error
+    console.error("Error loading favorites:", error);
+    showNoFavorites();
   }
 }
 
 // Create favorite card
 function createFavoriteCard(meal) {
-  const card = document.createElement("div")
-  card.className = "favorite-card"
-
-  card.innerHTML = `
-    <img src="${meal.image || ""}" alt="${meal.name}" class="meal-image" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\' viewBox=\'0 0 150 150\'%3e%3crect width=\'150\' height=\'150\' fill=\'%23e0e0e0\'/%3e%3ctext x=\'75\' y=\'75\' font-size=\'20\' text-anchor=\'middle\' dominant-baseline=\'middle\' fill=\'%23858585\'%3eFood%3c/text%3e%3c/svg%3e'">
-    <h3>${meal.name || "Unnamed Item"}</h3>
-    <p class="price">₱${(meal.price || 0).toFixed(2)}</p>
-    <button class="order-btn" data-meal-id="${meal.id}">Order Now</button>
-  `
-
-  // Add event listener directly to the button
-  const orderBtn = card.querySelector(".order-btn")
-  if (orderBtn) {
-    orderBtn.addEventListener("click", () => {
-      orderMeal(meal.id)
-    })
-  }
-
-  return card
+  const card = document.createElement("div");
+  card.className = "favorite-card";
+  
+  // Create a link to the menu item
+  const menuLink = document.createElement("a");
+  menuLink.href = `../../MenuList/menulist.html#${meal.id}`;
+  menuLink.className = "favorite-link";
+  
+  // Format the price with proper fallback
+  const price = meal.price || meal.Price || 0;
+  const mealName = meal.name || meal.Name || meal.mealName || "Unnamed Item";
+  const imageUrl = meal.image || meal.imageUrl || '';
+  
+  // Set the inner HTML of the link (not the card directly)
+  menuLink.innerHTML = `
+    <div class="favorite-image-container">
+      <img src="${imageUrl}" alt="${mealName}" class="meal-image" 
+           onerror="this.onerror=null; this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'150\' height=\'150\' viewBox=\'0 0 150 150\'%3e%3crect width=\'150\' height=\'150\' fill=\'%23e0e0e0\'/%3e%3ctext x=\'75\' y=\'75\' font-size=\'20\' text-anchor=\'middle\' dominant-baseline=\'middle\' fill=\'%23858585\'%3eFood%3c/text%3e%3c/svg%3e'">
+    </div>
+    <div class="favorite-details">
+      <h3>${mealName}</h3>
+      <p class="price">₱${parseFloat(price).toFixed(2)}</p>
+    </div>
+  `;
+  
+  // Append the link to the card
+  card.appendChild(menuLink);
+  
+  return card;
 }
 
 // Show no favorites message
@@ -592,13 +789,14 @@ function showNoFavorites() {
   if (favoritesContainer) {
     favoritesContainer.innerHTML = `
       <div class="no-favorites">
+        <i class="far fa-heart"></i>
         <p>No favorites yet</p>
-        <a href="../MenuList/menulist.html" class="browse-menu-btn">
+        <a href="../../MenuList/menulist.html" class="browse-menu-btn">
           <i class="fas fa-utensils"></i>
           Browse Menu
         </a>
       </div>
-    `
+    `;
   }
 }
 
@@ -987,37 +1185,6 @@ function setupSignOutFunctionality() {
   })
 }
 
-// Show message function
-function showMessage(message, type = "success") {
-  const existingMessages = document.querySelectorAll(".message")
-  existingMessages.forEach((msg) => msg.remove())
-
-  const messageDiv = document.createElement("div")
-  messageDiv.className = `message ${type}-message`
-
-  const icon = document.createElement("i")
-  icon.className = `fas ${type === "success" ? "fa-check-circle" : type === "error" ? "fa-exclamation-circle" : "fa-info-circle"}`
-  messageDiv.appendChild(icon)
-
-  const textSpan = document.createElement("span")
-  textSpan.textContent = message
-  messageDiv.appendChild(textSpan)
-
-  document.body.appendChild(messageDiv)
-
-  setTimeout(() => {
-    messageDiv.classList.add("show")
-  }, 10)
-
-  setTimeout(() => {
-    messageDiv.classList.remove("show")
-    messageDiv.classList.add("hide")
-    setTimeout(() => {
-      messageDiv.remove()
-    }, 300)
-  }, 5000)
-}
-
 // Export functions for global access
 window.pickupOrder = pickupOrder
 window.reorderMeal = reorderMeal
@@ -1248,4 +1415,4 @@ async function loadNotifications() {
       document.querySelector('.notification-button').classList.remove('has-notifications');
     }
   }
-}
+}}

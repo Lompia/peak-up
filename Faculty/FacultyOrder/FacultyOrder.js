@@ -352,8 +352,9 @@ function initializeOrderPage(auth, db) {
     const template = document.getElementById("order-template")
     const orderCard = template.content.cloneNode(true)
 
-    // Set order ID and date
-    orderCard.querySelector(".order-number").textContent = `Order #${orderId.substring(0, 6)}`
+    // Set order number from orderData or fallback to document ID
+    const displayOrderNumber = orderData.orderNumber || orderId.substring(0, 6).toUpperCase()
+    orderCard.querySelector(".order-number").textContent = `Order #${displayOrderNumber}`
 
     // Format date
     const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()
