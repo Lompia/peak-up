@@ -149,14 +149,12 @@ document.addEventListener('DOMContentLoaded', function() {
       const loading = showLoading(true);
       
       try {
-        // Check if email exists first
-        const emailExists = await checkEmailExists(email);
-        if (!emailExists) {
-          showError('email', 'No account found with this email address. Please check your email or sign up for an account.');
+        if (!validateEmail(email)) {
+          showError('email', 'Please enter a valid email address (e.g., yourname@example.com)');
           showLoading(false);
           return;
         }
-
+        
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         
@@ -276,44 +274,44 @@ document.addEventListener('DOMContentLoaded', function() {
   function handleAuthError(error) {
     console.error('Auth error:', error);
     
-    let errorMessage = 'An error occurred during login.';
+    if (error.code === 'auth/not-authorized') {
+      showError('form', error.message);
+      return;
+    }
+    
+    let errorMessage = '';
     let errorField = 'form';
     
+    if (passwordError) passwordError.textContent = '';
+    
     switch (error.code) {
-      case 'auth/invalid-email':
-        errorMessage = 'Please enter a valid email address.';
-        errorField = 'email';
-        break;
       case 'auth/user-not-found':
-        errorMessage = 'No account found with this email address. Please check your email or sign up for an account.';
+        errorMessage = 'This email does not exist in our system.';
         errorField = 'email';
         break;
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
-        errorMessage = 'Incorrect password. Please try again.';
-        errorField = 'password';
         incrementFailedAttempts();
+        
         const remainingAttempts = MAX_ATTEMPTS - failedAttempts;
         if (remainingAttempts > 0) {
-          errorMessage += ` (${remainingAttempts} ${remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining)`;
+          errorMessage = `Incorrect password. ${remainingAttempts} ${remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining before account is locked.`;
+        } else {
+          errorMessage = 'Your account is temporarily locked due to multiple failed attempts.';
+          isAccountLocked = true;
         }
+        errorField = 'password';
         break;
       case 'auth/too-many-requests':
-        errorMessage = 'Too many failed attempts. Please try again later.';
-        errorField = 'form';
+        errorMessage = 'Your account is temporarily locked due to multiple failed attempts. Please try again later.';
         isAccountLocked = true;
         break;
       case 'auth/network-request-failed':
-        errorMessage = 'Network error. Please check your internet connection.';
-        errorField = 'form';
-        break;
-      case 'auth/not-authorized':
-        errorMessage = error.message;
-        errorField = 'form';
+        errorMessage = 'Unable to log in. Please check your internet connection.';
         break;
       default:
-        errorMessage = 'An error occurred. Please try again.';
-        errorField = 'form';
+        console.error('Authentication error:', error);
+        errorMessage = 'An error occurred during login. Please try again.';
     }
     
     showError(errorField, errorMessage);
