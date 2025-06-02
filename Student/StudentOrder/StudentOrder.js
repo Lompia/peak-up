@@ -989,31 +989,12 @@ function initializeOrderPage() {
         })
       }
     } else if (orderData.status === "cancelled") {
-      // For cancelled orders, show Order Again button above cancellation details
+      // For cancelled orders, only show the status badge
       const orderFooter = orderCard.querySelector(".order-card-footer")
-      const cancellationReason = orderData.cancellationReason || 'No reason provided';
-      
       orderFooter.innerHTML = `
-        <div class="order-actions">
-          <button class="order-again-btn">
-            <i class="fas fa-redo"></i> Order Again
-          </button>
-        </div>
-        <div class="cancellation-details">
-          <div class="cancellation-label">Cancellation Details</div>
-          <div class="cancellation-reason">${cancellationReason}</div>
-        </div>
-      `
-      
-      // Add event listener for Order Again button
-      const orderAgainBtn = orderFooter.querySelector(".order-again-btn");
-      if (orderAgainBtn) {
-        orderAgainBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          // Redirect to menu page to place a new order
-          window.location.href = "../../MenuList.html";
-        });
-      }
+        <div class="order-status">
+          <span class="status-badge cancelled">Cancelled</span>
+        </div>`
     } else {
       // Hide action buttons for other statuses (like cancelled)
       if (readyButton) readyButton.style.display = "none"
