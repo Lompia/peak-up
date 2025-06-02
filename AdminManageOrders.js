@@ -1,24 +1,9 @@
 // Import Firebase configuration and authentication
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, orderBy, limit, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-// Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyD4HcJCqJhxGXgQxXxXxXxXxXxXxXxXxXxX",
-  authDomain: "peak-up.firebaseapp.com",
-  projectId: "peak-up",
-  storageBucket: "peak-up.appspot.com",
-  messagingSenderId: "123456789012",
-  appId: "1:123456789012:web:1234567890123456789012"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, getDocs, updateDoc, doc } from './AdminFirebaseConfig.js';
 
 // DOM Elements
+const menuToggle = document.querySelector('.menu-toggle');
+const sidebar = document.querySelector('.sidebar');
 const statusFilter = document.getElementById('statusFilter');
 const dateFilter = document.getElementById('dateFilter');
 const userTypeFilter = document.getElementById('userTypeFilter');
@@ -35,26 +20,182 @@ const ordersPerPage = 10;
 let allOrders = [];
 let filteredOrders = [];
 
+// Initialize auth state
+initializeAuthState((user) => {
+  // Load orders when user is authenticated
+  loadOrders();
+});
 
+// Load orders
+function loadOrders() {
+  const ordersQuery = query(
+    collection(db, 'orders'),
+    orderBy('createdAt', 'desc')
+  );
 
-// Load orders from Firestore
-async function loadOrders() {
-  try {
-    const ordersRef = collection(db, 'orders');
-    const q = query(ordersRef, orderBy('timestamp', 'desc'));
-    const querySnapshot = await getDocs(q);
-    
-    allOrders = [];
-    querySnapshot.forEach((doc) => {
-      allOrders.push({ id: doc.id, ...doc.data() });
+  onSnapshot(ordersQuery, (snapshot) => {
+    const ordersList = document.querySelector('.orders-list');
+    if (!ordersList) return;
+
+    ordersList.innerHTML = '';
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      const orderItem = createOrderItem(doc.id, order);
+      ordersList.appendChild(orderItem);
     });
-    
-    applyFilters();
-  } catch (error) {
-    console.error('Error loading orders:', error);
-    showMessage('Error loading orders. Please try again.', 'error');
+  });
+}
+
+// Create order item
+function createOrderItem(orderId, order) {
+  const item = document.createElement('div');
+  item.className = 'order-item';
+  item.innerHTML = `
+    <div class="order-header">
+      <h3>Order #${orderId}</h3>
+      <span class="order-status ${order.status.toLowerCase()}">${order.status}</span>
+    </div>
+    <div class="order-details">
+      <p><strong>Customer:</strong> ${order.customerName}</p>
+      <p><strong>Date:</strong> ${formatDate(order.createdAt)}</p>
+      <p><strong>Total:</strong> $${order.total.toFixed(2)}</p>
+    </div>
+    <div class="order-actions">
+      <button onclick="viewOrderDetails('${orderId}')" class="btn-view">View Details</button>
+      <button onclick="updateOrderStatus('${orderId}', '${order.status}')" class="btn-update">Update Status</button>
+    </div>
+  `;
+  return item;
+}
+
+// Format date
+function formatDate(timestamp) {
+  if (!timestamp) return '';
+  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+  return date.toLocaleString();
+}
+
+// View order details
+function viewOrderDetails(orderId) {
+  // Query the specific order
+  const orderRef = doc(db, 'orders', orderId);
+  
+  onSnapshot(orderRef, (doc) => {
+    if (doc.exists()) {
+      const order = doc.data();
+      showOrderDetailsModal(orderId, order);
+    }
+  });
+}
+
+// Show order details modal
+function showOrderDetailsModal(orderId, order) {
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2>Order Details #${orderId}</h2>
+      <div class="order-info">
+        <p><strong>Customer:</strong> ${order.customerName}</p>
+        <p><strong>Date:</strong> ${formatDate(order.createdAt)}</p>
+        <p><strong>Status:</strong> ${order.status}</p>
+        <p><strong>Total:</strong> $${order.total.toFixed(2)}</p>
+      </div>
+      <div class="order-items">
+        <h3>Items</h3>
+        <ul>
+          ${order.items.map(item => `
+            <li>
+              ${item.name} x ${item.quantity} - $${(item.price * item.quantity).toFixed(2)}
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  // Close modal when clicking the X
+  const closeBtn = modal.querySelector('.close');
+  closeBtn.onclick = () => {
+    modal.remove();
+  };
+
+  // Close modal when clicking outside
+  window.onclick = (event) => {
+    if (event.target === modal) {
+      modal.remove();
+    }
+  };
+}
+
+// Update order status
+function updateOrderStatus(orderId, currentStatus) {
+  const statuses = ['Pending', 'Processing', 'Completed', 'Cancelled'];
+  const currentIndex = statuses.indexOf(currentStatus);
+  const nextStatus = statuses[(currentIndex + 1) % statuses.length];
+
+  const orderRef = doc(db, 'orders', orderId);
+  updateDoc(orderRef, {
+    status: nextStatus
+  }).catch(error => {
+    console.error("Error updating order status:", error);
+    alert("Failed to update order status. Please try again.");
+  });
+}
+
+// Search orders
+function searchOrders(query) {
+  const searchTerm = query.toLowerCase();
+  const orders = document.querySelectorAll('.order-item');
+  
+  orders.forEach(order => {
+    const orderText = order.textContent.toLowerCase();
+    order.style.display = orderText.includes(searchTerm) ? 'block' : 'none';
+  });
+}
+
+// Filter orders by status
+function filterOrders(status) {
+  const orders = document.querySelectorAll('.order-item');
+  
+  orders.forEach(order => {
+    const orderStatus = order.querySelector('.order-status').textContent;
+    order.style.display = status === 'all' || orderStatus === status ? 'block' : 'none';
+  });
+}
+
+// Setup event listeners
+function setupEventListeners() {
+  // Menu toggle
+  menuToggle.addEventListener('click', () => {
+    sidebar.classList.toggle('active');
+  });
+
+  // Search input
+  const searchInput = document.querySelector('.search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      searchOrders(e.target.value);
+    });
+  }
+
+  // Status filter
+  const statusFilter = document.querySelector('.status-filter');
+  if (statusFilter) {
+    statusFilter.addEventListener('change', (e) => {
+      filterOrders(e.target.value);
+    });
   }
 }
+
+// Initialize page when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+  setupEventListeners();
+  loadOrders();
+});
 
 // Load order statistics
 async function loadOrderStatistics() {
@@ -245,32 +386,6 @@ async function showOrderDetails(orderId) {
   `;
 
   orderDetailsModal.style.display = 'flex';
-}
-
-// Update order status
-async function updateOrderStatus(orderId) {
-  const order = allOrders.find(o => o.id === orderId);
-  if (!order) return;
-
-  const newStatus = prompt('Enter new status (pending/preparing/ready/completed):', order.status);
-  if (!newStatus || !['pending', 'preparing', 'ready', 'completed'].includes(newStatus)) {
-    showMessage('Invalid status. Please try again.', 'error');
-    return;
-  }
-
-  try {
-    const orderRef = doc(db, 'orders', orderId);
-    await updateDoc(orderRef, { status: newStatus });
-    
-    // Update local state
-    order.status = newStatus;
-    applyFilters();
-    loadOrderStatistics();
-    showMessage('Order status updated successfully', 'success');
-  } catch (error) {
-    console.error('Error updating order status:', error);
-    showMessage('Error updating order status', 'error');
-  }
 }
 
 // Cancel order

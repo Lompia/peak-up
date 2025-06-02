@@ -1,104 +1,164 @@
-import { auth, db } from './firebase-config.js';
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { collection, query, where, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, limit } from './AdminFirebaseConfig.js';
+import { initializeNotifications } from './AdminNotifications.js';
 
-// Check authentication state
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    loadAdminData(user);
-  } else {
-    window.location.href = 'LandingPage.html';
-  }
+// DOM Elements
+const menuToggle = document.querySelector('.menu-toggle');
+const sidebar = document.querySelector('.sidebar');
+const adminProfile = document.querySelector('.admin-profile');
+const signoutModal = document.getElementById('signout-modal');
+const cancelButton = document.querySelector('.cancel-button');
+const signoutButton = document.querySelector('.signout-button');
+const notificationBtn = document.querySelector('.notification-btn');
+const notificationBadge = document.querySelector('.notification-badge');
+const actionCards = document.querySelectorAll('.action-card');
+const sidebarSignout = document.getElementById('sidebar-signout');
+
+// Initialize auth state
+initializeAuthState((user) => {
+  // Load admin data when user is authenticated
+  loadAdminData(user);
 });
 
 // Load admin data
-async function loadAdminData(user) {
-  try {
-    await Promise.all([
-      loadStatistics(),
-      loadRecentActivity(),
-      loadSystemStatus()
-    ]);
-  } catch (error) {
-    console.error('Error loading admin data:', error);
-  }
+function loadAdminData(user) {
+  // Load statistics
+  loadStatistics();
+  
+  // Load recent activity
+  loadRecentActivity();
+  
+  // Load system status
+  loadSystemStatus();
+  
+  // Initialize notifications
+  initializeNotifications();
 }
 
 // Load statistics
-async function loadStatistics() {
+function loadStatistics() {
   try {
-    const stats = {
-      totalOrders: 0,
-      activeUsers: 0,
-      vendorStatus: 'Active',
-      totalRevenue: 0
-    };
-
-    // Get total orders
+    // Query orders collection
     const ordersQuery = query(collection(db, 'orders'));
-    const ordersSnapshot = await getDocs(ordersQuery);
-    stats.totalOrders = ordersSnapshot.size;
+    const usersQuery = query(collection(db, 'students'));
+    const vendorsQuery = query(collection(db, 'vendors'));
 
-    // Get active users
-    const usersQuery = query(collection(db, 'students'), where('status', '==', 'active'));
-    const usersSnapshot = await getDocs(usersQuery);
-    stats.activeUsers = usersSnapshot.size;
+    // Listen for orders changes
+    onSnapshot(ordersQuery, 
+      (snapshot) => {
+        const totalOrders = snapshot.size;
+        const todayOrders = snapshot.docs.filter(doc => {
+          const orderDate = doc.data().createdAt?.toDate();
+          return orderDate && isToday(orderDate);
+        }).length;
 
-    // Calculate total revenue
-    let revenue = 0;
-    ordersSnapshot.forEach(doc => {
-      const order = doc.data();
-      revenue += order.total || 0;
-    });
-    stats.totalRevenue = revenue;
+        // Update UI
+        updateStatisticsUI({
+          totalOrders,
+          todayOrders,
+          activeUsers: 0, // Will be updated by users query
+          vendorStatus: 'Active' // Will be updated by vendors query
+        });
+      },
+      (error) => {
+        console.error("Error loading orders:", error);
+        updateStatisticsUI({
+          totalOrders: 0,
+          todayOrders: 0,
+          activeUsers: 0,
+          vendorStatus: 'Error'
+        });
+      }
+    );
 
-    updateStatisticsUI(stats);
+    // Listen for users changes
+    onSnapshot(usersQuery, 
+      (snapshot) => {
+        const activeUsers = snapshot.size;
+        updateStatisticsUI({
+          activeUsers
+        });
+      },
+      (error) => {
+        console.error("Error loading users:", error);
+        updateStatisticsUI({
+          activeUsers: 0
+        });
+      }
+    );
+
+    // Listen for vendors changes
+    onSnapshot(vendorsQuery, 
+      (snapshot) => {
+        const vendorStatus = snapshot.size > 0 ? 'Active' : 'Inactive';
+        updateStatisticsUI({
+          vendorStatus
+        });
+      },
+      (error) => {
+        console.error("Error loading vendors:", error);
+        updateStatisticsUI({
+          vendorStatus: 'Error'
+        });
+      }
+    );
   } catch (error) {
-    console.error('Error loading statistics:', error);
+    console.error("Error in loadStatistics:", error);
   }
 }
 
 // Update statistics UI
 function updateStatisticsUI(data) {
-  const statsElements = {
-    totalOrders: document.querySelector('.stat-card:nth-child(1) .stat-value'),
-    activeUsers: document.querySelector('.stat-card:nth-child(2) .stat-value'),
-    vendorStatus: document.querySelector('.stat-card:nth-child(3) .stat-value'),
-    totalRevenue: document.querySelector('.stat-card:nth-child(4) .stat-value')
-  };
+  const totalOrdersEl = document.querySelector('.stat-value:nth-child(1)');
+  const activeUsersEl = document.querySelector('.stat-value:nth-child(2)');
+  const vendorStatusEl = document.querySelector('.stat-value:nth-child(3)');
 
-  if (statsElements.totalOrders) statsElements.totalOrders.textContent = data.totalOrders;
-  if (statsElements.activeUsers) statsElements.activeUsers.textContent = data.activeUsers;
-  if (statsElements.vendorStatus) statsElements.vendorStatus.textContent = data.vendorStatus;
-  if (statsElements.totalRevenue) statsElements.totalRevenue.textContent = `₱${data.totalRevenue.toFixed(2)}`;
+  if (totalOrdersEl && data.totalOrders !== undefined) {
+    totalOrdersEl.textContent = data.totalOrders;
+  }
+  if (activeUsersEl && data.activeUsers !== undefined) {
+    activeUsersEl.textContent = data.activeUsers;
+  }
+  if (vendorStatusEl && data.vendorStatus !== undefined) {
+    vendorStatusEl.textContent = data.vendorStatus;
+  }
 }
 
 // Load recent activity
-async function loadRecentActivity() {
+function loadRecentActivity() {
   try {
-    const activityList = document.querySelector('.activity-list');
-    if (!activityList) return;
-
-    // Get recent orders
-    const ordersQuery = query(
+    const activityQuery = query(
       collection(db, 'orders'),
       orderBy('createdAt', 'desc'),
-      limit(3)
+      limit(5)
     );
-    const ordersSnapshot = await getDocs(ordersQuery);
 
-    activityList.innerHTML = '';
-    ordersSnapshot.forEach(doc => {
-      const order = doc.data();
-      const activityItem = createActivityItem({
-        type: 'order',
-        text: `New order from ${order.customerName || 'Customer'}`,
-        time: order.createdAt
-      });
-      activityList.appendChild(activityItem);
-    });
+    onSnapshot(activityQuery, 
+      (snapshot) => {
+        const activityList = document.querySelector('.activity-list');
+        if (!activityList) return;
+
+        activityList.innerHTML = '';
+        snapshot.forEach(doc => {
+          const order = doc.data();
+          const activityItem = createActivityItem({
+            type: 'order',
+            id: doc.id,
+            text: `New order from ${order.customerName}`,
+            time: order.createdAt
+          });
+          activityList.appendChild(activityItem);
+        });
+      },
+      (error) => {
+        console.error("Error loading recent activity:", error);
+        const activityList = document.querySelector('.activity-list');
+        if (activityList) {
+          activityList.innerHTML = '<div class="activity-item">Error loading activity</div>';
+        }
+      }
+    );
   } catch (error) {
-    console.error('Error loading recent activity:', error);
+    console.error("Error in loadRecentActivity:", error);
   }
 }
 
@@ -114,7 +174,9 @@ function createActivityItem(activity) {
       <p class="activity-text">${activity.text}</p>
       <p class="activity-time">${formatTimestamp(activity.time)}</p>
     </div>
-    <button class="activity-action">View</button>
+    <button class="activity-action" onclick="handleActivityAction('${activity.type}', '${activity.id}')">
+      View
+    </button>
   `;
   return item;
 }
@@ -126,10 +188,10 @@ function getActivityIcon(type) {
       return 'fa-shopping-cart';
     case 'user':
       return 'fa-user';
-    case 'system':
-      return 'fa-cog';
+    case 'vendor':
+      return 'fa-store';
     default:
-      return 'fa-info-circle';
+      return 'fa-bell';
   }
 }
 
@@ -140,33 +202,46 @@ function formatTimestamp(timestamp) {
   const now = new Date();
   const diff = now - date;
   
-  if (diff < 60000) return 'Just now';
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} minutes ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} hours ago`;
+  // Less than 1 minute
+  if (diff < 60000) {
+    return 'Just now';
+  }
+  // Less than 1 hour
+  if (diff < 3600000) {
+    const minutes = Math.floor(diff / 60000);
+    return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+  }
+  // Less than 24 hours
+  if (diff < 86400000) {
+    const hours = Math.floor(diff / 3600000);
+    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+  }
+  // More than 24 hours
   return date.toLocaleDateString();
 }
 
 // Load system status
-async function loadSystemStatus() {
-  try {
-    const statusData = {
-      server: 'Operational',
-      database: 'Operational',
-      api: 'Operational',
-      payment: 'Operational'
-    };
-
-    updateSystemStatusUI(statusData);
-  } catch (error) {
-    console.error('Error loading system status:', error);
-  }
+function loadSystemStatus() {
+  // For now, we'll just set everything as operational
+  // In a real application, you would check actual system status
+  updateSystemStatusUI({
+    server: 'Operational',
+    database: 'Operational',
+    api: 'Operational',
+    payment: 'Operational'
+  });
 }
 
 // Update system status UI
 function updateSystemStatusUI(data) {
-  const statusElements = document.querySelectorAll('.status-details span:last-child');
-  statusElements.forEach(element => {
-    element.textContent = 'Operational';
+  const statusItems = document.querySelectorAll('.status-item');
+  statusItems.forEach(item => {
+    const statusDot = item.querySelector('.status-dot');
+    const statusText = item.querySelector('.status-details span:last-child');
+    if (statusDot && statusText) {
+      statusDot.className = 'status-dot online';
+      statusText.textContent = 'Operational';
+    }
   });
 }
 
@@ -179,7 +254,83 @@ function handleActivityAction(type, id) {
     case 'user':
       window.location.href = `AdminUserManagement.html?user=${id}`;
       break;
-    default:
-      console.log('Unknown action type:', type);
+    case 'vendor':
+      window.location.href = `AdminVendorManagement.html?vendor=${id}`;
+      break;
   }
 }
+
+// Helper function to check if a date is today
+function isToday(date) {
+  const today = new Date();
+  return date.getDate() === today.getDate() &&
+    date.getMonth() === today.getMonth() &&
+    date.getFullYear() === today.getFullYear();
+}
+
+// Event Listeners
+menuToggle.addEventListener('click', () => {
+  sidebar.classList.toggle('active');
+});
+
+// Show signout modal when clicking profile or sidebar logout
+adminProfile.addEventListener('click', () => {
+  signoutModal.style.display = 'flex';
+  setTimeout(() => signoutModal.classList.add('show'), 10);
+});
+
+sidebarSignout.addEventListener('click', (e) => {
+  e.preventDefault();
+  signoutModal.style.display = 'flex';
+  setTimeout(() => signoutModal.classList.add('show'), 10);
+});
+
+// Hide signout modal when clicking cancel
+cancelButton.addEventListener('click', () => {
+  signoutModal.classList.remove('show');
+  setTimeout(() => signoutModal.style.display = 'none', 300);
+});
+
+// Handle signout
+signoutButton.addEventListener('click', () => {
+  auth.signOut().then(() => {
+    window.location.href = 'login.html';
+  }).catch((error) => {
+    console.error("Error signing out:", error);
+  });
+});
+
+// Close modal when clicking outside
+window.addEventListener('click', (e) => {
+  if (e.target === signoutModal) {
+    signoutModal.classList.remove('show');
+    setTimeout(() => signoutModal.style.display = 'none', 300);
+  }
+});
+
+// Handle notification click
+notificationBtn.addEventListener('click', () => {
+  // Implement notification panel
+  console.log('Show notifications');
+});
+
+// Handle quick actions
+actionCards.forEach(card => {
+  card.addEventListener('click', () => {
+    const action = card.getAttribute('data-action');
+    switch (action) {
+      case 'orders':
+        window.location.href = 'AdminManageOrders.html';
+        break;
+      case 'vendor':
+        window.location.href = 'AdminVendorManagement.html';
+        break;
+      case 'users':
+        window.location.href = 'AdminUserManagement.html';
+        break;
+      case 'menu':
+        window.location.href = 'AdminMenuInventory.html';
+        break;
+    }
+  });
+}); 

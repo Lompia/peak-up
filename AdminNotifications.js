@@ -1,36 +1,57 @@
-import { auth, db } from './firebase-config.js';
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { collection, query, where, onSnapshot, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  query,
+  where,
+  onSnapshot,
+  orderBy,
+  getDocs,
+  updateDoc,
+  doc,
+} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-let notificationListener = null;
+const firebaseConfig = {
+  apiKey: "AIzaSyBuOb8J37HzzHYdZfFGUhns1ZQPGeoBctM",
+  authDomain: "login-3350f.firebaseapp.com",
+  projectId: "login-3350f",
+  storageBucket: "login-3350f.appspot.com",
+  messagingSenderId: "39316395839",
+  appId: "1:39316395839:web:d685f27adbe81961d1658a",
+};
 
-// Create notification dropdown
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Create notification dropdown HTML
 function createNotificationDropdown() {
   const dropdown = document.createElement('div');
   dropdown.className = 'notification-dropdown';
   dropdown.innerHTML = `
     <div class="notification-header">
       <h3>Notifications</h3>
-      <button class="clear-all">Clear All</button>
+      <button class="clear-all-notifications">Clear All</button>
     </div>
     <div class="notification-list"></div>
   `;
   return dropdown;
 }
 
-// Create notification item
+// Create notification item HTML
 function createNotificationItem(notification) {
   const item = document.createElement('div');
   item.className = 'notification-item';
   item.innerHTML = `
-    <div class="notification-icon">
-      <i class="fas fa-user"></i>
-    </div>
     <div class="notification-content">
-      <p class="notification-text">${notification.text}</p>
-      <p class="notification-time">${formatTimestamp(notification.time)}</p>
+      <h4>${notification.title}</h4>
+      <p>${notification.message}</p>
+      <span>${formatTimestamp(notification.timestamp)}</span>
     </div>
-    <button class="notification-action">View</button>
   `;
   return item;
 }
@@ -42,82 +63,135 @@ function formatTimestamp(timestamp) {
   const now = new Date();
   const diff = now - date;
   
-  if (diff < 60000) return 'Just now';
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} minutes ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} hours ago`;
+  // Less than 1 minute
+  if (diff < 60000) {
+    return 'Just now';
+  }
+  // Less than 1 hour
+  if (diff < 3600000) {
+    const minutes = Math.floor(diff / 60000);
+    return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+  }
+  // Less than 24 hours
+  if (diff < 86400000) {
+    const hours = Math.floor(diff / 3600000);
+    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+  }
+  // More than 24 hours
   return date.toLocaleDateString();
 }
 
 // Update notification badge
-function updateNotificationBadge() {
-  const badge = document.querySelector('.notification-badge');
-  const dropdown = document.querySelector('.notification-dropdown');
-  const notificationList = document.querySelector('.notification-list');
-  
-  if (!badge || !dropdown || !notificationList) return;
+async function updateNotificationBadge() {
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
 
-  // Query for pending customers
-  const pendingQuery = query(
-    collection(db, 'students'),
-    where('status', '==', 'pending'),
-    orderBy('createdAt', 'desc')
-  );
+    const notificationBtn = document.querySelector('.notification-btn');
+    if (!notificationBtn) return;
 
-  // Set up real-time listener
-  notificationListener = onSnapshot(pendingQuery, (snapshot) => {
-    const count = snapshot.size;
-    badge.textContent = count;
-    badge.style.display = count > 0 ? 'block' : 'none';
+    // Remove existing badge
+    const existingBadge = notificationBtn.querySelector('.notification-badge');
+    if (existingBadge) existingBadge.remove();
 
-    // Update notification list
-    notificationList.innerHTML = '';
-    if (count === 0) {
-      notificationList.innerHTML = '<div class="notification-empty">No new notifications</div>';
-      return;
-    }
+    // Query pending customers
+    const customersQuery = query(
+      collection(db, 'students'),
+      where('status', '==', 'pending'),
+      orderBy('createdAt', 'desc')
+    );
 
-    snapshot.forEach(doc => {
-      const customer = doc.data();
-      const notification = {
-        type: 'customer',
-        text: `New customer registration: ${customer.name || 'Unknown'}`,
-        time: customer.createdAt,
-        id: doc.id
-      };
-      const item = createNotificationItem(notification);
-      notificationList.appendChild(item);
+    // Set up real-time listener
+    const unsubscribe = onSnapshot(customersQuery, (snapshot) => {
+      // Get the last clear time from localStorage
+      const lastClearTime = localStorage.getItem('adminNotificationClearTime') || '0';
+      
+      // Filter notifications that are newer than the last clear time
+      const relevantNotifications = snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        .filter(notification => {
+          const notificationTime = notification.createdAt?.toDate() || new Date(notification.createdAt);
+          return notificationTime > new Date(parseInt(lastClearTime));
+        });
+
+      // Create or update notification badge
+      if (relevantNotifications.length > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'notification-badge';
+        badge.textContent = relevantNotifications.length > 99 ? '99+' : relevantNotifications.length;
+        notificationBtn.appendChild(badge);
+      }
+
+      // Update notification list if dropdown exists
+      const dropdown = document.querySelector('.notification-dropdown');
+      if (dropdown) {
+        const list = dropdown.querySelector('.notification-list');
+        list.innerHTML = '';
+
+        if (relevantNotifications.length === 0) {
+          list.innerHTML = '<div class="notification-empty">No new notifications</div>';
+        } else {
+          relevantNotifications.forEach(notification => {
+            const item = createNotificationItem({
+              title: 'New Pending Customer',
+              message: `${notification.personal?.givenName || 'A customer'} has registered and is pending approval`,
+              timestamp: notification.createdAt
+            });
+            list.appendChild(item);
+          });
+        }
+      }
     });
-  });
+
+    // Store unsubscribe function for cleanup
+    window.notificationUnsubscribe = unsubscribe;
+  } catch (error) {
+    console.error('Error updating notification badge:', error);
+  }
 }
 
 // Initialize notifications
-function initializeNotifications() {
-  const notificationButton = document.querySelector('.notification-button');
-  if (!notificationButton) return;
+export function initializeNotifications() {
+  const notificationBtn = document.querySelector('.notification-btn');
+  if (!notificationBtn) return;
 
   // Create and append dropdown
   const dropdown = createNotificationDropdown();
-  notificationButton.parentElement.appendChild(dropdown);
+  notificationBtn.parentElement.appendChild(dropdown);
 
-  // Toggle dropdown visibility
-  notificationButton.addEventListener('click', () => {
-    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+  // Toggle dropdown on button click
+  notificationBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
   });
 
   // Close dropdown when clicking outside
-  document.addEventListener('click', (event) => {
-    if (!notificationButton.contains(event.target) && !dropdown.contains(event.target)) {
-      dropdown.style.display = 'none';
+  document.addEventListener('click', (e) => {
+    if (!dropdown.contains(e.target) && !notificationBtn.contains(e.target)) {
+      dropdown.classList.remove('show');
     }
   });
 
   // Clear all notifications
-  const clearButton = dropdown.querySelector('.clear-all');
-  if (clearButton) {
-    clearButton.addEventListener('click', () => {
-      const notificationList = dropdown.querySelector('.notification-list');
-      if (notificationList) {
-        notificationList.innerHTML = '<div class="notification-empty">No new notifications</div>';
+  const clearAllBtn = dropdown.querySelector('.clear-all-notifications');
+  if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', async () => {
+      try {
+        // Update last clear time
+        localStorage.setItem('adminNotificationClearTime', Date.now().toString());
+        
+        // Clear notification list
+        const list = dropdown.querySelector('.notification-list');
+        list.innerHTML = '<div class="notification-empty">No new notifications</div>';
+        
+        // Remove badge
+        const badge = notificationBtn.querySelector('.notification-badge');
+        if (badge) badge.remove();
+        
+        // Close dropdown
+        dropdown.classList.remove('show');
+      } catch (error) {
+        console.error('Error clearing notifications:', error);
       }
     });
   }
@@ -126,24 +200,9 @@ function initializeNotifications() {
   updateNotificationBadge();
 }
 
-// Cleanup notifications
-function cleanupNotifications() {
-  if (notificationListener) {
-    notificationListener();
-    notificationListener = null;
+// Clean up notifications when leaving page
+export function cleanupNotifications() {
+  if (window.notificationUnsubscribe) {
+    window.notificationUnsubscribe();
   }
-}
-
-// Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      initializeNotifications();
-    }
-  });
-});
-
-// Cleanup when leaving page
-window.addEventListener('beforeunload', cleanupNotifications);
-
-export { initializeNotifications, cleanupNotifications }; 
+} 

@@ -1,24 +1,9 @@
 // Import necessary modules
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, updateDoc, collection, query, where, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, getDocs, updateDoc, doc } from './AdminFirebaseConfig.js';
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
 
-// Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyDxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxX",
-  authDomain: "peakup-xxxxx.firebaseapp.com",
-  projectId: "peakup-xxxxx",
-  storageBucket: "peakup-xxxxx.appspot.com",
-  messagingSenderId: "xxxxxxxxxxxx",
-  appId: "1:xxxxxxxxxxxx:web:xxxxxxxxxxxxxxxxxxxx"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const storage = getStorage(app);
+// Initialize storage
+const storage = getStorage();
 
 // DOM Elements
 const menuItemsGrid = document.getElementById('menuItemsGrid');
@@ -36,17 +21,34 @@ const viewAnalytics = document.getElementById('viewAnalytics');
 const menuSearch = document.getElementById('menuSearch');
 const addMenuItem = document.getElementById('addMenuItem');
 const editOperatingHours = document.getElementById('editOperatingHours');
+const vendorSearch = document.getElementById('vendorSearch');
+const vendorsGrid = document.getElementById('vendorsGrid');
+const approvalsList = document.querySelector('.approvals-list');
+const vendorDetailsModal = document.getElementById('vendorDetailsModal');
+const closeModal = document.querySelector('.close-modal');
+const viewButtons = document.querySelectorAll('.view-btn');
+const signoutModal = document.getElementById('signout-modal');
+const sidebarSignout = document.getElementById('sidebar-signout');
+const cancelSignout = document.getElementById('cancel-signout');
+const confirmSignout = document.getElementById('confirm-signout');
+const statsOverview = document.querySelector('.stats-overview');
+const pendingApprovals = document.querySelector('.pending-approvals');
+const filterSelects = document.querySelectorAll('.filter-select');
 
-// Check authentication state
-onAuthStateChanged(auth, (user) => {
+// State
+let currentVendors = [];
+let filteredVendors = [];
+let currentUser = null;
+let vendors = [];
+let pendingVendors = [];
+
+// Initialize auth state
+initializeAuthState((user) => {
   if (user) {
     // User is signed in
     loadVendorData();
     loadMenuItems();
     loadRecentActivity();
-  } else {
-    // User is signed out
-    window.location.href = 'LandingPage.html';
   }
 });
 
@@ -503,3 +505,309 @@ function handleDeleteMenuItem(itemId) {
 
 // Initialize the page when DOM is loaded
 document.addEventListener('DOMContentLoaded', init);
+
+// Initialize auth state
+initializeAuthState((user) => {
+  // Load data when user is authenticated
+  initializePage();
+});
+
+// Initialize page
+async function initializePage() {
+  await Promise.all([
+    loadStats(),
+    loadVendors(),
+    loadPendingApprovals()
+  ]);
+  
+  setupEventListeners();
+}
+
+// Load statistics
+async function loadStats() {
+  try {
+    const stats = {
+      totalVendors: 0,
+      activeVendors: 0,
+      pendingApprovals: 0,
+      newVendors: 0
+    };
+
+    const vendorsSnapshot = await getDocs(collection(db, 'vendors'));
+    vendorsSnapshot.forEach(doc => {
+      const vendorData = doc.data();
+      stats.totalVendors++;
+      
+      if (vendorData.status === 'active') {
+        stats.activeVendors++;
+      }
+      
+      if (vendorData.status === 'pending') {
+        stats.pendingApprovals++;
+      }
+      
+      // Check if vendor was created in the last 7 days
+      const createdAt = vendorData.createdAt?.toDate();
+      if (createdAt && (new Date() - createdAt) < 7 * 24 * 60 * 60 * 1000) {
+        stats.newVendors++;
+      }
+    });
+
+    updateStatsDisplay(stats);
+  } catch (error) {
+    console.error('Error loading stats:', error);
+  }
+}
+
+// Update stats display
+function updateStatsDisplay(stats) {
+  statsOverview.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-store"></i>
+      </div>
+      <div class="stat-info">
+        <h3>Total Vendors</h3>
+        <div class="stat-value">${stats.totalVendors}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-store-alt"></i>
+      </div>
+      <div class="stat-info">
+        <h3>Active Vendors</h3>
+        <div class="stat-value">${stats.activeVendors}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-clock"></i>
+      </div>
+      <div class="stat-info">
+        <h3>Pending Approvals</h3>
+        <div class="stat-value">${stats.pendingApprovals}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-plus-circle"></i>
+      </div>
+      <div class="stat-info">
+        <h3>New Vendors (7d)</h3>
+        <div class="stat-value">${stats.newVendors}</div>
+      </div>
+    </div>
+  `;
+}
+
+// Load vendors
+function loadVendors() {
+  const vendorsQuery = query(
+    collection(db, 'vendors'),
+    orderBy('createdAt', 'desc')
+  );
+
+  onSnapshot(vendorsQuery, (snapshot) => {
+    vendors = [];
+    snapshot.forEach(doc => {
+      vendors.push({ id: doc.id, ...doc.data() });
+    });
+    renderVendors();
+  });
+}
+
+// Load pending approvals
+function loadPendingApprovals() {
+  const pendingQuery = query(
+    collection(db, 'vendors'),
+    where('status', '==', 'pending')
+  );
+  
+  onSnapshot(pendingQuery, (snapshot) => {
+    pendingVendors = [];
+    snapshot.forEach(doc => {
+      pendingVendors.push({ id: doc.id, ...doc.data() });
+    });
+    renderPendingApprovals();
+  });
+}
+
+// Render vendors
+function renderVendors() {
+  const filteredVendors = filterVendors();
+  
+  vendorsGrid.innerHTML = filteredVendors.map(vendor => `
+    <div class="vendor-card">
+      <div class="vendor-header">
+        <img src="${vendor.photoURL || 'https://via.placeholder.com/60'}" alt="${vendor.name}" class="vendor-avatar">
+        <div class="vendor-info">
+          <h4>${vendor.name}</h4>
+          <p>${vendor.email}</p>
+          <span class="vendor-status status-${vendor.status}">${vendor.status}</span>
+        </div>
+      </div>
+      <div class="vendor-actions">
+        <button class="action-btn primary" onclick="viewVendor('${vendor.id}')">
+          <i class="fas fa-eye"></i> View
+        </button>
+        <button class="action-btn secondary" onclick="editVendor('${vendor.id}')">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        <button class="action-btn danger" onclick="deleteVendor('${vendor.id}')">
+          <i class="fas fa-trash"></i> Delete
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Render pending approvals
+function renderPendingApprovals() {
+  if (pendingVendors.length === 0) {
+    pendingApprovals.innerHTML = `
+      <div class="section-header">
+        <h2>Pending Approvals</h2>
+        <span class="badge">0</span>
+      </div>
+      <div class="empty-state">
+        <i class="fas fa-check-circle"></i>
+        <h3>No Pending Approvals</h3>
+        <p>All vendor registrations have been processed.</p>
+      </div>
+    `;
+    return;
+  }
+
+  pendingApprovals.innerHTML = `
+    <div class="section-header">
+      <h2>Pending Approvals</h2>
+      <span class="badge">${pendingVendors.length}</span>
+    </div>
+    <div class="approvals-list">
+      ${pendingVendors.map(vendor => `
+        <div class="approval-item">
+          <div class="approval-vendor-info">
+            <img src="${vendor.photoURL || 'https://via.placeholder.com/48'}" alt="${vendor.name}" class="vendor-avatar">
+            <div class="vendor-details">
+              <h3>${vendor.name}</h3>
+              <p class="vendor-email">${vendor.email}</p>
+            </div>
+          </div>
+          <div class="approval-actions">
+            <button class="action-btn approve" onclick="approveVendor('${vendor.id}')">
+              <i class="fas fa-check"></i> Approve
+            </button>
+            <button class="action-btn reject" onclick="rejectVendor('${vendor.id}')">
+              <i class="fas fa-times"></i> Reject
+            </button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// Filter vendors
+function filterVendors() {
+  const searchTerm = vendorSearch.value.toLowerCase();
+  const statusFilterValue = statusFilter.value;
+
+  return vendors.filter(vendor => {
+    const matchesSearch = vendor.name.toLowerCase().includes(searchTerm) ||
+                         vendor.email.toLowerCase().includes(searchTerm);
+    const matchesStatus = statusFilterValue === 'all' || vendor.status === statusFilterValue;
+
+    return matchesSearch && matchesStatus;
+  });
+}
+
+// Approve vendor
+async function approveVendor(vendorId) {
+  try {
+    const vendorRef = doc(db, 'vendors', vendorId);
+    await updateDoc(vendorRef, {
+      status: 'active',
+      approvedAt: new Date()
+    });
+  } catch (error) {
+    console.error('Error approving vendor:', error);
+    alert('Failed to approve vendor. Please try again.');
+  }
+}
+
+// Reject vendor
+async function rejectVendor(vendorId) {
+  try {
+    const vendorRef = doc(db, 'vendors', vendorId);
+    await updateDoc(vendorRef, {
+      status: 'rejected',
+      rejectedAt: new Date()
+    });
+  } catch (error) {
+    console.error('Error rejecting vendor:', error);
+    alert('Failed to reject vendor. Please try again.');
+  }
+}
+
+// Delete vendor
+async function deleteVendor(vendorId) {
+  if (!confirm('Are you sure you want to delete this vendor?')) {
+    return;
+  }
+
+  try {
+    const vendorRef = doc(db, 'vendors', vendorId);
+    await updateDoc(vendorRef, {
+      status: 'deleted',
+      deletedAt: new Date()
+    });
+  } catch (error) {
+    console.error('Error deleting vendor:', error);
+    alert('Failed to delete vendor. Please try again.');
+  }
+}
+
+// View vendor details
+function viewVendor(vendorId) {
+  const vendor = vendors.find(v => v.id === vendorId);
+  if (!vendor) return;
+
+  vendorDetailsModal.innerHTML = `
+    <div class="modal-content">
+      <span class="close-modal">&times;</span>
+      <h2>Vendor Details</h2>
+      <div class="vendor-details-grid">
+        <div class="detail-item">
+          <label>Name:</label>
+          <span>${vendor.name}</span>
+        </div>
+        <div class="detail-item">
+          <label>Email:</label>
+          <span>${vendor.email}</span>
+        </div>
+        <div class="detail-item">
+          <label>Status:</label>
+          <span class="status-${vendor.status}">${vendor.status}</span>
+        </div>
+        <div class="detail-item">
+          <label>Joined:</label>
+          <span>${formatDate(vendor.createdAt)}</span>
+        </div>
+        <div class="detail-item">
+          <label>Last Login:</label>
+          <span>${formatDate(vendor.lastLogin)}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  vendorDetailsModal.style.display = 'flex';
+}
+
+// Format date
+function formatDate(timestamp) {
+  if (!timestamp) return 'Never';
+  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+  return date.toLocaleString();
+}

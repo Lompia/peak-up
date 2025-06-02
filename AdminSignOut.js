@@ -1,8 +1,6 @@
 // Import necessary Firebase modules
-import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-
-// Initialize Firebase Auth
-const auth = getAuth();
+import { auth } from './AdminFirebaseConfig.js';
+import { signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
 // Create and append the sign out modal to the body
 function createSignOutModal() {
