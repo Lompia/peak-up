@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Menu</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="MenuList-Logged-Out.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="profile-section">
+        <a href="index.html" class="logo-link">
+          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </a>
+      </div>
+      <div class="auth-buttons">
+        <div class="login-dropdown-container">
+          <button class="login-button">
+            <i class="fas fa-user"></i>
+            Login
+          </button>
+          <div class="login-dropdown-content">
+            <a href="CustomerLogin/UserLogin/UserLogin.html">Customer Login</a>
+            <a href="Vendor/VendorLogin/VendorLogin.html">Vendor Login</a>
+          </div>
+        </div>
+        <a href="CustomerLogin/AreYou/AreYou.html" class="signup-button">Sign Up</a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="main">
+      <div style="display: flex; align-items: center;">
+        <h1>Menu List</h1>
+        <div class="utensil"><i class="fas fa-utensils"></i></div>
+      </div>
+
+      <!-- Dishes -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="dishes-toggle"><i class="fas fa-concierge-bell"></i> Dishes</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="dishes-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader" style="width: 30px; height: 30px; border: 3px solid #f3f3f3; border-top: 3px solid #376c03; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Beverages -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="beverages-toggle"><i class="fas fa-coffee"></i> Beverages</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="beverages-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader" style="width: 30px; height: 30px; border: 3px solid #f3f3f3; border-top: 3px solid #376c03; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desserts -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="desserts-toggle"><i class="fas fa-ice-cream"></i> Desserts</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="desserts-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader" style="width: 30px; height: 30px; border: 3px solid #f3f3f3; border-top: 3px solid #376c03; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salads -->
+      <div class="category-box">
+        <div class="category-header">
+          <h2 id="salads-toggle"><i class="fas fa-bowl-food"></i> Salads</h2>
+          <div class="category-buttons">
+            <button class="expand-btn"><i class="fas fa-chevron-down"></i></button>
+          </div>
+        </div>
+        <div class="menu-items" id="salads-list">
+          <div class="loader-container" style="width: 100%; display: flex; justify-content: center; padding: 20px;">
+            <div class="loader" style="width: 30px; height: 30px; border: 3px solid #f3f3f3; border-top: 3px solid #376c03; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Item Details Modal -->
+  <div id="item-details-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Item Details</h3>
+        <button id="close-item-details" class="close-modal">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="item-image-container">
+          <img id="modal-item-image" src="" alt="Item Image">
+        </div>
+        <div class="item-info">
+          <h4 id="modal-item-name"></h4>
+          <p class="item-price">₱<span id="modal-item-price"></span></p>
+          <p id="modal-item-description" class="item-description"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="login-prompt">
+          <p>Please log in to add items to your cart</p>
+          <div class="modal-auth-buttons">
+            <div class="login-dropdown-container">
+              <button class="login-button">
+                <i class="fas fa-user"></i>
+                Login
+              </button>
+              <div class="login-dropdown-content">
+                <a href="CustomerLogin/UserLogin/UserLogin.html">Customer Login</a>
+                <a href="Vendor/VendorLogin/VendorLogin.html">Vendor Login</a>
+              </div>
+            </div>
+            <a href="CustomerLogin/AreYou/AreYou.html" class="signup-button">Sign Up</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <script src="MenuList-Logged-Out.js"></script>
+</body>
+</html> 

@@ -1,0 +1,522 @@
+/* Base Styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f8f9fa;
+  overflow-x: hidden;
+}
+
+.container {
+  min-height: 100vh;
+}
+
+/* Header Styles from LandingPage.css */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 64px;
+  padding: 0 30px;
+  background-color: #376c03;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  width: 100%;
+}
+
+.profile-section {
+  display: flex;
+  align-items: center;
+}
+
+.logo-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  transition: opacity 0.3s ease;
+}
+
+.logo-link:hover {
+  opacity: 0.9;
+}
+
+.logo {
+  height: 48px;
+  width: auto;
+  max-width: 48px;
+  border-radius: 50%;
+}
+
+.nav-container {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.main-nav {
+  display: flex;
+  gap: 24px;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: #333;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: #376C03;
+}
+
+.auth-buttons {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.login-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.login-button:hover {
+  color: #e9f5db;
+}
+
+.login-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+
+.login-dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  background-color: white;
+  box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
+  z-index: 1;
+  border-radius: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  min-width: 160px;
+}
+
+.login-dropdown-content a {
+  color: #666;
+  padding: 12px 16px;
+  text-decoration: none;
+  display: block;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.login-dropdown-content a:hover {
+  background-color: #f1f1f1;
+  color: #376C03;
+}
+
+.login-dropdown-container:hover .login-dropdown-content {
+  display: block;
+  animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.signup-button {
+  background-color: #e9f5db;
+  color: #376C03;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-decoration: none;
+}
+
+.signup-button:hover {
+  background-color: #d8e8c5;
+}
+
+/* Main Content Styles */
+.main {
+  padding: 30px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.main h1 {
+  color: #212529;
+  font-size: 42px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  display: inline-block;
+  margin-right: 10px;
+}
+
+.utensil {
+  color: #7e9b57;
+  font-size: 36px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-top: -5px;
+}
+
+/* Category Styles */
+.category-box {
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  margin-bottom: 24px;
+  overflow: hidden;
+  transition: box-shadow 0.3s ease;
+}
+
+.category-box:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.category-header h2 {
+  color: #376C03;
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.category-header h2:hover {
+  color: #2a5002;
+}
+
+.category-buttons button {
+  background: none;
+  border: none;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 8px;
+  font-size: 16px;
+  transition: all 0.3s ease;
+  border-radius: 4px;
+}
+
+.category-buttons button:hover {
+  color: #376C03;
+  background-color: rgba(55, 108, 3, 0.1);
+}
+
+/* Menu Items */
+.menu-items {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  transition: all 0.3s ease;
+}
+
+.menu-item {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+}
+
+.menu-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.item-image {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.menu-item:hover .item-image {
+  transform: scale(1.05);
+}
+
+.item-details {
+  padding: 16px;
+}
+
+.item-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #212529;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.item-price {
+  color: #376C03;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Loading State */
+.loader-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+}
+
+.loader {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #376c03;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Modal Styles */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-content {
+  position: relative;
+  background-color: white;
+  margin: 80px auto;
+  max-width: 500px;
+  width: 90%;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.modal-header h3 {
+  color: #376C03;
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  color: #6c757d;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.close-modal:hover {
+  color: #376C03;
+  background-color: rgba(55, 108, 3, 0.1);
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.item-image-container {
+  width: 100%;
+  height: 250px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.item-image-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.item-info h4 {
+  font-size: 24px;
+  font-weight: 600;
+  color: #212529;
+  margin-bottom: 12px;
+}
+
+.item-description {
+  color: #6c757d;
+  font-size: 16px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.modal-footer {
+  padding: 20px;
+  border-top: 1px solid #e9ecef;
+}
+
+.login-prompt {
+  text-align: center;
+}
+
+.login-prompt p {
+  color: #6c757d;
+  font-size: 16px;
+  margin-bottom: 16px;
+}
+
+.modal-auth-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* Empty State */
+.no-items {
+  text-align: center;
+  color: #6c757d;
+  font-size: 16px;
+  padding: 40px 20px;
+}
+
+.error {
+  text-align: center;
+  color: #dc3545;
+  font-size: 16px;
+  padding: 40px 20px;
+}
+
+/* Responsive Styles */
+@media screen and (max-width: 768px) {
+  .main {
+    padding: 20px;
+  }
+
+  .main h1 {
+    font-size: 32px;
+  }
+
+  .utensil {
+    font-size: 28px;
+  }
+
+  .menu-items {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-content {
+    margin: 60px auto;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .header {
+    padding: 0 20px;
+  }
+
+  .auth-buttons {
+    gap: 8px;
+  }
+
+  .signup-button {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .main h1 {
+    font-size: 28px;
+  }
+
+  .utensil {
+    font-size: 24px;
+  }
+
+  .category-header {
+    padding: 16px;
+  }
+
+  .category-header h2 {
+    font-size: 18px;
+  }
+
+  .item-image-container {
+    height: 200px;
+  }
+
+  .item-info h4 {
+    font-size: 20px;
+  }
+} 

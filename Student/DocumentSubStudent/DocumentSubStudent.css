@@ -7,7 +7,447 @@
 body {
   font-family: "Inter", sans-serif;
   min-height: 100vh;
-  background-color: #f8f5e1;
+  background-color: #f8f8f0;
+  color: #333;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+.signup-container {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 2rem 1rem;
+  position: relative;
+}
+
+.signup-left {
+  width: 100%;
+  max-width: 500px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 3rem;
+  z-index: 2;
+}
+
+.overlay {
+  display: none;
+}
+
+.welcome-text {
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  color: #376c03;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.logo-circle {
+  background-color: #376c03;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  width: clamp(6rem, 20vw, 10rem);
+  height: clamp(6rem, 20vw, 10rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2rem;
+  transition: transform 0.3s ease;
+}
+
+.logo-circle:hover {
+  transform: translateY(-5px);
+}
+
+.logo-image {
+  width: 85%;
+  height: 85%;
+  object-fit: contain;
+}
+
+.bottom-logos {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.bottom-logo {
+  width: clamp(2rem, 5vw, 3rem);
+  height: clamp(2rem, 5vw, 3rem);
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e8e8d0;
+  transition: transform 0.3s ease;
+}
+
+.bottom-logo:hover {
+  transform: translateY(-2px);
+}
+
+.signup-right {
+  width: 100%;
+  max-width: 800px;
+  background-color: white;
+  padding: 3rem 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e8e8d0;
+  position: relative;
+  z-index: 2;
+  margin-bottom: 2rem;
+}
+
+.form-container {
+  width: 100%;
+}
+
+.signup-title {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 700;
+  text-align: center;
+  color: #376c03;
+  margin-bottom: 2.5rem;
+}
+
+form fieldset {
+  border: none;
+  margin-bottom: 1.5rem;
+  padding: 0;
+}
+
+form legend {
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 1rem;
+  color: #376c03;
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 0.5rem;
+}
+
+input,
+select {
+  flex: 1;
+  padding: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+}
+
+#password-strength {
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 2rem;
+  gap: 1rem;
+}
+
+.next-button {
+  background-color: #396c03;
+  color: white;
+  border: none;
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.next-button:hover {
+  background-color: #2a5002;
+  transform: translateY(-2px);
+}
+
+.next-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.error-message {
+  color: #ef4444;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+  display: none;
+}
+
+.error-message.show {
+  display: block;
+}
+
+input[type="file"] {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: white;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  font-family: inherit;
+}
+
+input[type="file"]:focus {
+  outline: none;
+  border-color: #376c03;
+  box-shadow: 0 0 0 3px rgba(55, 108, 3, 0.1);
+}
+
+input[type="file"].hidden {
+  display: none;
+}
+
+.file-tag {
+  background-color: #e8f5e9;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  border: 1px solid #e8e8d0;
+}
+
+.file-tag button.remove-button {
+  background: none;
+  border: none;
+  color: #c0392b;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 4px;
+  transition: background-color 0.3s ease;
+}
+
+.file-tag button.remove-button:hover {
+  background-color: rgba(192, 57, 43, 0.1);
+}
+
+/* Clean back button styling - no borders, no background */
+.back-button {
+  background: none;
+  color: #6c757d;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.back-button:hover {
+  color: #495057;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.back-button:focus {
+  outline: 2px solid #0066cc;
+  outline-offset: 2px;
+}
+
+/* Add arrow icon using CSS */
+.back-button::before {
+  content: "←";
+  font-size: 16px;
+  font-weight: normal;
+  line-height: 1;
+}
+
+.cancel-button {
+  background: none;
+  color: #6c757d;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.cancel-button:hover {
+  color: #495057;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.cancel-button:focus {
+  outline: 2px solid #0066cc;
+  outline-offset: 2px;
+}
+
+/* Add arrow icon using CSS */
+.cancel-button::before {
+  content: "←";
+  font-size: 16px;
+  font-weight: normal;
+  line-height: 1;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 1s ease-in-out infinite;
+  margin-right: 0.5rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Mobile optimizations */
+@media screen and (max-width: 768px) {
+  .signup-container {
+    padding: 1.5rem 0.75rem;
+  }
+
+  .signup-right {
+    padding: 2rem 1.5rem;
+    margin: 0 0.5rem 2rem 0.5rem;
+  }
+
+  .welcome-text {
+    margin-bottom: 1rem;
+  }
+
+  .logo-circle {
+    margin-bottom: 1.5rem;
+  }
+
+  .bottom-logos {
+    margin-bottom: 2rem;
+    gap: 1rem;
+  }
+
+  .signup-title {
+    margin-bottom: 2rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.25rem;
+  }
+
+  .form-actions {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .next-button,
+  .cancel-button,
+  .back-button {
+    width: 100%;
+  }
+}
+
+/* Small mobile devices */
+@media screen and (max-width: 480px) {
+  .signup-container {
+    padding: 1rem 0.5rem;
+  }
+
+  .signup-right {
+    padding: 1.5rem 1rem;
+  }
+}
+
+/* Very small devices */
+@media screen and (max-width: 360px) {
+  .logo-circle {
+    width: 5rem;
+    height: 5rem;
+  }
+
+  .bottom-logo {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .signup-right {
+    padding: 1.25rem 0.75rem;
+  }
+}
+
+/* Touch-friendly improvements */
+@media (hover: none) {
+  .next-button,
+  .cancel-button,
+  .back-button {
+    padding: 12px 16px;
+  }
+}
+
+/* Ensure minimum tap target size for accessibility */
+button,
+a,
+input {
+  min-height: 44px;
+}
+
+/* Improve focus states for accessibility */
+button:focus,
+a:focus,
+input:focus {
+  outline: 2px solid #0066cc;
+  outline-offset: 2px;
+}
+
+/* Add support for reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 .exit-button {
@@ -27,276 +467,3 @@ body {
 .exit-button:hover {
   background-color: #2a5002;
 }
-
-.signup-container {
-  display: flex;
-  flex-direction: row;
-  height: 100vh;
-  width: 100%;
-  overflow: hidden;
-}
-
-.signup-left {
-  width: 40%;
-  position: relative;
-  background-color: #f8f5e1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  overflow: hidden;
-}
-
-.overlay {
-  position: absolute;
-  inset: 0;
-  background-color: #376C03;
-  opacity: 0.6;
-  z-index: 1;
-}
-
-.welcome-text {
-  font-size: 2.25rem;
-  font-weight: 700;
-  margin-bottom: 2rem;
-  color: black;
-  position: relative;
-  z-index: 2;
-  text-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);
-  margin-top: -32px;
-}
-
-.logo-circle {
-  position: relative;
-  z-index: 2;
-  background-color: #4a772f;
-  border-radius: 9999px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
-              0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  width: 16rem;
-  height: 16rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.logo-image {
-  width: 14rem;
-  height: auto;
-}
-
-.bottom-logos {
-  position: absolute;
-  bottom: 1.5rem;
-  left: 1.5rem;
-  display: flex;
-  gap: 1rem;
-  z-index: 2;
-}
-
-.bottom-logo {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.signup-right {
-  width: 60%;
-  background-color: #f0faee;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: center;
-  position: relative;
-  overflow-y: auto;
-  max-height: 100vh;
-  padding: 2rem;
-  box-sizing: border-box;
-}
-
-.form-container {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  width: 100%;
-  max-width: 700px;
-}
-
-.signup-title {
-  font-size: 2rem;
-  margin-bottom: 1rem;
-  font-weight: 600;
-}
-
-form fieldset {
-  border: none;
-  margin-bottom: 1.5rem;
-}
-
-form legend {
-  font-weight: 600;
-  font-size: 1.1rem;
-  margin-bottom: 0.5rem;
-}
-
-.form-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-input, select {
-  flex: 1;
-  padding: 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  margin-bottom: 0.75rem;
-  font-size: 1rem;
-}
-
-#password-strength {
-  margin-bottom: 0.75rem;
-  font-size: 0.9rem;
-  color: #555;
-}
-
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.next-button {
-  margin-left: 20px;
-  background-color: #396c03;
-  color: white;
-  border: none;
-  padding: 0.75rem 2rem;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.3s ease;
-}
-
-.next-button:hover {
-  background-color: #2a5002;
-}
-
-.required {
-  color: red;
-  margin-left: 2px;
-}
-
-.error-message {
-  color: red;
-  font-size: 0.85rem;
-  margin-top: 4px;
-}
-
-input[type="file"] {
-  padding: 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  width: 100%;
-  font-size: 1rem;
-  background-color: #fff;
-}
-
-.file-display {
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
-  color: #333;
-}
-
-.file-display button {
-  margin-left: 10px;
-  color: red;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-
-.custom-file-input {
-  position: relative;
-  margin-bottom: 1rem;
-}
-
-.file-display {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  background-color: #fff;
-  cursor: pointer;
-  font-size: 1rem;
-}
-
-.file-display:hover {
-  border-color: #999;
-}
-
-.file-display span {
-  flex-grow: 1;
-  color: #666;
-}
-
-.file-display span.selected {
-  color: #000;
-  font-weight: 500;
-}
-
-.remove-btn {
-  background: none;
-  border: none;
-  color: #a00;
-  font-size: 1.25rem;
-  cursor: pointer;
-  padding-left: 10px;
-}
-
-input[type="file"].hidden {
-  display: none;
-}
-
-.file-tag {
-  background-color: #e4f0d0;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.file-tag button.remove-button {
-  background: none;
-  border: none;
-  color: #c0392b;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.cancel-button {
-  margin-left: 20px;
-  background-color: #396c03;
-  color: white;
-  border: none;
-  padding: 0.75rem 2rem;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.3s ease;
-  text-decoration: none;
-}
-
-.cancel-button:hover {
-  background-color: #2a5002;
-}
-
