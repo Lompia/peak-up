@@ -23,26 +23,26 @@ let filteredOrders = [];
 // Initialize auth state
 initializeAuthState((user) => {
   // Load orders when user is authenticated
-  loadOrders();
+  fetchAndSetOrders();
 });
 
-// Load orders
-function loadOrders() {
+// Fetch orders and update UI/statistics
+function fetchAndSetOrders() {
   const ordersQuery = query(
     collection(db, 'orders'),
     orderBy('createdAt', 'desc')
   );
 
   onSnapshot(ordersQuery, (snapshot) => {
-    const ordersList = document.querySelector('.orders-list');
-    if (!ordersList) return;
-
-    ordersList.innerHTML = '';
-    snapshot.forEach(doc => {
-      const order = doc.data();
-      const orderItem = createOrderItem(doc.id, order);
-      ordersList.appendChild(orderItem);
+    allOrders = [];
+    snapshot.forEach(docSnap => {
+      const order = docSnap.data();
+      order.id = docSnap.id;
+      allOrders.push(order);
     });
+    // Apply filters and update UI
+    applyFilters();
+    loadOrderStatistics();
   });
 }
 
@@ -194,20 +194,29 @@ function setupEventListeners() {
 // Initialize page when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
-  loadOrders();
+  // fetchAndSetOrders(); // Already called in auth state callback
 });
 
 // Load order statistics
 async function loadOrderStatistics() {
   try {
+    // Fetch real pending orders count for faculty and students
+    const pendingFaculty = allOrders.filter(order => order.status === 'pending' && order.userType === 'faculty').length;
+    const pendingStudents = allOrders.filter(order => order.status === 'pending' && order.userType === 'student').length;
+    const totalPending = pendingFaculty + pendingStudents;
+
     const stats = {
-      pending: allOrders.filter(order => order.status === 'pending').length,
+      pending: totalPending,
       preparing: allOrders.filter(order => order.status === 'preparing').length,
       ready: allOrders.filter(order => order.status === 'ready').length,
       completed: allOrders.filter(order => order.status === 'completed').length
     };
 
     updateStatisticsUI(stats);
+
+    // Optionally, you can display breakdown if needed:
+    // document.querySelector('.stat-value[data-type="pending-faculty"]').textContent = pendingFaculty;
+    // document.querySelector('.stat-value[data-type="pending-student"]').textContent = pendingStudents;
   } catch (error) {
     console.error('Error loading statistics:', error);
   }
