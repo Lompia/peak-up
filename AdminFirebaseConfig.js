@@ -30,9 +30,10 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Auth state observer
+// Auth state check
 export function initializeAuthState(callback) {
-  return onAuthStateChanged(auth, (user) => {
+  // Use onAuthStateChanged but only for the initial check
+  const unsubscribe = onAuthStateChanged(auth, (user) => {
     if (user) {
       // User is signed in
       callback(user);
@@ -40,6 +41,8 @@ export function initializeAuthState(callback) {
       // User is signed out
       window.location.href = 'LandingPage.html';
     }
+    // Unsubscribe after the first check
+    unsubscribe();
   });
 }
 

@@ -1,4 +1,4 @@
-import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, limit } from './AdminFirebaseConfig.js';
+import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, limit, getDocs } from './AdminFirebaseConfig.js';
 import { initializeNotifications } from './AdminNotifications.js';
 
 // DOM Elements
@@ -20,111 +20,131 @@ initializeAuthState((user) => {
 });
 
 // Load admin data
-function loadAdminData(user) {
-  // Load statistics
-  loadStatistics();
-  
-  // Load recent activity
-  loadRecentActivity();
-  
-  // Load system status
-  loadSystemStatus();
-  
-  // Initialize notifications
-  initializeNotifications();
+async function loadAdminData(user) {
+  try {
+    // Load statistics
+    await loadStatistics();
+    
+    // Load recent activity
+    await loadRecentActivity();
+    
+    // Load system status
+    loadSystemStatus();
+    
+    // Initialize notifications
+    initializeNotifications();
+  } catch (error) {
+    console.error("Error loading admin data:", error);
+  }
 }
 
 // Load statistics
-function loadStatistics() {
+async function loadStatistics() {
   try {
-    // Query orders collection
+    // Simple queries without any filters or ordering
     const ordersQuery = query(collection(db, 'orders'));
-    const usersQuery = query(collection(db, 'students'));
+    const studentsQuery = query(collection(db, 'students'));
+    const facultyQuery = query(collection(db, 'faculty'));
     const vendorsQuery = query(collection(db, 'vendors'));
+    const billingQuery = query(collection(db, 'billing'));
 
-    // Listen for orders changes
-    onSnapshot(ordersQuery, 
-      (snapshot) => {
-        const totalOrders = snapshot.size;
-        const todayOrders = snapshot.docs.filter(doc => {
-          const orderDate = doc.data().createdAt?.toDate();
-          return orderDate && isToday(orderDate);
-        }).length;
+    // Get all data at once
+    const [ordersSnapshot, studentsSnapshot, facultySnapshot, vendorsSnapshot, billingSnapshot] = await Promise.all([
+      getDocs(ordersQuery),
+      getDocs(studentsQuery),
+      getDocs(facultyQuery),
+      getDocs(vendorsQuery),
+      getDocs(billingQuery)
+    ]);
 
-        // Update UI
-        updateStatisticsUI({
-          totalOrders,
-          todayOrders,
-          activeUsers: 0, // Will be updated by users query
-          vendorStatus: 'Active' // Will be updated by vendors query
-        });
-      },
-      (error) => {
-        console.error("Error loading orders:", error);
-        updateStatisticsUI({
-          totalOrders: 0,
-          todayOrders: 0,
-          activeUsers: 0,
-          vendorStatus: 'Error'
-        });
-      }
-    );
+    // Calculate statistics
+    const totalOrders = ordersSnapshot.docs.filter(doc => {
+      const status = doc.data().status;
+      return ['pending', 'preparing', 'ready'].includes(status);
+    }).length;
 
-    // Listen for users changes
-    onSnapshot(usersQuery, 
-      (snapshot) => {
-        const activeUsers = snapshot.size;
-        updateStatisticsUI({
-          activeUsers
-        });
-      },
-      (error) => {
-        console.error("Error loading users:", error);
-        updateStatisticsUI({
-          activeUsers: 0
-        });
-      }
-    );
+    const todayOrders = ordersSnapshot.docs.filter(doc => {
+      const orderDate = doc.data().createdAt?.toDate();
+      return orderDate && isToday(orderDate);
+    }).length;
 
-    // Listen for vendors changes
-    onSnapshot(vendorsQuery, 
-      (snapshot) => {
-        const vendorStatus = snapshot.size > 0 ? 'Active' : 'Inactive';
-        updateStatisticsUI({
-          vendorStatus
-        });
-      },
-      (error) => {
-        console.error("Error loading vendors:", error);
-        updateStatisticsUI({
-          vendorStatus: 'Error'
-        });
-      }
-    );
+    const studentCount = studentsSnapshot.size;
+    const facultyCount = facultySnapshot.size;
+    const vendorStatus = vendorsSnapshot.size > 0 ? 'Active' : 'Inactive';
+
+    // Calculate total revenue from billing
+    const totalRevenue = billingSnapshot.docs.reduce((sum, doc) => {
+      const amount = doc.data().totalAmount || 0;
+      return sum + amount;
+    }, 0);
+
+    // Update UI with all statistics
+    updateStatisticsUI({
+      totalOrders,
+      todayOrders,
+      activeUsers: studentCount + facultyCount,
+      vendorStatus,
+      totalRevenue
+    });
+
+    // Log the counts for debugging
+    console.log('Orders by status:', {
+      pending: ordersSnapshot.docs.filter(doc => doc.data().status === 'pending').length,
+      preparing: ordersSnapshot.docs.filter(doc => doc.data().status === 'preparing').length,
+      ready: ordersSnapshot.docs.filter(doc => doc.data().status === 'ready').length,
+      total: totalOrders
+    });
+
+    console.log('Total Revenue:', totalRevenue);
+
   } catch (error) {
     console.error("Error in loadStatistics:", error);
+    // Update UI with error state
+    updateStatisticsUI({
+      totalOrders: 0,
+      todayOrders: 0,
+      activeUsers: 0,
+      vendorStatus: 'Error',
+      totalRevenue: 0
+    });
   }
 }
 
 // Update statistics UI
 function updateStatisticsUI(data) {
-  const totalOrdersEl = document.querySelector('.stat-value:nth-child(1)');
-  const activeUsersEl = document.querySelector('.stat-value:nth-child(2)');
-  const vendorStatusEl = document.querySelector('.stat-value:nth-child(3)');
-
+  // Update total orders
+  const totalOrdersEl = document.querySelector('.stat-card:nth-child(1) .stat-value');
   if (totalOrdersEl && data.totalOrders !== undefined) {
     totalOrdersEl.textContent = data.totalOrders;
   }
+
+  // Update active users
+  const activeUsersEl = document.querySelector('.stat-card:nth-child(2) .stat-value');
   if (activeUsersEl && data.activeUsers !== undefined) {
     activeUsersEl.textContent = data.activeUsers;
   }
+
+  // Update vendor status
+  const vendorStatusEl = document.querySelector('.stat-card:nth-child(3) .stat-value');
   if (vendorStatusEl && data.vendorStatus !== undefined) {
     vendorStatusEl.textContent = data.vendorStatus;
+  }
+
+  // Update total revenue
+  const totalRevenueEl = document.querySelector('.stat-card:nth-child(4) .stat-value');
+  if (totalRevenueEl && data.totalRevenue !== undefined) {
+    totalRevenueEl.textContent = `₱${data.totalRevenue.toFixed(2)}`;
+  }
+
+  // Hide the change indicator for total orders
+  const changeElement = document.querySelector('.stat-card:nth-child(1) .stat-change');
+  if (changeElement) {
+    changeElement.style.display = 'none';
   }
 }
 
 // Load recent activity
-function loadRecentActivity() {
+async function loadRecentActivity() {
   try {
     const activityQuery = query(
       collection(db, 'orders'),
@@ -132,33 +152,27 @@ function loadRecentActivity() {
       limit(5)
     );
 
-    onSnapshot(activityQuery, 
-      (snapshot) => {
-        const activityList = document.querySelector('.activity-list');
-        if (!activityList) return;
+    const snapshot = await getDocs(activityQuery);
+    const activityList = document.querySelector('.activity-list');
+    if (!activityList) return;
 
-        activityList.innerHTML = '';
-        snapshot.forEach(doc => {
-          const order = doc.data();
-          const activityItem = createActivityItem({
-            type: 'order',
-            id: doc.id,
-            text: `New order from ${order.customerName}`,
-            time: order.createdAt
-          });
-          activityList.appendChild(activityItem);
-        });
-      },
-      (error) => {
-        console.error("Error loading recent activity:", error);
-        const activityList = document.querySelector('.activity-list');
-        if (activityList) {
-          activityList.innerHTML = '<div class="activity-item">Error loading activity</div>';
-        }
-      }
-    );
+    activityList.innerHTML = '';
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      const activityItem = createActivityItem({
+        type: 'order',
+        id: doc.id,
+        text: `New order from ${order.customerName}`,
+        time: order.createdAt
+      });
+      activityList.appendChild(activityItem);
+    });
   } catch (error) {
-    console.error("Error in loadRecentActivity:", error);
+    console.error("Error loading recent activity:", error);
+    const activityList = document.querySelector('.activity-list');
+    if (activityList) {
+      activityList.innerHTML = '<div class="activity-item">Error loading activity</div>';
+    }
   }
 }
 
@@ -333,4 +347,39 @@ actionCards.forEach(card => {
         break;
     }
   });
+});
+
+// Function to count total orders
+async function countTotalOrders() {
+  try {
+    const ordersRef = collection(db, 'orders');
+    const statuses = ['pending', 'preparing', 'ready'];
+    let totalOrders = 0;
+
+    // Count orders for each status
+    for (const status of statuses) {
+      const q = query(ordersRef, where('status', '==', status));
+      const querySnapshot = await getDocs(q);
+      totalOrders += querySnapshot.size;
+    }
+
+    // Update the total orders display
+    const totalOrdersElement = document.querySelector('.stat-card:nth-child(1) .stat-value');
+    if (totalOrdersElement) {
+      totalOrdersElement.textContent = totalOrders;
+    }
+
+    // Hide the change indicator
+    const changeElement = document.querySelector('.stat-card:nth-child(1) .stat-change');
+    if (changeElement) {
+      changeElement.style.display = 'none';
+    }
+  } catch (error) {
+    console.error('Error counting orders:', error);
+  }
+}
+
+// Call the function when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+  countTotalOrders();
 }); 
