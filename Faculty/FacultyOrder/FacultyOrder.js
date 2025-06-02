@@ -654,7 +654,7 @@ function initializeOrderPage(auth, db) {
     }, 5000);
   }
 
-  // Function to display receipts grouped by date
+  // Function to display all receipts in a single grid
   function displayReceipts(docs, container, db) {
     container.innerHTML = '' // Clear loading indicator
 
@@ -669,109 +669,132 @@ function initializeOrderPage(auth, db) {
       return
     }
 
-    // Group orders by date
-    const ordersByDate = {}
-    
-    docs.forEach(doc => {
-      const order = { id: doc.id, ...doc.data() }
-      const orderDate = order.createdAt ? order.createdAt.toDate() : new Date()
-      
-      // Format date as YYYY-MM-DD for grouping
-      const dateKey = orderDate.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric'
-      })
-      
-      if (!ordersByDate[dateKey]) {
-        ordersByDate[dateKey] = []
-      }
-      
-      ordersByDate[dateKey].push(order)
-    })
-    
     // Create a container for all receipts
     const receiptsContainer = document.createElement('div')
     receiptsContainer.className = 'receipts-container'
     
-    // Sort dates in descending order (newest first)
-    const sortedDates = Object.keys(ordersByDate).sort((a, b) => {
-      return new Date(b) - new Date(a)
+    // Create a single grid for all receipts
+    const receiptsGrid = document.createElement('div')
+    receiptsGrid.className = 'receipts-grid'
+    
+    // Sort all receipts by date (newest first)
+    const sortedReceipts = [...docs]
+      .map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        _sortDate: doc.data().createdAt ? doc.data().createdAt.toDate() : new Date()
+      }))
+      .sort((a, b) => b._sortDate - a._sortDate)
+    
+    // Create and append all receipt cards to the grid
+    sortedReceipts.forEach(order => {
+      const receiptCard = createReceiptCard(order)
+      if (receiptCard) {
+        receiptsGrid.appendChild(receiptCard)
+      }
     })
     
-    // Create sections for each date
-    sortedDates.forEach(dateKey => {
-      // Create date header
-      const dateHeader = document.createElement('div')
-      dateHeader.className = 'receipts-date-header'
-      dateHeader.textContent = dateKey
-      receiptsContainer.appendChild(dateHeader)
-      
-      // Create order cards for this date
-      const ordersForDate = ordersByDate[dateKey]
-      ordersForDate.forEach(order => {
-        const receiptCard = createReceiptCard(order)
-        if (receiptCard) {
-          receiptsContainer.appendChild(receiptCard)
-        }
-      })
-    })
-    
+    // Add the grid to the container
+    receiptsContainer.appendChild(receiptsGrid)
     container.appendChild(receiptsContainer)
   }
 
   // Function to create a receipt card
   function createReceiptCard(order) {
-    // Create receipt card element
+    // Create receipt container
+    const container = document.createElement('div')
+    container.className = 'receipt-container'
+    
+    // Format order date for display
+    const orderDate = order.createdAt ? order.createdAt.toDate() : new Date()
+    const formattedDate = orderDate.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    })
+    
+    // Create date header
+    const dateHeader = document.createElement('div')
+    dateHeader.className = 'receipt-date-header'
+    dateHeader.textContent = formattedDate
+    container.appendChild(dateHeader)
+    
+    // Create receipt card
     const card = document.createElement('div')
     card.className = 'receipt-card'
     
-    // Format order date
-    const orderDate = order.createdAt ? order.createdAt.toDate() : new Date()
-    const formattedDate = orderDate.toLocaleDateString('en-US', {
+    // Format order date and time for display in card
+    const formattedDateTime = orderDate.toLocaleString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       hour12: true
     })
     
-    // Calculate total amount
+    // Calculate total amount and prepare items HTML
     let totalAmount = 0
+    let totalItems = 0
     let itemsHtml = ''
     
     if (order.items && order.items.length > 0) {
-      order.items.forEach(item => {
-        const itemTotal = item.price * item.quantity
+      totalItems = order.items.reduce((sum, item) => sum + (item.quantity || 0), 0)
+      
+      itemsHtml = order.items.map(item => {
+        const itemTotal = (item.price || 0) * (item.quantity || 0)
         totalAmount += itemTotal
-        
-        itemsHtml += `
-          <div class="receipt-item">
-            <div class="item-name">${item.quantity}x ${item.name}</div>
-            <div class="item-price">₱${itemTotal.toFixed(2)}</div>
+        return `
+          <div class="receipt-item-row">
+            <div class="receipt-item-name">${item.quantity}x ${item.name}</div>
+            <div class="receipt-item-price">₱${itemTotal.toFixed(2)}</div>
           </div>
         `
-      })
+      }).join('')
     }
+    
+    // Format total amount with 2 decimal places
+    const formattedTotal = totalAmount.toFixed(2)
+    
+    // Get display order number
+    const displayOrderNumber = order.orderNumber || order.id.substring(0, 6).toUpperCase()
     
     // Set the card HTML
     card.innerHTML = `
-      <div class="receipt-header">
-        <div class="receipt-title">Order #${order.id.substring(0, 6).toUpperCase()}</div>
-        <div class="receipt-status">COMPLETED</div>
-        <div class="receipt-date">${formattedDate}</div>
+      <div class="receipt-card-content">
+        <div class="receipt-header">
+          <div class="receipt-title">Order #${displayOrderNumber}</div>
+          <div class="receipt-status">
+            <span class="status-badge">Completed</span>
+          </div>
+        </div>
+        <div class="receipt-body">
+          <div class="receipt-divider"></div>
+          <div class="receipt-info-row">
+            <span>Date & Time</span>
+            <span>${formattedDateTime}</span>
+          </div>
+          <div class="receipt-info-row">
+            <span>Item${totalItems !== 1 ? 's' : ''}</span>
+            <span>${totalItems}</span>
+          </div>
+          <div class="receipt-items">
+            ${itemsHtml}
+          </div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-total-row">
+            <span>Total</span>
+            <span>₱${formattedTotal}</span>
+          </div>
+        </div>
       </div>
-      <div class="receipt-body">
-        ${itemsHtml}
-      </div>
-      <div class="receipt-footer">
-      <div class="receipt-total">
-        <span>Total Amount:</span>
-        <span class="receipt-amount" style="color: green;">₱${totalAmount.toFixed(2)}</span>
-      </div>
-    </div>
     `
     
-    return card
+    // Add card to container
+    container.appendChild(card)
+    
+    return container
   }
 
   // Function to show message toast
