@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Partners - Peak Up</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="LandingPage.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        .partners-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 0;
+        }
+
+        .partner-section {
+            margin-bottom: 3rem;
+        }
+
+        .partner-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .partner-card {
+            background-color: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            padding: 2rem;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .partner-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .partner-logo {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            margin-bottom: 1.5rem;
+        }
+
+        .partner-name {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .partner-description {
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .partners-intro {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto 3rem;
+        }
+
+        .partners-intro p {
+            color: var(--text-color);
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .page-title {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo-container">
+            <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+        </div>
+
+        <div class="nav-container">
+            <nav class="main-nav">
+                <a href="#" class="nav-link">About us</a>
+                <a href="#" class="nav-link">Contact Us</a>
+            </nav>
+            <div class="auth-buttons">
+                <button class="login-button">
+                    Log In
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </button>
+                <button class="signup-button">Sign Up</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <h1 class="page-title">Our Partners</h1>
+            
+            <div class="partners-intro">
+                <p>We are proud to collaborate with these esteemed institutions to provide the best campus food ordering experience.</p>
+            </div>
+
+            <div class="partners-content">
+                <div class="partner-section">
+                    <div class="partner-grid">
+                        <div class="partner-card">
+                            <img src="finalassets/ustplogopng.png" alt="USTP Logo" class="partner-logo">
+                            <h2 class="partner-name">University of Science and Technology of Southern Philippines</h2>
+                            <p class="partner-description">USTP is our primary partner, providing the campus infrastructure and support for our food ordering system. Their commitment to innovation and student welfare makes them an invaluable partner in our mission to improve campus dining experiences.</p>
+                        </div>
+
+                        <div class="partner-card">
+                            <img src="finalassets/faspec.jpg" alt="FASPeCC Logo" class="partner-logo">
+                            <h2 class="partner-name">USTP-FASPeCC</h2>
+                            <p class="partner-description">The Faculty Association of Science and Engineering Computing and Communications (FASPeCC) plays a crucial role in supporting our technological initiatives and ensuring seamless integration of our system within the campus environment.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div class="container">
+        <footer class="footer">
+            <div class="footer-top">
+                <div class="footer-logo">
+                    <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="footer-logo-img">
+                </div>
+                
+                <div class="footer-links">
+                    <div class="footer-column">
+                        <h3>Contact us</h3>
+                        <ul>
+                            <li>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                                USTP CDO Campus
+                            </li>
+                            <li>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                                </svg>
+                                09936200570
+                            </li>
+                            <li>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                    <polyline points="22,6 12,13 2,6"></polyline>
+                                </svg>
+                                peak.up05@gmail.com
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h3>Links</h3>
+                        <ul>
+                            <li><a href="index.html">About Us</a></li>
+                            <li><a href="index.html">Our Menu</a></li>
+                            <li><a href="FAQ.html">FAQ</a></li>
+                            <li><a href="Team.html">Team</a></li>
+                        </ul>
+                    </div>
+                    
+                    <div class="footer-column">
+                        <h3>Partners</h3>
+                        <div class="footer-partners">
+                            <img src="finalassets/ustplogopng.png" alt="USTP Logo">
+                            <img src="finalassets/faspec.jpg" alt="FASPeCC Logo">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2025 Peak-Up. All rights reserved.</p>
+                <div class="footer-bottom-links">
+                    <a href="PrivacyPolicy.html">Privacy Policy</a>
+                    <a href="TermsOfUse.html">Terms of Use</a>
+                    <a href="Partner.html">Partner</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="LandingPage.js"></script>
+</body>
+</html> 
