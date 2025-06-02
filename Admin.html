@@ -10,6 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+  <!-- CORS Warning Banner (for debugging only, remove in production) -->
+  <div style="background: #ffcccc; color: #900; padding: 10px; text-align: center; font-weight: bold;">
+    Warning: CORS error detected when connecting to Firestore. Check your Firebase project and hosting configuration.
+  </div>
   <div class="dashboard-container">
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
@@ -98,7 +102,7 @@
             </div>
             <div class="stat-info">
               <h3>Active Users</h3>
-              <p class="stat-value">0</p>
+              <p class="stat-value" id="active-users-count">0</p>
               <p class="stat-change positive" style="display: none;">+8.3% from last month</p>
             </div>
           </div>
@@ -281,6 +285,31 @@
       initializeSignOut();
     });
   </script>
+  <script type="module">
+    // Fetch and display total active users from faculty and student collections
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getFirestore, collection, getCountFromServer } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+    import { firebaseConfig } from './firebaseConfig.js'; // Make sure this file exports your config
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function updateActiveUsersCount() {
+      try {
+        const [facultySnap, studentSnap] = await Promise.all([
+          getCountFromServer(collection(db, "faculty")),
+          getCountFromServer(collection(db, "student"))
+        ]);
+        const total = facultySnap.data().count + studentSnap.data().count;
+        document.getElementById('active-users-count').textContent = total;
+      } catch (err) {
+        console.error("Error fetching user counts:", err);
+        document.getElementById('active-users-count').textContent = "N/A";
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', updateActiveUsersCount);
+  </script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const menuToggle = document.getElementById('menuToggle');
@@ -353,5 +382,9 @@
       sidebar.classList.toggle('active');
     });
   </script>
+  <!--
+    NOTE: CORS errors must be resolved in your Firebase project settings or backend.
+    This warning is for development/debugging only.
+  -->
 </body>
-</html> 
+</html>
