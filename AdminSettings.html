@@ -270,6 +270,7 @@
 
   <!-- Scripts -->
   <script type="module" src="AdminSettings.js"></script>
+  <script type="module" src="AdminNotifications.js"></script>
   <script type="module">
     import { initializeSignOut } from './AdminSignOut.js';
     document.addEventListener('DOMContentLoaded', () => {
@@ -325,7 +326,7 @@
       // Handle signout
       signoutButton.addEventListener('click', () => {
         auth.signOut().then(() => {
-          window.location.href = 'LandingPage.html';
+          window.location.href = 'index.html';
         }).catch((error) => {
           console.error("Error signing out:", error);
         });

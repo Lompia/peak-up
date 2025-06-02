@@ -1,22 +1,5 @@
 // Import necessary modules
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs, doc, deleteDoc, updateDoc, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-// Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyDxXxXxXxXxXxXxXxXxXxXxXxXxXxXxXxX",
-  authDomain: "peakup-xxxxx.firebaseapp.com",
-  projectId: "peakup-xxxxx",
-  storageBucket: "peakup-xxxxx.appspot.com",
-  messagingSenderId: "xxxxxxxxxxxx",
-  appId: "1:xxxxxxxxxxxx:web:xxxxxxxxxxxxxxxxxxxx"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, getDocs, updateDoc, doc } from './AdminFirebaseConfig.js';
 
 // DOM Elements
 const userSearch = document.getElementById('userSearch');
@@ -42,8 +25,11 @@ let currentUser = null;
 let users = [];
 let pendingUsers = [];
 
-// Check authentication state
-
+// Initialize auth state
+initializeAuthState((user) => {
+  // Load data when user is authenticated
+  initializePage();
+});
 
 // Initialize page
 async function initializePage() {
@@ -66,7 +52,7 @@ async function loadStats() {
       newUsers: 0
     };
 
-    const usersSnapshot = await getDocs(collection(db, 'users'));
+    const usersSnapshot = await getDocs(collection(db, 'students'));
     usersSnapshot.forEach(doc => {
       const userData = doc.data();
       stats.totalUsers++;
@@ -135,45 +121,35 @@ function updateStatsDisplay(stats) {
 }
 
 // Load users
-async function loadUsers() {
-  try {
-    const usersSnapshot = await db.collection('users').get();
-    const usersGrid = document.getElementById('usersGrid');
-    usersGrid.innerHTML = '';
+function loadUsers() {
+  const usersQuery = query(
+    collection(db, 'students'),
+    orderBy('createdAt', 'desc')
+  );
 
-    usersSnapshot.forEach(doc => {
-      const user = doc.data();
-      const userCard = createUserCard(doc.id, user);
-      usersGrid.appendChild(userCard);
+  onSnapshot(usersQuery, (snapshot) => {
+    users = [];
+    snapshot.forEach(doc => {
+      users.push({ id: doc.id, ...doc.data() });
     });
-
-    // Apply initial filters
-    filterUsers();
-  } catch (error) {
-    console.error('Error loading users:', error);
-    showMessage('Error loading users. Please try again.', 'error');
-  }
+    renderUsers();
+  });
 }
 
 // Load pending approvals
-async function loadPendingApprovals() {
-  try {
-    const pendingQuery = query(
-      collection(db, 'users'),
-      where('status', '==', 'pending')
-    );
-    
-    onSnapshot(pendingQuery, (snapshot) => {
-      pendingUsers = [];
-      snapshot.forEach(doc => {
-        pendingUsers.push({ id: doc.id, ...doc.data() });
-      });
-      
-      renderPendingApprovals();
+function loadPendingApprovals() {
+  const pendingQuery = query(
+    collection(db, 'students'),
+    where('status', '==', 'pending')
+  );
+  
+  onSnapshot(pendingQuery, (snapshot) => {
+    pendingUsers = [];
+    snapshot.forEach(doc => {
+      pendingUsers.push({ id: doc.id, ...doc.data() });
     });
-  } catch (error) {
-    console.error('Error loading pending approvals:', error);
-  }
+    renderPendingApprovals();
+  });
 }
 
 // Render users
@@ -183,11 +159,11 @@ function renderUsers() {
   usersGrid.innerHTML = filteredUsers.map(user => `
     <div class="user-card">
       <div class="user-header">
-        <img src="${user.photoURL || 'https://via.placeholder.com/60'}" alt="${user.displayName}" class="user-avatar">
+        <img src="${user.photoURL || 'https://via.placeholder.com/60'}" alt="${user.name}" class="user-avatar">
         <div class="user-info">
-          <h4>${user.displayName}</h4>
+          <h4>${user.name}</h4>
           <p>${user.email}</p>
-          <span class="user-type ${user.userType}">${user.userType}</span>
+          <span class="user-type">Student</span>
           <span class="user-status status-${user.status}">${user.status}</span>
         </div>
       </div>
@@ -232,11 +208,10 @@ function renderPendingApprovals() {
       ${pendingUsers.map(user => `
         <div class="approval-item">
           <div class="approval-user-info">
-            <img src="${user.photoURL || 'https://via.placeholder.com/48'}" alt="${user.displayName}" class="user-avatar">
+            <img src="${user.photoURL || 'https://via.placeholder.com/48'}" alt="${user.name}" class="user-avatar">
             <div class="user-details">
-              <h3>${user.displayName}</h3>
+              <h3>${user.name}</h3>
               <p class="user-email">${user.email}</p>
-              <p class="user-type">${user.userType}</p>
             </div>
           </div>
           <div class="approval-actions">
@@ -255,167 +230,137 @@ function renderPendingApprovals() {
 
 // Filter users
 function filterUsers() {
-  const userTypeFilter = document.getElementById('userTypeFilter').value;
-  const statusFilter = document.getElementById('statusFilter').value;
-  const userCards = document.querySelectorAll('.user-card');
+  const searchTerm = userSearch.value.toLowerCase();
+  const typeFilter = userTypeFilter.value;
+  const statusFilterValue = statusFilter.value;
 
-  userCards.forEach(card => {
-    const userType = card.querySelector('.user-type').textContent.toLowerCase();
-    const status = card.querySelector('.user-status').textContent.toLowerCase();
-    
-    const typeMatch = userTypeFilter === 'all' || userType === userTypeFilter;
-    const statusMatch = statusFilter === 'all' || status.includes(statusFilter);
-    
-    card.style.display = typeMatch && statusMatch ? 'flex' : 'none';
+  return users.filter(user => {
+    const matchesSearch = user.name.toLowerCase().includes(searchTerm) ||
+                         user.email.toLowerCase().includes(searchTerm);
+    const matchesType = typeFilter === 'all' || user.userType === typeFilter;
+    const matchesStatus = statusFilterValue === 'all' || user.status === statusFilterValue;
+
+    return matchesSearch && matchesType && matchesStatus;
   });
 }
 
 // Setup event listeners
 function setupEventListeners() {
-  // Filter event listeners
-  document.getElementById('userTypeFilter').addEventListener('change', filterUsers);
-  document.getElementById('statusFilter').addEventListener('change', filterUsers);
+  // Search and filter inputs
+  userSearch.addEventListener('input', () => renderUsers());
+  userTypeFilter.addEventListener('change', () => renderUsers());
+  statusFilter.addEventListener('change', () => renderUsers());
 
-  // Initialize filters
-  filterUsers();
+  // Modal close button
+  closeModal.addEventListener('click', () => {
+    userDetailsModal.style.display = 'none';
+  });
+
+  // Sign out modal
+  sidebarSignout.addEventListener('click', () => {
+    signoutModal.style.display = 'flex';
+  });
+
+  cancelSignout.addEventListener('click', () => {
+    signoutModal.style.display = 'none';
+  });
+
+  confirmSignout.addEventListener('click', () => {
+    window.location.href = 'login.html';
+  });
 }
 
-// User actions
+// Approve user
 async function approveUser(userId) {
   try {
-    const userRef = doc(db, 'users', userId);
+    const userRef = doc(db, 'students', userId);
     await updateDoc(userRef, {
       status: 'active',
-      approvedAt: new Date(),
-      approvedBy: currentUser.uid
+      approvedAt: new Date()
     });
   } catch (error) {
     console.error('Error approving user:', error);
+    alert('Failed to approve user. Please try again.');
   }
 }
 
+// Reject user
 async function rejectUser(userId) {
   try {
-    const userRef = doc(db, 'users', userId);
+    const userRef = doc(db, 'students', userId);
     await updateDoc(userRef, {
       status: 'rejected',
-      rejectedAt: new Date(),
-      rejectedBy: currentUser.uid
+      rejectedAt: new Date()
     });
   } catch (error) {
     console.error('Error rejecting user:', error);
+    alert('Failed to reject user. Please try again.');
   }
 }
 
+// Delete user
 async function deleteUser(userId) {
-  if (!confirm('Are you sure you want to delete this user?')) return;
-  
+  if (!confirm('Are you sure you want to delete this user?')) {
+    return;
+  }
+
   try {
-    const userRef = doc(db, 'users', userId);
+    const userRef = doc(db, 'students', userId);
     await updateDoc(userRef, {
       status: 'deleted',
-      deletedAt: new Date(),
-      deletedBy: currentUser.uid
+      deletedAt: new Date()
     });
   } catch (error) {
     console.error('Error deleting user:', error);
+    alert('Failed to delete user. Please try again.');
   }
 }
 
-// Export functions for use in HTML
-window.approveUser = approveUser;
-window.rejectUser = rejectUser;
-window.deleteUser = deleteUser;
-window.viewUser = (userId) => {
-  // Implement view user functionality
-  console.log('View user:', userId);
-};
+// View user details
+function viewUser(userId) {
+  const user = users.find(u => u.id === userId);
+  if (!user) return;
 
-window.editUser = (userId) => {
-  // Implement edit user functionality
-  console.log('Edit user:', userId);
-};
-
-// Event Listeners
-userSearch.addEventListener('input', filterUsers);
-userTypeFilter.addEventListener('change', filterUsers);
-statusFilter.addEventListener('change', filterUsers);
-
-closeModal.addEventListener('click', () => {
-  userDetailsModal.style.display = 'none';
-});
-
-viewButtons.forEach(button => {
-  button.addEventListener('click', () => {
-    viewButtons.forEach(btn => btn.classList.remove('active'));
-    button.classList.add('active');
-    
-    const view = button.dataset.view;
-    usersGrid.className = view === 'grid' ? 'users-grid' : 'users-list';
-  });
-});
-
-// Sign out functionality
-sidebarSignout.addEventListener('click', (e) => {
-  e.preventDefault();
-  signoutModal.style.display = 'flex';
-});
-
-cancelSignout.addEventListener('click', () => {
-  signoutModal.style.display = 'none';
-});
-
-confirmSignout.addEventListener('click', async () => {
-  try {
-    await signOut(auth);
-    window.location.href = 'AdminLogin.html';
-  } catch (error) {
-    console.error('Error signing out:', error);
-  }
-});
-
-// Close modals when clicking outside
-window.addEventListener('click', (e) => {
-  if (e.target === userDetailsModal) {
-    userDetailsModal.style.display = 'none';
-  }
-  if (e.target === signoutModal) {
-    signoutModal.style.display = 'none';
-  }
-});
-
-// Initialize
-initializePage();
-
-function createUserCard(userId, user) {
-  const card = document.createElement('div');
-  card.className = 'user-card';
-  
-  const userType = user.email.endsWith('@ustp.edu.ph') ? 'Student' : 'Faculty';
-  const status = user.isActive ? 'Active' : 'Inactive';
-  
-  card.innerHTML = `
-    <div class="user-header">
-      <img src="${user.photoURL || 'https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4'}" 
-           alt="User Avatar" class="user-avatar">
-      <div class="user-info">
-        <h4>${user.displayName || 'User'}</h4>
-        <p>${user.email}</p>
-        <span class="user-type ${userType.toLowerCase()}">${userType}</span>
+  userDetailsModal.innerHTML = `
+    <div class="modal-content">
+      <span class="close-modal">&times;</span>
+      <h2>User Details</h2>
+      <div class="user-details-grid">
+        <div class="detail-item">
+          <label>Name:</label>
+          <span>${user.name}</span>
+        </div>
+        <div class="detail-item">
+          <label>Email:</label>
+          <span>${user.email}</span>
+        </div>
+        <div class="detail-item">
+          <label>Status:</label>
+          <span class="status-${user.status}">${user.status}</span>
+        </div>
+        <div class="detail-item">
+          <label>Joined:</label>
+          <span>${formatDate(user.createdAt)}</span>
+        </div>
+        <div class="detail-item">
+          <label>Last Login:</label>
+          <span>${formatDate(user.lastLogin)}</span>
+        </div>
       </div>
     </div>
-    <div class="user-status status-${status.toLowerCase()}">
-      <i class="fas fa-circle"></i> ${status}
-    </div>
-    <div class="user-actions">
-      <button class="action-btn primary" onclick="viewUserDetails('${userId}')">
-        <i class="fas fa-eye"></i> View Details
-      </button>
-      <button class="action-btn danger" onclick="deleteUser('${userId}')">
-        <i class="fas fa-trash"></i> Delete
-      </button>
-    </div>
   `;
-  
-  return card;
+
+  userDetailsModal.style.display = 'flex';
 }
+
+// Format date
+function formatDate(timestamp) {
+  if (!timestamp) return 'Never';
+  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+  return date.toLocaleString();
+}
+
+// Initialize page when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+  initializePage();
+});

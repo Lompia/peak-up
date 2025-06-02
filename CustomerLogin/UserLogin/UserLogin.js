@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (user) {
         window.location.href = '../../LandingPage-loggedin.html';
       } else {
-        window.location.href = '../../LandingPage.html';
+        window.location.href = '../../index.html';
       }
     });
   }
@@ -279,14 +279,15 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
     
-    let errorMessage = 'The email or password you entered is incorrect.';
+    let errorMessage = '';
     let errorField = 'form';
     
     if (passwordError) passwordError.textContent = '';
     
     switch (error.code) {
       case 'auth/user-not-found':
-        showError('form', 'Your account is not yet active. Please complete your registration and wait for admin approval.');
+        errorMessage = 'This email does not exist in our system.';
+        errorField = 'email';
         break;
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
@@ -294,11 +295,12 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const remainingAttempts = MAX_ATTEMPTS - failedAttempts;
         if (remainingAttempts > 0) {
-          errorMessage += ` (${remainingAttempts} ${remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining)`;
+          errorMessage = `Incorrect password. ${remainingAttempts} ${remainingAttempts === 1 ? 'attempt' : 'attempts'} remaining before account is locked.`;
         } else {
           errorMessage = 'Your account is temporarily locked due to multiple failed attempts.';
           isAccountLocked = true;
         }
+        errorField = 'password';
         break;
       case 'auth/too-many-requests':
         errorMessage = 'Your account is temporarily locked due to multiple failed attempts. Please try again later.';
@@ -309,6 +311,7 @@ document.addEventListener('DOMContentLoaded', function() {
         break;
       default:
         console.error('Authentication error:', error);
+        errorMessage = 'An error occurred during login. Please try again.';
     }
     
     showError(errorField, errorMessage);

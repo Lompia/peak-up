@@ -88,8 +88,8 @@
             </div>
             <div class="stat-info">
               <h3>Total Orders</h3>
-              <p class="stat-value">1,234</p>
-              <p class="stat-change positive">+12.5% from last month</p>
+              <p class="stat-value">0</p>
+              <p class="stat-change positive" style="display: none;">+12.5% from last month</p>
             </div>
           </div>
           <div class="stat-card">
@@ -98,8 +98,8 @@
             </div>
             <div class="stat-info">
               <h3>Active Users</h3>
-              <p class="stat-value">856</p>
-              <p class="stat-change positive">+8.3% from last month</p>
+              <p class="stat-value">0</p>
+              <p class="stat-change positive" style="display: none;">+8.3% from last month</p>
             </div>
           </div>
           <div class="stat-card">
@@ -109,7 +109,7 @@
             <div class="stat-info">
               <h3>Vendor Status</h3>
               <p class="stat-value">Active</p>
-              <p class="stat-change positive">All systems operational</p>
+              <p class="stat-change positive" style="display: none;">All systems operational</p>
             </div>
           </div>
           <div class="stat-card">
@@ -118,8 +118,8 @@
             </div>
             <div class="stat-info">
               <h3>Total Revenue</h3>
-              <p class="stat-value">₱45,678</p>
-              <p class="stat-change positive">+15.2% from last month</p>
+              <p class="stat-value">₱0</p>
+              <p class="stat-change positive" style="display: none;">+15.2% from last month</p>
             </div>
           </div>
         </section>
@@ -274,6 +274,7 @@
   </div>
 
   <script type="module" src="Admin.js"></script>
+  <script type="module" src="AdminNotifications.js"></script>
   <script type="module">
     import { initializeSignOut } from './AdminSignOut.js';
     document.addEventListener('DOMContentLoaded', () => {
@@ -329,7 +330,7 @@
       // Handle signout
       signoutButton.addEventListener('click', () => {
         auth.signOut().then(() => {
-          window.location.href = 'LandingPage.html';
+          window.location.href = 'index.html';
         }).catch((error) => {
           console.error("Error signing out:", error);
         });
@@ -341,6 +342,15 @@
           hideModal();
         }
       });
+    });
+  </script>
+  <script>
+    // Menu toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+
+    menuToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
     });
   </script>
 </body>

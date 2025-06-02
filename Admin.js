@@ -1,12 +1,5 @@
-// Firebase configuration
-const firebaseConfig = {
-  // Your Firebase configuration here
-};
-
-// Initialize Firebase
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
+import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, limit, getDocs } from './AdminFirebaseConfig.js';
+import { initializeNotifications } from './AdminNotifications.js';
 
 // DOM Elements
 const menuToggle = document.querySelector('.menu-toggle');
@@ -20,172 +13,213 @@ const notificationBadge = document.querySelector('.notification-badge');
 const actionCards = document.querySelectorAll('.action-card');
 const sidebarSignout = document.getElementById('sidebar-signout');
 
-// Check authentication state
-auth.onAuthStateChanged((user) => {
-  if (user) {
-    // Check if user is admin
-    if (!user.email.endsWith('@admin.com')) {
-      window.location.href = 'login.html';
-      return;
-    }
-    loadAdminData(user);
-  } else {
-    window.location.href = 'login.html';
-  }
+// Initialize auth state
+initializeAuthState((user) => {
+  // Load admin data when user is authenticated
+  loadAdminData(user);
 });
 
 // Load admin data
-function loadAdminData(user) {
-  // Load admin profile
-  document.querySelector('.admin-name').textContent = user.email.split('@')[0];
-  
-  // Load statistics
-  loadStatistics();
-  
-  // Load recent activity
-  loadRecentActivity();
-  
-  // Load system status
-  loadSystemStatus();
+async function loadAdminData(user) {
+  try {
+    // Load statistics
+    await loadStatistics();
+    
+    // Load recent activity
+    await loadRecentActivity();
+    
+    // Load system status
+    loadSystemStatus();
+    
+    // Initialize notifications
+    initializeNotifications();
+  } catch (error) {
+    console.error("Error loading admin data:", error);
+  }
 }
 
 // Load statistics
-function loadStatistics() {
-  db.collection('statistics').doc('overview').get()
-    .then((doc) => {
-      if (doc.exists) {
-        const data = doc.data();
-        updateStatisticsUI(data);
-      }
-    })
-    .catch((error) => {
-      console.error("Error loading statistics:", error);
+async function loadStatistics() {
+  try {
+    // Simple queries without any filters or ordering
+    const ordersQuery = query(collection(db, 'orders'));
+    const studentsQuery = query(collection(db, 'students'));
+    const facultyQuery = query(collection(db, 'faculty'));
+    const vendorsQuery = query(collection(db, 'vendors'));
+
+    // Get all data at once
+    const [ordersSnapshot, studentsSnapshot, facultySnapshot, vendorsSnapshot] = await Promise.all([
+      getDocs(ordersQuery),
+      getDocs(studentsQuery),
+      getDocs(facultyQuery),
+      getDocs(vendorsQuery)
+    ]);
+
+    // Calculate statistics
+    const totalOrders = ordersSnapshot.docs.filter(doc => {
+      const status = doc.data().status;
+      return ['pending', 'preparing', 'ready'].includes(status);
+    }).length;
+
+    const todayOrders = ordersSnapshot.docs.filter(doc => {
+      const orderDate = doc.data().createdAt?.toDate();
+      return orderDate && isToday(orderDate);
+    }).length;
+
+    const studentCount = studentsSnapshot.size;
+    const facultyCount = facultySnapshot.size;
+    const vendorStatus = vendorsSnapshot.size > 0 ? 'Active' : 'Inactive';
+
+    // Update UI with all statistics
+    updateStatisticsUI({
+      totalOrders,
+      todayOrders,
+      activeUsers: studentCount + facultyCount,
+      vendorStatus
     });
+
+  } catch (error) {
+    console.error("Error in loadStatistics:", error);
+    // Update UI with error state
+    updateStatisticsUI({
+      totalOrders: 0,
+      todayOrders: 0,
+      activeUsers: 0,
+      vendorStatus: 'Error'
+    });
+  }
 }
 
 // Update statistics UI
 function updateStatisticsUI(data) {
-  // Update total orders
-  document.querySelector('.stat-value:nth-child(1)').textContent = data.totalOrders || '0';
-  
-  // Update vendor status
-  const vendorStatus = document.querySelector('.stat-value:nth-child(2)');
-  vendorStatus.textContent = data.vendorStatus || 'Active';
-  vendorStatus.style.color = data.vendorStatus === 'Active' ? 'var(--success-color)' : 'var(--danger-color)';
-  
-  // Update total users
-  document.querySelector('.stat-value:nth-child(3)').textContent = data.totalUsers || '0';
-  
-  // Update total revenue
-  document.querySelector('.stat-value:nth-child(4)').textContent = `$${data.totalRevenue || '0'}`;
+  const totalOrdersEl = document.querySelector('.stat-value:nth-child(1)');
+  const activeUsersEl = document.querySelector('.stat-value:nth-child(2)');
+  const vendorStatusEl = document.querySelector('.stat-value:nth-child(3)');
+
+  if (totalOrdersEl && data.totalOrders !== undefined) {
+    totalOrdersEl.textContent = data.totalOrders;
+  }
+  if (activeUsersEl && data.activeUsers !== undefined) {
+    activeUsersEl.textContent = data.activeUsers;
+  }
+  if (vendorStatusEl && data.vendorStatus !== undefined) {
+    vendorStatusEl.textContent = data.vendorStatus;
+  }
 }
 
 // Load recent activity
-function loadRecentActivity() {
-  db.collection('activities')
-    .orderBy('timestamp', 'desc')
-    .limit(5)
-    .get()
-    .then((snapshot) => {
-      const activityList = document.querySelector('.activity-list');
-      activityList.innerHTML = '';
-      
-      snapshot.forEach((doc) => {
-        const activity = doc.data();
-        const activityItem = createActivityItem(activity);
-        activityList.appendChild(activityItem);
+async function loadRecentActivity() {
+  try {
+    const activityQuery = query(
+      collection(db, 'orders'),
+      orderBy('createdAt', 'desc'),
+      limit(5)
+    );
+
+    const snapshot = await getDocs(activityQuery);
+    const activityList = document.querySelector('.activity-list');
+    if (!activityList) return;
+
+    activityList.innerHTML = '';
+    snapshot.forEach(doc => {
+      const order = doc.data();
+      const activityItem = createActivityItem({
+        type: 'order',
+        id: doc.id,
+        text: `New order from ${order.customerName}`,
+        time: order.createdAt
       });
-    })
-    .catch((error) => {
-      console.error("Error loading activities:", error);
+      activityList.appendChild(activityItem);
     });
+  } catch (error) {
+    console.error("Error loading recent activity:", error);
+    const activityList = document.querySelector('.activity-list');
+    if (activityList) {
+      activityList.innerHTML = '<div class="activity-item">Error loading activity</div>';
+    }
+  }
 }
 
 // Create activity item
 function createActivityItem(activity) {
-  const div = document.createElement('div');
-  div.className = 'activity-item';
-  
-  const icon = getActivityIcon(activity.type);
-  
-  div.innerHTML = `
+  const item = document.createElement('div');
+  item.className = 'activity-item';
+  item.innerHTML = `
     <div class="activity-icon">
-      <i class="fas ${icon}"></i>
+      <i class="fas ${getActivityIcon(activity.type)}"></i>
     </div>
     <div class="activity-details">
-      <div class="activity-text">${activity.description}</div>
-      <div class="activity-time">${formatTimestamp(activity.timestamp)}</div>
+      <p class="activity-text">${activity.text}</p>
+      <p class="activity-time">${formatTimestamp(activity.time)}</p>
     </div>
-    ${activity.action ? `
-      <button class="activity-action" onclick="handleActivityAction('${activity.type}', '${activity.id}')">
-        ${activity.action}
-      </button>
-    ` : ''}
+    <button class="activity-action" onclick="handleActivityAction('${activity.type}', '${activity.id}')">
+      View
+    </button>
   `;
-  
-  return div;
+  return item;
 }
 
 // Get activity icon
 function getActivityIcon(type) {
-  const icons = {
-    'order': 'fa-shopping-cart',
-    'user': 'fa-user',
-    'menu': 'fa-utensils',
-    'system': 'fa-cog'
-  };
-  return icons[type] || 'fa-info-circle';
+  switch (type) {
+    case 'order':
+      return 'fa-shopping-cart';
+    case 'user':
+      return 'fa-user';
+    case 'vendor':
+      return 'fa-store';
+    default:
+      return 'fa-bell';
+  }
 }
 
 // Format timestamp
 function formatTimestamp(timestamp) {
   if (!timestamp) return '';
-  
-  const date = timestamp.toDate();
+  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
   const now = new Date();
   const diff = now - date;
   
+  // Less than 1 minute
+  if (diff < 60000) {
+    return 'Just now';
+  }
+  // Less than 1 hour
+  if (diff < 3600000) {
+    const minutes = Math.floor(diff / 60000);
+    return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+  }
   // Less than 24 hours
-  if (diff < 24 * 60 * 60 * 1000) {
-    return date.toLocaleTimeString();
+  if (diff < 86400000) {
+    const hours = Math.floor(diff / 3600000);
+    return `${hours} hour${hours > 1 ? 's' : ''} ago`;
   }
-  
-  // Less than 7 days
-  if (diff < 7 * 24 * 60 * 60 * 1000) {
-    return date.toLocaleDateString();
-  }
-  
-  // More than 7 days
+  // More than 24 hours
   return date.toLocaleDateString();
 }
 
 // Load system status
 function loadSystemStatus() {
-  db.collection('systemStatus').doc('current').get()
-    .then((doc) => {
-      if (doc.exists) {
-        const data = doc.data();
-        updateSystemStatusUI(data);
-      }
-    })
-    .catch((error) => {
-      console.error("Error loading system status:", error);
-    });
+  // For now, we'll just set everything as operational
+  // In a real application, you would check actual system status
+  updateSystemStatusUI({
+    server: 'Operational',
+    database: 'Operational',
+    api: 'Operational',
+    payment: 'Operational'
+  });
 }
 
 // Update system status UI
 function updateSystemStatusUI(data) {
-  const statusIndicator = document.querySelector('.status-indicator');
-  statusIndicator.textContent = data.status;
-  statusIndicator.className = `status-indicator ${data.status.toLowerCase()}`;
-  
-  // Update status items
   const statusItems = document.querySelectorAll('.status-item');
-  statusItems.forEach((item) => {
-    const type = item.getAttribute('data-type');
-    const status = data[type] || 'offline';
-    const dot = item.querySelector('.status-dot');
-    dot.className = `status-dot ${status}`;
+  statusItems.forEach(item => {
+    const statusDot = item.querySelector('.status-dot');
+    const statusText = item.querySelector('.status-details span:last-child');
+    if (statusDot && statusText) {
+      statusDot.className = 'status-dot online';
+      statusText.textContent = 'Operational';
+    }
   });
 }
 
@@ -193,15 +227,23 @@ function updateSystemStatusUI(data) {
 function handleActivityAction(type, id) {
   switch (type) {
     case 'order':
-      window.location.href = `AdminAllOrders.html?order=${id}`;
+      window.location.href = `AdminManageOrders.html?order=${id}`;
       break;
     case 'user':
-      window.location.href = `AdminUsers.html?user=${id}`;
+      window.location.href = `AdminUserManagement.html?user=${id}`;
       break;
-    case 'menu':
-      window.location.href = `AdminMenu.html?item=${id}`;
+    case 'vendor':
+      window.location.href = `AdminVendorManagement.html?vendor=${id}`;
       break;
   }
+}
+
+// Helper function to check if a date is today
+function isToday(date) {
+  const today = new Date();
+  return date.getDate() === today.getDate() &&
+    date.getMonth() === today.getMonth() &&
+    date.getFullYear() === today.getFullYear();
 }
 
 // Event Listeners
@@ -269,4 +311,39 @@ actionCards.forEach(card => {
         break;
     }
   });
+});
+
+// Function to count total orders
+async function countTotalOrders() {
+  try {
+    const ordersRef = collection(db, 'orders');
+    const statuses = ['pending', 'preparing', 'ready'];
+    let totalOrders = 0;
+
+    // Count orders for each status
+    for (const status of statuses) {
+      const q = query(ordersRef, where('status', '==', status));
+      const querySnapshot = await getDocs(q);
+      totalOrders += querySnapshot.size;
+    }
+
+    // Update the total orders display
+    const totalOrdersElement = document.querySelector('.stat-card:nth-child(1) .stat-value');
+    if (totalOrdersElement) {
+      totalOrdersElement.textContent = totalOrders;
+    }
+
+    // Hide the change indicator
+    const changeElement = document.querySelector('.stat-card:nth-child(1) .stat-change');
+    if (changeElement) {
+      changeElement.style.display = 'none';
+    }
+  } catch (error) {
+    console.error('Error counting orders:', error);
+  }
+}
+
+// Call the function when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+  countTotalOrders();
 }); 

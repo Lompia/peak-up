@@ -1,11 +1,10 @@
-// Firebase configuration
-const firebaseConfig = {
-  // Your Firebase config here
-};
+import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy, getDocs, updateDoc, doc } from './AdminFirebaseConfig.js';
 
-// Initialize Firebase
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
+// Initialize auth state
+initializeAuthState((user) => {
+  // Load data when user is authenticated
+  initializePage();
+});
 
 // DOM Elements
 const menuItemsGrid = document.getElementById('menuItemsGrid');
@@ -13,6 +12,8 @@ const categoryFilter = document.getElementById('categoryFilter');
 const statusFilter = document.getElementById('statusFilter');
 const sortFilter = document.getElementById('sortFilter');
 const closeModalBtns = document.querySelectorAll('.close-modal');
+const menuSearch = document.getElementById('menuSearch');
+const statsOverview = document.querySelector('.stats-overview');
 
 // Menu Categories
 const menuCategories = {
@@ -34,190 +35,104 @@ const menuCategories = {
   }
 };
 
-// Load menu items
-async function loadMenuItems() {
-  try {
-    const menuItemsRef = db.collection('menuItems');
-    const snapshot = await menuItemsRef.get();
-    
-    if (snapshot.empty) {
-      console.log('No menu items found in Firebase. Loading fallback data.');
-      loadFallbackMenuItems();
-      return;
-    }
+// Initialize page
+async function initializePage() {
+  await Promise.all([
+    loadStats(),
+    loadMenuItems()
+  ]);
+  
+  setupEventListeners();
+}
 
+// Load statistics
+async function loadStats() {
+  try {
+    const stats = {
+      totalItems: 0,
+      activeItems: 0,
+      outOfStock: 0,
+      lowStock: 0
+    };
+
+    const menuSnapshot = await getDocs(collection(db, 'menu'));
+    menuSnapshot.forEach(doc => {
+      const itemData = doc.data();
+      stats.totalItems++;
+      
+      if (itemData.status === 'available') {
+        stats.activeItems++;
+      }
+      
+      if (itemData.stock === 0) {
+        stats.outOfStock++;
+      } else if (itemData.stock <= itemData.lowStockThreshold) {
+        stats.lowStock++;
+      }
+    });
+
+    updateStatsDisplay(stats);
+  } catch (error) {
+    console.error('Error loading stats:', error);
+  }
+}
+
+// Update stats display
+function updateStatsDisplay(stats) {
+  statsOverview.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-utensils"></i>
+      </div>
+      <div class="stat-info">
+        <h3>Total Items</h3>
+        <div class="stat-value">${stats.totalItems}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="stat-info">
+        <h3>Active Items</h3>
+        <div class="stat-value">${stats.activeItems}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-times-circle"></i>
+      </div>
+      <div class="stat-info">
+        <h3>Out of Stock</h3>
+        <div class="stat-value">${stats.outOfStock}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">
+        <i class="fas fa-exclamation-circle"></i>
+      </div>
+      <div class="stat-info">
+        <h3>Low Stock</h3>
+        <div class="stat-value">${stats.lowStock}</div>
+      </div>
+    </div>
+  `;
+}
+
+// Load menu items
+function loadMenuItems() {
+  const menuQuery = query(
+    collection(db, 'menu'),
+    orderBy('createdAt', 'desc')
+  );
+
+  onSnapshot(menuQuery, (snapshot) => {
     const menuItems = [];
     snapshot.forEach(doc => {
       menuItems.push({ id: doc.id, ...doc.data() });
     });
-
     displayMenuItems(menuItems);
-  } catch (error) {
-    console.error('Error loading menu items:', error);
-    loadFallbackMenuItems();
-  }
-}
-
-// Load fallback menu items
-function loadFallbackMenuItems() {
-  const fallbackItems = [
-    // Dishes
-    {
-      id: 'd1',
-      name: 'Adobo',
-      price: 150,
-      category: 'dishes',
-      status: 'available',
-      stock: 50,
-      description: 'Classic Filipino dish with chicken or pork marinated in vinegar and soy sauce',
-      imageUrl: 'FinalAssets/Adobo.jpg'
-    },
-    {
-      id: 'd2',
-      name: 'Sinigang',
-      price: 180,
-      category: 'dishes',
-      status: 'available',
-      stock: 45,
-      description: 'Filipino sour soup with pork, vegetables, and tamarind broth',
-      imageUrl: 'FinalAssets/Sinigang.jpg'
-    },
-    {
-      id: 'd3',
-      name: 'Kare-Kare',
-      price: 200,
-      category: 'dishes',
-      status: 'available',
-      stock: 40,
-      description: 'Filipino oxtail stew in peanut sauce with vegetables',
-      imageUrl: 'FinalAssets/Kare-kare.jpg'
-    },
-    {
-      id: 'd4',
-      name: 'Lechon Kawali',
-      price: 220,
-      category: 'dishes',
-      status: 'available',
-      stock: 35,
-      description: 'Crispy fried pork belly',
-      imageUrl: 'FinalAssets/Lechon Kawali.jpg'
-    },
-    {
-      id: 'd5',
-      name: 'Pancit Canton',
-      price: 150,
-      category: 'dishes',
-      status: 'available',
-      stock: 55,
-      description: 'Filipino stir-fried noodles with vegetables and meat',
-      imageUrl: 'FinalAssets/Pancit Canton.jpg'
-    },
-    // Beverages
-    {
-      id: 'b1',
-      name: 'Iced Tea',
-      price: 50,
-      category: 'beverages',
-      status: 'available',
-      stock: 100,
-      description: 'Refreshing iced tea',
-      imageUrl: 'FinalAssets/iced Tea.jpg'
-    },
-    {
-      id: 'b2',
-      name: 'Calamansi Juice',
-      price: 60,
-      category: 'beverages',
-      status: 'available',
-      stock: 80,
-      description: 'Fresh calamansi juice',
-      imageUrl: 'FinalAssets/Calamansi Juice.jpg'
-    },
-    {
-      id: 'b3',
-      name: "Sago't Gulaman",
-      price: 70,
-      category: 'beverages',
-      status: 'available',
-      stock: 75,
-      description: 'Traditional Filipino drink with sago pearls and gulaman',
-      imageUrl: "FinalAssets/Sago't Gulaman.jpg"
-    },
-    {
-      id: 'b4',
-      name: 'Buko Juice',
-      price: 80,
-      category: 'beverages',
-      status: 'available',
-      stock: 60,
-      description: 'Fresh coconut juice',
-      imageUrl: 'FinalAssets/Buko Juice.jpg'
-    },
-    {
-      id: 'b5',
-      name: 'Coffee',
-      price: 90,
-      category: 'beverages',
-      status: 'available',
-      stock: 90,
-      description: 'Hot or iced coffee',
-      imageUrl: 'FinalAssets/Coffee.jpg'
-    },
-    // Desserts
-    {
-      id: 'ds1',
-      name: 'Leche Flan',
-      price: 100,
-      category: 'desserts',
-      status: 'available',
-      stock: 30,
-      description: 'Filipino caramel custard',
-      imageUrl: 'FinalAssets/Leche Flan.jpg'
-    },
-    {
-      id: 'ds2',
-      name: 'Halo-Halo',
-      price: 120,
-      category: 'desserts',
-      status: 'available',
-      stock: 25,
-      description: 'Filipino shaved ice dessert with various toppings',
-      imageUrl: 'FinalAssets/Halo-halo.jpg'
-    },
-    // Salads
-    {
-      id: 's1',
-      name: 'Fruit Salad',
-      price: 120,
-      category: 'salads',
-      status: 'available',
-      stock: 20,
-      description: 'Fresh fruit salad with cream',
-      imageUrl: 'FinalAssets/Fruit Salad.jpg'
-    },
-    {
-      id: 's2',
-      name: 'Ensaladang Talong',
-      price: 100,
-      category: 'salads',
-      status: 'available',
-      stock: 25,
-      description: 'Grilled eggplant salad',
-      imageUrl: 'FinalAssets/Ensaladang Talong.jpg'
-    },
-    {
-      id: 's3',
-      name: 'Green Mango Salad',
-      price: 110,
-      category: 'salads',
-      status: 'available',
-      stock: 30,
-      description: 'Fresh green mango salad',
-      imageUrl: 'FinalAssets/Green Mango Salad.jpg'
-    }
-  ];
-
-  displayMenuItems(fallbackItems);
+  });
 }
 
 // Display menu items
@@ -250,35 +165,32 @@ function displayMenuItems(items) {
     
     menuItemsGrid.appendChild(categorySection);
   });
+
+  initializeCollapsibleSections();
 }
 
 // Create menu item card
 function createMenuItemCard(item) {
   return `
-    <div class="menu-item" data-id="${item.id}">
+    <div class="menu-item-card" data-id="${item.id}">
       <div class="menu-item-image">
-        <img src="${item.imageUrl || 'path/to/default-image.jpg'}" alt="${item.name}">
-        <div class="menu-item-status ${item.status}">
-          ${item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+        <img src="${item.imageUrl || 'https://via.placeholder.com/150'}" alt="${item.name}">
+      </div>
+      <div class="menu-item-info">
+        <h4>${item.name}</h4>
+        <p class="description">${item.description}</p>
+        <div class="price">$${item.price.toFixed(2)}</div>
+        <div class="stock ${item.stock === 0 ? 'out-of-stock' : item.stock <= item.lowStockThreshold ? 'low-stock' : ''}">
+          Stock: ${item.stock}
         </div>
       </div>
-      <div class="menu-item-content">
-        <div class="menu-item-header">
-          <h4 class="menu-item-name">${item.name}</h4>
-          <span class="menu-item-price">₱${item.price.toFixed(2)}</span>
-        </div>
-        <p class="menu-item-description">${item.description}</p>
-        <div class="menu-item-footer">
-          <span class="stock-level">Stock: ${item.stock}</span>
-          <div class="menu-item-actions">
-            <button class="action-btn edit" onclick="editMenuItem('${item.id}')">
-              <i class="fas fa-edit"></i>
-            </button>
-            <button class="action-btn delete" onclick="deleteMenuItem('${item.id}')">
-              <i class="fas fa-trash"></i>
-            </button>
-          </div>
-        </div>
+      <div class="menu-item-actions">
+        <button class="action-btn edit" onclick="editMenuItem('${item.id}')">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        <button class="action-btn delete" onclick="deleteMenuItem('${item.id}')">
+          <i class="fas fa-trash"></i> Delete
+        </button>
       </div>
     </div>
   `;
@@ -286,43 +198,41 @@ function createMenuItemCard(item) {
 
 // Filter menu items
 function filterMenuItems() {
-  const category = categoryFilter.value;
-  const status = statusFilter.value;
-  const sort = sortFilter.value;
+  const searchTerm = menuSearch.value.toLowerCase();
+  const categoryValue = categoryFilter.value;
+  const statusValue = statusFilter.value;
+  const sortValue = sortFilter.value;
 
-  const items = Array.from(menuItemsGrid.querySelectorAll('.menu-item'));
+  const menuItems = document.querySelectorAll('.menu-item-card');
   
-  items.forEach(item => {
-    const itemCategory = item.dataset.category;
-    const itemStatus = item.dataset.status;
+  menuItems.forEach(item => {
+    const name = item.querySelector('h4').textContent.toLowerCase();
+    const description = item.querySelector('.description').textContent.toLowerCase();
+    const category = item.closest('.category-section').id.replace('-items', '');
+    const stock = parseInt(item.querySelector('.stock').textContent.split(': ')[1]);
     
-    const categoryMatch = category === 'all' || itemCategory === category;
-    const statusMatch = status === 'all' || itemStatus === status;
+    const matchesSearch = name.includes(searchTerm) || description.includes(searchTerm);
+    const matchesCategory = categoryValue === 'all' || category === categoryValue;
+    const matchesStatus = statusValue === 'all' || 
+      (statusValue === 'available' && stock > 0) ||
+      (statusValue === 'out-of-stock' && stock === 0) ||
+      (statusValue === 'low-stock' && stock > 0 && stock <= 10);
     
-    item.style.display = categoryMatch && statusMatch ? 'block' : 'none';
+    item.style.display = matchesSearch && matchesCategory && matchesStatus ? 'block' : 'none';
   });
 
   // Sort items
-  const categorySections = menuItemsGrid.querySelectorAll('.category-section');
+  const categorySections = document.querySelectorAll('.category-section');
   categorySections.forEach(section => {
-    const items = Array.from(section.querySelectorAll('.menu-item'));
+    const items = Array.from(section.querySelectorAll('.menu-item-card'));
     items.sort((a, b) => {
-      switch(sort) {
-        case 'name-asc':
-          return a.querySelector('.menu-item-name').textContent.localeCompare(b.querySelector('.menu-item-name').textContent);
-        case 'name-desc':
-          return b.querySelector('.menu-item-name').textContent.localeCompare(a.querySelector('.menu-item-name').textContent);
-        case 'price-asc':
-          return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
-        case 'price-desc':
-          return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
-        case 'stock-asc':
-          return parseInt(a.dataset.stock) - parseInt(b.dataset.stock);
-        case 'stock-desc':
-          return parseInt(b.dataset.stock) - parseInt(a.dataset.stock);
-        default:
-          return 0;
+      const aValue = a.querySelector(sortValue === 'price' ? '.price' : 'h4').textContent;
+      const bValue = b.querySelector(sortValue === 'price' ? '.price' : 'h4').textContent;
+      
+      if (sortValue === 'price') {
+        return parseFloat(aValue.replace('$', '')) - parseFloat(bValue.replace('$', ''));
       }
+      return aValue.localeCompare(bValue);
     });
     
     const container = section.querySelector('.category-items');
@@ -330,96 +240,80 @@ function filterMenuItems() {
   });
 }
 
-// Initialize page
-document.addEventListener('DOMContentLoaded', () => {
-  initializeFilters();
-  initializeCollapsibleSections();
-  loadMenuItems();
-});
-
-// Show notification
-function showNotification(message, type = 'info') {
-  // Implement notification system
-  console.log(`${type}: ${message}`);
-}
-
 // Edit menu item
-async function editMenuItem(id) {
+async function editMenuItem(itemId) {
+  const item = document.querySelector(`.menu-item-card[data-id="${itemId}"]`);
+  if (!item) return;
+
+  const newPrice = prompt('Enter new price:', item.querySelector('.price').textContent.replace('$', ''));
+  if (newPrice === null) return;
+
+  const newStock = prompt('Enter new stock:', item.querySelector('.stock').textContent.split(': ')[1]);
+  if (newStock === null) return;
+
   try {
-    const doc = await db.collection('menuItems').doc(id).get();
-    if (doc.exists) {
-      const item = doc.data();
-      // Populate form with item data
-      itemForm.itemName.value = item.name;
-      itemForm.itemCategory.value = item.category;
-      itemForm.itemPrice.value = item.price;
-      itemForm.itemStock.value = item.stock;
-      itemForm.itemDescription.value = item.description;
-      itemForm.itemStatus.value = item.status;
-      
-      itemModal.style.display = 'block';
-      saveItemBtn.onclick = async () => {
-        if (itemForm.checkValidity()) {
-          const formData = new FormData(itemForm);
-          const itemData = {
-            name: formData.get('itemName'),
-            category: formData.get('itemCategory'),
-            price: parseFloat(formData.get('itemPrice')),
-            stock: parseInt(formData.get('itemStock')),
-            description: formData.get('itemDescription'),
-            status: formData.get('itemStatus')
-          };
-          
-          try {
-            await db.collection('menuItems').doc(id).update(itemData);
-            itemModal.style.display = 'none';
-            loadMenuItems();
-            showNotification('Menu item updated successfully', 'success');
-          } catch (error) {
-            console.error('Error updating menu item:', error);
-            showNotification('Error updating menu item', 'error');
-          }
-        }
-      };
-    }
+    const itemRef = doc(db, 'menu', itemId);
+    await updateDoc(itemRef, {
+      price: parseFloat(newPrice),
+      stock: parseInt(newStock),
+      updatedAt: new Date()
+    });
   } catch (error) {
-    console.error('Error loading menu item:', error);
-    showNotification('Error loading menu item', 'error');
+    console.error('Error updating menu item:', error);
+    alert('Failed to update menu item. Please try again.');
   }
 }
 
 // Delete menu item
-async function deleteMenuItem(id) {
-  if (confirm('Are you sure you want to delete this menu item?')) {
-    try {
-      await db.collection('menuItems').doc(id).delete();
-      loadMenuItems();
-      showNotification('Menu item deleted successfully', 'success');
-    } catch (error) {
-      console.error('Error deleting menu item:', error);
-      showNotification('Error deleting menu item', 'error');
-    }
+async function deleteMenuItem(itemId) {
+  if (!confirm('Are you sure you want to delete this menu item?')) {
+    return;
+  }
+
+  try {
+    const itemRef = doc(db, 'menu', itemId);
+    await updateDoc(itemRef, {
+      status: 'deleted',
+      deletedAt: new Date()
+    });
+  } catch (error) {
+    console.error('Error deleting menu item:', error);
+    alert('Failed to delete menu item. Please try again.');
   }
 }
 
 // Initialize collapsible sections
 function initializeCollapsibleSections() {
-    const categoryHeaders = document.querySelectorAll('.category-header');
-    
-    categoryHeaders.forEach(header => {
-        const expandBtn = header.querySelector('.expand-btn');
-        const menuItems = header.nextElementSibling;
-        
-        expandBtn.addEventListener('click', () => {
-            const isCollapsed = menuItems.classList.contains('collapsed');
-            
-            // Toggle collapsed state
-            menuItems.classList.toggle('collapsed');
-            expandBtn.classList.toggle('collapsed');
-            
-            // Update icon
-            expandBtn.querySelector('i').className = isCollapsed ? 
-                'fas fa-chevron-down' : 'fas fa-chevron-up';
-        });
+  const headers = document.querySelectorAll('.category-header');
+  headers.forEach(header => {
+    header.addEventListener('click', () => {
+      const section = header.nextElementSibling;
+      section.style.display = section.style.display === 'none' ? 'grid' : 'none';
+      header.classList.toggle('collapsed');
     });
+  });
 }
+
+// Setup event listeners
+function setupEventListeners() {
+  // Search and filter inputs
+  menuSearch.addEventListener('input', filterMenuItems);
+  categoryFilter.addEventListener('change', filterMenuItems);
+  statusFilter.addEventListener('change', filterMenuItems);
+  sortFilter.addEventListener('change', filterMenuItems);
+
+  // Close modal buttons
+  closeModalBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const modal = btn.closest('.modal');
+      if (modal) {
+        modal.style.display = 'none';
+      }
+    });
+  });
+}
+
+// Initialize page when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+  initializePage();
+});
