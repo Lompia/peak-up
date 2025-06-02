@@ -379,21 +379,25 @@ body {
 
 /* Status Colors */
 .order-status-pending {
-  color: rgb(228, 210, 92); 
+  color: #f1c40f;
+  font-style: italic;
 }
 
 .order-status-ready,
 .order-status-to-pick-up {
-  color: #1B5E20; /* Dark green text */
+  color: #1B5E20;
+  font-style: italic;
 }
 
 .order-status-preparing {
-  color: #0D47A1; /* Dark blue text */
+  color: #3498db;
+  font-style: italic;
 }
 
 .order-status-cancelled {
   color: #B71C1C; /* Dark red text */
   text-decoration: line-through;
+  font-style: italic;
 }
 
 /* Ensure order card content takes up available space */
