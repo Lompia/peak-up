@@ -1382,8 +1382,12 @@ body.drawer-open .side-menu,
   width: 10%;
 }
 
+.pickup-time-cell {
+  width: 12%;
+}
+
 .actions-cell {
-  width: 20%;
+  width: 18%;
 }
 
 .order-id {
@@ -1570,6 +1574,11 @@ body.drawer-open .side-menu,
     font-size: 14px;
     text-align: left;
     color: var(--primary-color);
+  }
+  
+  .pickup-time-cell {
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
   
   .order-actions {

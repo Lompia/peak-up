@@ -369,6 +369,19 @@ function createOrderElement(order) {
   statusBadge.textContent = order.status.charAt(0).toUpperCase() + order.status.slice(1)
   statusBadge.className = "status-badge"
   statusBadge.classList.add(`status-${order.status}`)
+  
+  // Set pickup time
+  const pickupTimeElement = orderElement.querySelector(".pickup-time")
+  if (order.pickupTime) {
+    const pickupDate = order.pickupTime.toDate ? order.pickupTime.toDate() : new Date(order.pickupTime)
+    pickupTimeElement.textContent = pickupDate.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    })
+  } else {
+    pickupTimeElement.textContent = 'N/A'
+  }
 
   // Set order items
   const orderItemsContainer = orderElement.querySelector(".order-items")
