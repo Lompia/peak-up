@@ -882,19 +882,26 @@ function initializeOrderPage() {
     const orderNumber = orderData.orderNumber || orderId
     orderCard.querySelector(".order-number").textContent = `Order #${orderNumber}`
 
-    // Format date
+    // Format dates
     const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()
     const formattedDate = formatDate(orderDate)
     
-    // Add cancelled status badge if order is cancelled
-    if (orderData.status === 'cancelled') {
-      const statusBadge = document.createElement('div')
-      statusBadge.className = 'status-badge cancelled'
-      statusBadge.textContent = 'Cancelled'
-      orderCard.querySelector(".order-card-header").appendChild(statusBadge)
+    // Format pickup time if available
+    let pickupTimeText = ''
+    if (orderData.pickupTime) {
+      const pickupDate = orderData.pickupTime.toDate ? orderData.pickupTime.toDate() : new Date(orderData.pickupTime)
+      pickupTimeText = pickupDate.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      })
     }
     
-    orderCard.querySelector(".order-date").textContent = `Ordered on ${formattedDate}`
+    // Status badge will be handled in the footer for all statuses including cancelled
+    
+    // Set order date and pickup time
+    orderCard.querySelector(".order-date").textContent = `Ordered: ${formattedDate}`
+    orderCard.querySelector(".pickup-time").textContent = pickupTimeText ? `Pickup: ${pickupTimeText}` : ''
 
     // Add items to order
     const itemsContainer = orderCard.querySelector(".order-items")
@@ -989,12 +996,13 @@ function initializeOrderPage() {
         })
       }
     } else if (orderData.status === "cancelled") {
-      // For cancelled orders, only show the status badge
+      // For cancelled orders, show the status badge on the left and remove other footer content
       const orderFooter = orderCard.querySelector(".order-card-footer")
       orderFooter.innerHTML = `
         <div class="order-status">
           <span class="status-badge cancelled">Cancelled</span>
-        </div>`
+        </div>
+        <div class="order-total">Total: <span class="total-amount">₱${totalAmount.toFixed(2)}</span></div>`
     } else {
       // Hide action buttons for other statuses (like cancelled)
       if (readyButton) readyButton.style.display = "none"

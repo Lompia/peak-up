@@ -761,7 +761,75 @@ body {
   border-bottom: 1px solid #e0e0e0;
   background-color: #ffffff;
   position: relative;
-  padding-right: 120px; /* Add padding to prevent text overlap with status badge */
+  align-items: center;
+  width: 100%;
+}
+
+.order-card-header > div {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  color: #555;
+  text-align: center;
+}
+
+.order-card-header > div:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+
+.order-card-header > div:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+
+.order-card-header .order-title {
+  font-weight: bold;
+  color: #333;
+  font-size: 15px;
+  flex: 1.5;
+  text-align: left;
+  padding-left: 0;
+}
+
+.order-card-header .order-number {
+  font-weight: 600;
+  color: #2c3e50;
+  flex: 1;
+  text-align: left;
+}
+
+.order-card-header .order-date,
+.order-card-header .pickup-time {
+  color: #666;
+  font-size: 13px;
+  flex: 1;
+  text-align: right;
+}
+
+/* Ensure proper spacing and alignment on smaller screens */
+@media (max-width: 768px) {
+  .order-card-header {
+    flex-wrap: wrap;
+    gap: 10px 0;
+  }
+  
+  .order-card-header > div {
+    flex: 0 0 50%;
+    text-align: left !important;
+    padding: 2px 0;
+  }
+  
+  .order-card-header .order-title {
+    flex: 1 0 100%;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #f0f0f0;
+    margin-bottom: 5px;
+  }
 }
 
 .order-title {
@@ -834,20 +902,23 @@ body {
 /* Order Card Footer */
 .order-card-footer {
   background-color: #fafaf7;
-  padding: 15px 20px;
+  padding: 12px 20px;
   border-top: 1px solid #e0e0e0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 10px;
+  min-height: 60px;
 }
 
 .order-total {
-  font-weight: bold;
+  font-weight: 600;
   text-align: right;
-  margin: 0;
-  flex-shrink: 0;
+  margin: 0 0 0 auto;
+  flex: 1;
+  font-size: 15px;
+  color: #333;
 }
 
 /* Status badges */
@@ -859,6 +930,7 @@ body {
   font-size: 14px;
   font-weight: 500;
   margin-left: 10px;
+  white-space: nowrap;
 }
 
 /* Pending status badge - Yellow */
@@ -899,11 +971,16 @@ body {
 .status-badge.cancelled {
   border: 1px solid #dc3545;
   color: #dc3545;
-  font-weight: bold;
+  font-weight: 600;
   background-color: rgba(220, 53, 69, 0.1);
-  position: absolute;
-  right: 15px;
-  top: 10px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  order: -1;
+  flex: 0 0 auto;
 }
 
 .order-again-btn {

@@ -1273,8 +1273,37 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   
 
+  // Function to get the next available order number from Firestore
+  async function getNextOrderNumber() {
+    const orderCounterRef = db.collection('system').doc('orderCounter')
+    
+    try {
+      // Run a transaction to ensure atomic updates
+      const result = await db.runTransaction(async (transaction) => {
+        const doc = await transaction.get(orderCounterRef)
+        let currentNumber = 1
+        
+        if (doc.exists) {
+          currentNumber = (doc.data().lastNumber % 1000) + 1
+        }
+        
+        // Update the counter for next time
+        transaction.set(orderCounterRef, { lastNumber: currentNumber }, { merge: true })
+        
+        return currentNumber
+      })
+      
+      // Format as 4-digit number (0001-1000)
+      return result.toString().padStart(4, '0')
+    } catch (error) {
+      console.error('Error getting next order number:', error)
+      // Fallback to random number if there's an error
+      return Math.floor(Math.random() * 1000 + 1).toString().padStart(4, '0')
+    }
+  }
+
   // Function to handle checkout
-  function handleCheckout() {
+  async function handleCheckout() {
     if (cartItems.length === 0) {
       showMessage("Your cart is empty!", "error")
       return
@@ -1433,17 +1462,8 @@ document.addEventListener("DOMContentLoaded", () => {
           const orderNumberSpan = document.getElementById("order-number")
           const pickupTimeDisplay = document.getElementById("pickup-time-display")
 
-          // Get or initialize the order counter from localStorage
-          let orderCounter = parseInt(localStorage.getItem('orderCounter') || '0')
-          
-          // Increment the counter and ensure it stays within 1-1000
-          orderCounter = (orderCounter % 1000) + 1
-          
-          // Save the updated counter back to localStorage
-          localStorage.setItem('orderCounter', orderCounter.toString())
-          
-          // Format the order number as a 4-digit number (0001-1000)
-          const orderNumber = orderCounter.toString().padStart(4, '0')
+          // Get the next available order number from Firestore
+          const orderNumber = await getNextOrderNumber()
 
           if (orderNumberSpan) orderNumberSpan.textContent = orderNumber
 
