@@ -479,6 +479,35 @@ body {
     to { transform: translateX(0); }
 }
 
+/* Document Buttons Styles */
+.document-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.doc-btn {
+    background: #376c03;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.2s;
+}
+
+.doc-btn:hover {
+    background: #2a5002;
+}
+
+.doc-btn i {
+    font-size: 1rem;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .sidebar {

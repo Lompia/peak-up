@@ -168,7 +168,12 @@ select:focus {
 
 .school-info-row > * {
   flex: 1;
-  min-width: 200px;
+}
+
+/* Update year level width to be shorter */
+#yearLevel {
+  flex: 0.5;  /* Make it take up less space */
+  min-width: 120px;  /* Shorter minimum width */
 }
 
 .school-info-row .form-group {
@@ -300,6 +305,7 @@ select.error {
 .password-container {
   position: relative;
   width: 100%;
+  max-width: 100%; /* Remove max-width restriction */
 }
 
 .password-container input {
@@ -581,4 +587,9 @@ select:focus {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+#confirmPassword {
+  flex: 0.8;  /* Take up less space than other inputs */
+  max-width: 350px; /* Maximum width */
 }

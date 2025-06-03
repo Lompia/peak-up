@@ -248,12 +248,26 @@ function createUserRow(userData) {
     const tr = document.createElement('tr')
     tr.id = `user-${userData.id}`
 
-    // Get name from personal info or fallback to other fields
     const firstName = userData.personal?.givenName || userData.firstName || ''
     const lastName = userData.personal?.familyName || userData.lastName || ''
     const fullName = `${firstName} ${lastName}`.trim() || 'N/A'
 
     const isPending = !userData.status || userData.status === 'pending'
+    const showDocButtons = isPending || userData.status === 'confirmed'
+
+    // Document download buttons HTML
+    const documentButtons = showDocButtons ? `
+        <div class="document-actions">
+            ${userData.userType === 'student' ? `
+                <button class="doc-btn" onclick="downloadDocument('${userData.id}', 'cor', '${userData.userType}')" title="Download COR">
+                    <i class="fas fa-file-pdf"></i> COR
+                </button>
+            ` : ''}
+            <button class="doc-btn" onclick="downloadDocument('${userData.id}', 'id', '${userData.userType}')" title="Download ID">
+                <i class="fas fa-id-card"></i> ID
+            </button>
+        </div>
+    ` : '';
 
     tr.innerHTML = `
         <td>${fullName}</td>
@@ -271,6 +285,7 @@ function createUserRow(userData) {
             `}
         </td>
         <td>
+            ${documentButtons}
             ${isPending ? `
                 <button class="action-btn reject-btn" onclick="showRejectModal('${userData.id}', '${userData.userType}', '${userData.email}')">
                     Reject
@@ -467,39 +482,106 @@ function setupPendingAccountsCheck() {
     let lastCheck = new Date();
 
     setInterval(async () => {
-        const usersRef = collection(db, 'users');
-        const q = query(
-            usersRef,
-            where('status', '==', 'pending'),
-            where('createdAt', '>', lastCheck)
-        );
+        try {
+            // Use proper Firestore references
+            const studentsRef = db.collection('students');
+            const facultyRef = db.collection('faculty');
 
-        const snapshot = await getDocs(q);
-        if (!snapshot.empty) {
-            snapshot.forEach(doc => {
-                const user = doc.data();
-                showNotification(`New pending ${user.userType} account: ${user.name}`);
-            });
+            const [studentSnap, facultySnap] = await Promise.all([
+                studentsRef.where('status', '==', 'pending')
+                          .where('createdAt', '>', lastCheck)
+                          .get(),
+                facultyRef.where('status', '==', 'pending')
+                         .where('createdAt', '>', lastCheck)
+                         .get()
+            ]);
+
+            const newUsers = [];
+            studentSnap.forEach(doc => newUsers.push({...doc.data(), userType: 'student', id: doc.id}));
+            facultySnap.forEach(doc => newUsers.push({...doc.data(), userType: 'faculty', id: doc.id}));
+
+            if (newUsers.length > 0) {
+                newUsers.forEach(user => {
+                    showNotification(`New pending ${user.userType} account: ${user.name || 'New User'}`);
+                });
+            }
+
+            lastCheck = new Date();
+        } catch (error) {
+            console.error('Error checking for new users:', error);
         }
-
-        lastCheck = new Date();
     }, 60000); // Check every minute
 }
 
-function showNotification(message) {
-    const container = document.getElementById('notificationContainer');
-    const toast = document.createElement('div');
-    toast.className = 'toast-notification';
-    toast.innerHTML = `
-        <i class="fas fa-user-clock"></i>
-        <span>${message}</span>
-    `;
+async function downloadDocument(userId, docType, userType) {
+    try {
+        showLoading(true);
+        const collectionName = userType === 'student' ? 'students' : 'faculty';
+        const docRef = await db.collection(collectionName).doc(userId).get();
+        
+        if (!docRef.exists) {
+            throw new Error('User document not found');
+        }
 
-    container.appendChild(toast);
+        const userData = docRef.data();
+        let base64Data;
 
-    // Remove notification after 5 seconds
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-    }, 5000);
+        // Check for document in uploads collection
+        if (docType === 'cor' && userType === 'student') {
+            base64Data = userData.uploads?.cor || userData.corData;
+        } else if (docType === 'id') {
+            base64Data = userData.uploads?.id || userData.idData;
+        }
+
+        if (!base64Data) {
+            throw new Error(`${docType.toUpperCase()} document not found`);
+        }
+
+        // Handle different base64 formats
+        const base64Content = typeof base64Data === 'string' ? 
+            (base64Data.includes('base64,') ? base64Data.split('base64,')[1] : base64Data) :
+            base64Data.toString('base64');
+
+        const fileName = `${docType.toUpperCase()}_${userData.lastName || userData.personal?.familyName || 'User'}.pdf`;
+        const pdfBlob = base64ToBlob(base64Content);
+        downloadBlob(pdfBlob, fileName);
+
+        showMessage(`${docType.toUpperCase()} downloaded successfully`, 'success');
+    } catch (error) {
+        console.error('Error downloading document:', error);
+        showMessage(error.message || 'Error downloading document', 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+function base64ToBlob(base64Data) {
+    try {
+        const binaryString = window.atob(base64Data);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: 'application/pdf' });
+    } catch (error) {
+        throw new Error('Invalid document data');
+    }
+}
+
+function downloadBlob(blob, fileName) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+}
+
+function showMessage(message, type) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `status-message ${type}`;
+    messageDiv.textContent = message;
+    document.body.appendChild(messageDiv);
+    setTimeout(() => messageDiv.remove(), 3000);
 }
