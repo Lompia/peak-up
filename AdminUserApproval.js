@@ -31,6 +31,11 @@ let currentUserType = 'all'
 let currentStatus = 'all'
 let unsubscribeUsers = null
 let pendingRejection = null
+let sortDirection = 'asc'
+let currentSort = {
+    column: null,
+    direction: 'asc'
+}
 
 // Initialize page
 document.addEventListener('DOMContentLoaded', () => {
@@ -89,6 +94,54 @@ function setupEventListeners() {
             closeRejectModal()
         }
     })
+
+    // Add event listener for status sorting
+    document.getElementById('statusSort').addEventListener('click', () => {
+        const statusHeader = document.getElementById('statusSort');
+        sortDirection = statusHeader.classList.contains('asc') ? 'desc' : 'asc';
+        statusHeader.classList.toggle('asc');
+        
+        const tbody = document.getElementById('usersTableBody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        
+        rows.sort((a, b) => {
+            const statusA = a.querySelector('[data-status]').dataset.status;
+            const statusB = b.querySelector('[data-status]').dataset.status;
+            
+            return sortDirection === 'asc' 
+                ? statusA.localeCompare(statusB)
+                : statusB.localeCompare(statusA);
+        });
+        
+        tbody.innerHTML = '';
+        rows.forEach(row => tbody.appendChild(row));
+    });
+
+    // Add sorting functionality to all sortable headers
+    document.querySelectorAll('th.sortable').forEach(header => {
+        header.addEventListener('click', () => {
+            const columnId = header.id.replace('Sort', '');
+            
+            // Reset all sort icons
+            document.querySelectorAll('th.sortable i').forEach(icon => {
+                icon.className = 'fas fa-sort';
+            });
+
+            // Update sort direction
+            if (currentSort.column === columnId) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.column = columnId;
+                currentSort.direction = 'asc';
+            }
+
+            // Update sort icon
+            const icon = header.querySelector('i');
+            icon.className = `fas fa-sort-${currentSort.direction === 'asc' ? 'up' : 'down'}`;
+
+            sortUsers(columnId, currentSort.direction);
+        });
+    });
 }
 
 // Start monitoring users in real-time
@@ -203,10 +256,8 @@ function createUserRow(userData) {
 
     tr.innerHTML = `
         <td>${fullName}</td>
-        <td>${userData.email || 'N/A'}</td>
         <td>${userData.userType === 'student' ? 'Student' : 'Faculty'}</td>
-        <td>${userData.studentId || userData.facultyId || 'N/A'}</td>
-        <td>
+        <td data-status="${userData.status || 'pending'}">
             ${isPending ? `
                 <select class="status-select" data-user-id="${userData.id}" data-user-type="${userData.userType}">
                     <option value="pending" selected>Pending</option>
@@ -362,4 +413,34 @@ function checkEmptyState() {
 // Show/hide loading spinner
 function showLoading(show) {
     loadingSpinner.style.display = show ? 'flex' : 'none'
-} 
+}
+
+function sortUsers(column, direction) {
+    const tbody = document.getElementById('usersTableBody');
+    const rows = Array.from(tbody.getElementsByTagName('tr'));
+
+    const sortedRows = rows.sort((a, b) => {
+        let aValue = getValueFromRow(a, column);
+        let bValue = getValueFromRow(b, column);
+        
+        if (direction === 'desc') {
+            [aValue, bValue] = [bValue, aValue];
+        }
+        
+        return aValue.localeCompare(bValue, undefined, {numeric: true});
+    });
+
+    tbody.innerHTML = '';
+    sortedRows.forEach(row => tbody.appendChild(row));
+}
+
+function getValueFromRow(row, column) {
+    switch(column) {
+        case 'name':
+            return row.querySelector('.user-name').textContent;
+        case 'status':
+            return row.querySelector('.status-badge').textContent;
+        default:
+            return '';
+    }
+}

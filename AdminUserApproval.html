@@ -74,11 +74,15 @@
                     <table class="users-table">
                         <thead>
                             <tr>
-                                <th>Name</th>
-                                <th>Email</th>
+                                <th class="sortable" id="nameSort">
+                                    Name
+                                    <i class="fas fa-sort"></i>
+                                </th>
                                 <th>User Type</th>
-                                <th>ID Number</th>
-                                <th>Status</th>
+                                <th class="sortable" id="statusSort">
+                                    Status
+                                    <i class="fas fa-sort"></i>
+                                </th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -127,4 +131,4 @@
 
     <script src="AdminUserApproval.js"></script>
 </body>
-</html> 
+</html>
