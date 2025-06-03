@@ -1276,6 +1276,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Function to get the next available order number from Firestore
   async function getNextOrderNumber() {
     const orderCounterRef = db.collection('system').doc('orderCounter')
+    const currentYear = new Date().getFullYear()
     
     try {
       // Run a transaction to ensure atomic updates
@@ -1283,22 +1284,30 @@ document.addEventListener("DOMContentLoaded", () => {
         const doc = await transaction.get(orderCounterRef)
         let currentNumber = 1
         
-        if (doc.exists) {
-          currentNumber = (doc.data().lastNumber % 1000) + 1
+        if (doc.exists && doc.data().year === currentYear) {
+          // Increment the counter if it's the same year
+          currentNumber = doc.data().lastNumber + 1
+        } else {
+          // Reset counter for new year
+          currentNumber = 1
         }
         
         // Update the counter for next time
-        transaction.set(orderCounterRef, { lastNumber: currentNumber }, { merge: true })
+        transaction.set(orderCounterRef, { 
+          lastNumber: currentNumber,
+          year: currentYear
+        }, { merge: true })
         
         return currentNumber
       })
       
-      // Format as 4-digit number (0001-1000)
-      return result.toString().padStart(4, '0')
+      // Format as #ORD-YYYY-XXXX
+      return `#ORD-${currentYear}-${result.toString().padStart(4, '0')}`
     } catch (error) {
       console.error('Error getting next order number:', error)
-      // Fallback to random number if there's an error
-      return Math.floor(Math.random() * 1000 + 1).toString().padStart(4, '0')
+      // Fallback to timestamp-based number if there's an error
+      const fallbackNumber = Math.floor(Math.random() * 1000 + 1)
+      return `#ORD-${currentYear}-${fallbackNumber.toString().padStart(4, '0')}`
     }
   }
 

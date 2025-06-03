@@ -134,9 +134,14 @@ async function loadLatestPendingOrders(vendorId) {
     querySnapshot.forEach((doc) => {
       const order = doc.data();
       console.log('Order data:', order);
+      console.log('Order document ID:', doc.id);
+      console.log('Order number field:', order.orderNumber);
       
       const orderItem = document.createElement('li');
-      orderItem.className = 'order-item';
+      orderItem.className = 'order-item'; 
+      
+      // Debug: Log all order properties
+      console.log('All order properties:', Object.keys(order));
 
       // Format the date - handle both Firestore Timestamp and regular Date objects
       let orderDate;
@@ -172,11 +177,14 @@ async function loadLatestPendingOrders(vendorId) {
       };
       
       // Create the order content
+      // Use orderNumber if available, otherwise fall back to shortened ID
+      const orderNumber = order.orderNumber ? `#${order.orderNumber}` : `#${doc.id.substring(0, 8)}...`;
+      
       orderItem.innerHTML = `
         <div class="order-header">
           <div class="order-id">
             <span class="label">Order:</span>
-            <span class="value">${doc.id.substring(0, 8)}...</span>
+            <span class="value">${orderNumber}</span>
           </div>
           <div class="order-date">${formattedDate}</div>
         </div>
@@ -546,6 +554,19 @@ function createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, 
   const ctx = document.getElementById('profile-customer-type-chart');
   if (!ctx) return;
 
+  // Only create chart if we have data
+  if (studentTotal === 0 && facultyTotal === 0) {
+    // No data to display
+    const noDataMessage = document.createElement('div');
+    noDataMessage.className = 'no-data-message';
+    noDataMessage.textContent = 'No customer type data available';
+    
+    const chartContainer = ctx.parentNode;
+    chartContainer.innerHTML = '';
+    chartContainer.appendChild(noDataMessage);
+    return;
+  }
+
   // Create chart
   new Chart(ctx, {
     type: 'bar',
@@ -564,9 +585,31 @@ function createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, 
       }]
     },
     options: {
-      indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: 5
+      },
+      indexAxis: 'y',  // Horizontal bar chart for better label display
+      scales: {
+        x: {
+          beginAtZero: true,
+          grid: {
+            display: true,
+            color: 'rgba(0, 0, 0, 0.05)'
+          },
+          ticks: {
+            callback: function(value) {
+              return '₱' + value.toLocaleString();
+            }
+          }
+        },
+        y: {
+          grid: {
+            display: false
+          }
+        }
+      },
       plugins: {
         legend: {
           display: false

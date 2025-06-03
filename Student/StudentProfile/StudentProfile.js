@@ -457,12 +457,15 @@ function createOrderCard(orderId, orderData) {
     itemsHtml = `<p class="order-items">Items: ${displayItems}</p>`;
   }
   
+  // Use orderNumber if available, otherwise fall back to shortened orderId
+  const displayOrderNumber = orderData.orderNumber ? `#${orderData.orderNumber}` : `#${orderId.substring(0, 8)}`
+
   card.innerHTML = `
     <div class="order-status">
       <i class="fas ${orderStatus === 'ready' || orderStatus === 'completed' || orderStatus === 'ready_for_pickup' ? 'fa-check-circle' : 'fa-clock'}"></i>
       <span>${statusText}</span>
     </div>
-    <h3>Order #${orderId.substring(0, 8)}</h3>
+    <h3>Order ${displayOrderNumber}</h3>
     ${itemsHtml}
     <p class="order-date">Ordered on: ${formattedDate}</p>
     <p class="order-total">Total: ₱${totalPrice.toFixed(2)}</p>
