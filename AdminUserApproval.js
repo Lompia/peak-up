@@ -368,19 +368,35 @@ function shouldShowUser(userData) {
 
 // Apply filters to table
 function applyFilters() {
+    if (!usersTableBody) return; // Exit if table body doesn't exist
+    
     const rows = usersTableBody.getElementsByTagName('tr')
     let visibleCount = 0
 
     for (const row of rows) {
+        if (!row.cells || row.cells.length < 4) continue; // Skip if row doesn't have enough cells
+        
         // Get user type from the cell text
-        const userTypeCell = row.cells[2]
-        const userType = userTypeCell.textContent.toLowerCase() === 'student' ? 'student' : 'faculty'
+        const userTypeCell = row.cells[1] // Changed from [2] to [1] to match the table structure
+        if (!userTypeCell) continue;
+        const userType = userTypeCell.textContent.toLowerCase().includes('student') ? 'student' : 'faculty'
 
         // Get status from either select or badge
-        const statusCell = row.cells[4]
+        const statusCell = row.cells[2] // Changed from [4] to [2] to match the table structure
+        if (!statusCell) continue;
+        
+        let status = 'pending';
         const statusSelect = statusCell.querySelector('.status-select')
-        const statusBadge = statusCell.querySelector('.status-badge')
-        const status = statusSelect ? statusSelect.value : (statusBadge ? statusBadge.classList[1] : 'pending')
+        if (statusSelect) {
+            status = statusSelect.value;
+        } else {
+            const statusBadge = statusCell.querySelector('.status-badge')
+            if (statusBadge && statusBadge.classList.length > 0) {
+                // Get the first class that isn't 'status-badge'
+                const statusClass = Array.from(statusBadge.classList).find(cls => cls !== 'status-badge');
+                status = statusClass || 'pending';
+            }
+        }
         
         const matchesUserType = currentUserType === 'all' || userType === currentUserType
         const matchesStatus = currentStatus === 'all' || status === currentStatus
