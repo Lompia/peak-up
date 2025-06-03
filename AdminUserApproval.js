@@ -41,6 +41,7 @@ let currentSort = {
 document.addEventListener('DOMContentLoaded', () => {
     startUserMonitoring()
     setupEventListeners()
+    setupPendingAccountsCheck()
 })
 
 // Setup event listeners
@@ -443,4 +444,46 @@ function getValueFromRow(row, column) {
         default:
             return '';
     }
+}
+
+// Check for new pending accounts periodically
+function setupPendingAccountsCheck() {
+    let lastCheck = new Date();
+
+    setInterval(async () => {
+        const usersRef = collection(db, 'users');
+        const q = query(
+            usersRef,
+            where('status', '==', 'pending'),
+            where('createdAt', '>', lastCheck)
+        );
+
+        const snapshot = await getDocs(q);
+        if (!snapshot.empty) {
+            snapshot.forEach(doc => {
+                const user = doc.data();
+                showNotification(`New pending ${user.userType} account: ${user.name}`);
+            });
+        }
+
+        lastCheck = new Date();
+    }, 60000); // Check every minute
+}
+
+function showNotification(message) {
+    const container = document.getElementById('notificationContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast-notification';
+    toast.innerHTML = `
+        <i class="fas fa-user-clock"></i>
+        <span>${message}</span>
+    `;
+
+    container.appendChild(toast);
+
+    // Remove notification after 5 seconds
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
 }
