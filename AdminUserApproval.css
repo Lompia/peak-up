@@ -198,6 +198,25 @@ body {
     color: #155724;
 }
 
+/* Logout Button */
+.nav-item.logout {
+  margin-top: auto;
+  color: #dc3545;
+}
+
+.nav-item.logout i {
+  color: #dc3545;
+}
+
+.nav-item.logout:hover {
+  background-color: #dc3545;
+  color: white;
+}
+
+.nav-item.logout:hover i {
+  color: white;
+}
+
 /* Action Buttons */
 .action-btn {
     padding: 6px 12px;
