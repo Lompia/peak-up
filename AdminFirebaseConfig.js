@@ -30,20 +30,10 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Auth state check
+// Auth state check - modified to allow direct access
 export function initializeAuthState(callback) {
-  // Use onAuthStateChanged but only for the initial check
-  const unsubscribe = onAuthStateChanged(auth, (user) => {
-    if (user) {
-      // User is signed in
-      callback(user);
-    } else {
-      // User is signed out
-      window.location.href = 'index.html';
-    }
-    // Unsubscribe after the first check
-    unsubscribe();
-  });
+  // Allow direct access without authentication
+  callback(null);
 }
 
 // Export Firebase instances

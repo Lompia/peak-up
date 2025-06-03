@@ -102,4 +102,43 @@ if (uid) {
 } else {
   document.getElementById('status-text').textContent = 'No signup session found.';
   showEmailLookup();
-} 
+}
+
+// Contact modal functionality
+const modal = document.getElementById('contact-modal');
+const contactBtn = document.getElementById('contact-admins-btn');
+const closeBtn = document.querySelector('.close-modal');
+const contactForm = document.getElementById('contact-form');
+
+// Open modal
+contactBtn.addEventListener('click', () => {
+  modal.style.display = 'block';
+});
+
+// Close modal
+closeBtn.addEventListener('click', () => {
+  modal.style.display = 'none';
+});
+
+// Close modal when clicking outside
+window.addEventListener('click', (e) => {
+  if (e.target === modal) {
+    modal.style.display = 'none';
+  }
+});
+
+// Handle form submission
+contactForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const subject = document.getElementById('contact-subject').value;
+  const message = document.getElementById('contact-message').value;
+  
+  // Create mailto link with form data
+  const mailtoLink = `mailto:admin@ustp.edu.ph?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  
+  // Open email client
+  window.location.href = mailtoLink;
+  
+  // Close modal
+  modal.style.display = 'none';
+}); 

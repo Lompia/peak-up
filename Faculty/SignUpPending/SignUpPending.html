@@ -11,7 +11,32 @@
     <h1>Registration Pending</h1>
     <p>Your registration is under review. You will be able to proceed once an administrator confirms your account.</p>
     <div id="pending-status">Status: <span id="status-text">pending</span></div>
+    <button id="contact-admins-btn" class="contact-btn">Contact Administrators</button>
     <button id="proceed-btn" style="display:none;">Proceed to Profile</button>
+  </div>
+
+  <!-- Contact Modal -->
+  <div id="contact-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <span class="close-modal">&times;</span>
+      <h2>Contact Administrators</h2>
+      <p>Please provide your inquiry details below:</p>
+      <form id="contact-form">
+        <div class="form-group">
+          <label for="contact-subject">Subject:</label>
+          <input type="text" id="contact-subject" value="Registration Status Inquiry" readonly>
+        </div>
+        <div class="form-group">
+          <label for="contact-message">Message:</label>
+          <textarea id="contact-message" rows="4" required>Hello Administrators,
+
+I would like to inquire about my registration status.
+
+Thank you.</textarea>
+        </div>
+        <button type="submit" class="submit-btn">Send Message</button>
+      </form>
+    </div>
   </div>
   <script type="module" src="SignUpPending.js"></script>
 </body>

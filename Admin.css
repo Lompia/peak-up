@@ -1,40 +1,41 @@
 :root {
   /* Primary Colors */
-  --primary-color: #376c03;
-  --primary-light: #e8f5e9;
+  --primary-color: #396C03;
+  --primary-light: #E8F5E9;
   --primary-dark: #2a5002;
   
   /* Secondary Colors */
-  --secondary-color: #396c03;
+  --secondary-color: #2E7D32;
   --secondary-light: #f1f8e9;
   --secondary-dark: #2e7d32;
   
   /* Accent Colors */
-  --accent-color: #8bc34a;
+  --accent-color: #8BC34A;
   --accent-light: #dcedc8;
   --accent-dark: #689f38;
   
   /* Neutral Colors */
   --background-color: #f8f8f0;
-  --text-color: #333333;
-  --text-light: #666666;
-  --text-lighter: #999999;
+  --background-light: #f9f9f9;
+  --text-color: #333;
+  --text-light: #666;
+  --text-lighter: #999;
   --border-color: #e0e0e0;
   --white: #ffffff;
   
   /* Status Colors */
-  --success-color: #2ecc71;
+  --success-color: #4CAF50;
   --success-light: #e8f5e9;
-  --warning-color: #f1c40f;
+  --warning-color: #FFC107;
   --warning-light: #fff3e0;
-  --error-color: #e74c3c;
+  --error-color: #F44336;
   --error-light: #ffebee;
-  --info-color: #3498db;
+  --info-color: #2196F3;
   --info-light: #e3f2fd;
   
   /* UI Elements */
-  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  --hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --card-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  --hover-shadow: 0 4px 12px rgba(0,0,0,0.12);
   --transition-speed: 0.2s ease;
   --header-height: 70px;
 }
@@ -60,16 +61,13 @@ body {
 
 /* Sidebar */
 .sidebar {
-  width: 280px;
-  background-color: #fff;
+  width: 250px;
+  background-color: var(--white);
+  border-right: 1px solid var(--border-color);
+  padding: 20px 0;
   position: fixed;
   height: 100vh;
-  left: -280px;
-  top: 0;
-  z-index: 1000;
-  box-shadow: var(--card-shadow);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  padding: 1rem 0;
+  overflow-y: auto;
 }
 
 .sidebar {
@@ -105,13 +103,10 @@ body {
 .nav-item {
   display: flex;
   align-items: center;
-  padding: 0.875rem 1.25rem;
+  padding: 12px 20px;
   color: var(--text-color);
   text-decoration: none;
-  border-radius: 12px;
-  margin-bottom: 0.5rem;
-  transition: all 0.2s ease;
-  font-weight: 500;
+  transition: all 0.3s ease;
 }
 
 .nav-item i {
@@ -123,9 +118,12 @@ body {
 
 .nav-item:hover,
 .nav-item.active {
-  background-color: var(--primary-color);
-  color: white;
-  transform: translateY(-1px);
+  background-color: var(--primary-light);
+  color: var(--primary-color);
+}
+
+.nav-item.active {
+  border-left: 3px solid var(--primary-color);
 }
 
 .nav-item:hover i {
@@ -1200,4 +1198,4 @@ body {
   padding: 20px;
   text-align: center;
   color: #666;
-} 
+}
