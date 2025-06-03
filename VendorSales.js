@@ -613,40 +613,60 @@ const firebaseConfig = {
   }
   
   // Update dashboard with sales data
-  function updateDashboard() {
-    // Calculate total revenue from all billing data
-    const totalRevenue = Object.values(monthlyData).reduce((sum, month) => sum + month.sales, 0);
+  async function updateDashboard() {
+    try {
+      // Calculate total revenue from all orders
+      const ordersSnapshot = await db.collection('orders').get();
+      let totalRevenue = 0;
+      let totalOrders = 0;
+      const uniqueCustomers = new Set();
+      
+      // Process all orders
+      ordersSnapshot.forEach(doc => {
+        const order = doc.data();
+        // Sum up order totals
+        const amount = parseFloat(order.total || order.totalAmount || 0);
+        totalRevenue += amount;
+        
+        // Count all orders
+        totalOrders++;
+        
+        // Track unique customers
+        if (order.userId) {
+          uniqueCustomers.add(order.userId);
+        }
+      });
+      
+      // Calculate average monthly sales
+      const monthCount = Object.keys(monthlyData).length || 1; // Prevent division by zero
+      const averageMonthlySales = totalRevenue / monthCount;
+      
+      // Update UI elements with formatted values
+      averageMonthlySalesElement.textContent = formatCurrency(averageMonthlySales);
+      newCustomersCountElement.textContent = uniqueCustomers.size;
+      totalRevenueElement.textContent = formatCurrency(totalRevenue);
+      totalOrdersElement.textContent = totalOrders;
     
-    // Calculate average monthly sales
-    const monthCount = Object.keys(monthlyData).length;
-    const averageMonthlySales = monthCount > 0 ? totalRevenue / monthCount : 0;
-    
-    // Calculate total orders
-    const totalOrders = Object.values(monthlyData).reduce((sum, month) => sum + month.orders, 0);
-    
-    // Count unique customers across all months
-    const uniqueCustomerCount = customersData.size;
-    
-    // Update UI elements with formatted values
-    averageMonthlySalesElement.textContent = formatCurrency(averageMonthlySales);
-    newCustomersCountElement.textContent = uniqueCustomerCount;
-    totalRevenueElement.textContent = formatCurrency(totalRevenue);
-    totalOrdersElement.textContent = totalOrders;
-    
-    // Update vendor name in the dashboard title if available
-    if (vendorName) {
-      if (vendorNameElement) {
-        vendorNameElement.textContent = vendorName;
+      // Update vendor name in the dashboard title if available
+      if (vendorName) {
+        if (vendorNameElement) {
+          vendorNameElement.textContent = vendorName;
+        }
       }
+      
+      // Create/update charts with the latest data
+      createMonthlySalesChart();
+      createSalesBreakdownChart();
+      createCustomerTypeChart();
+      
+      // Generate next steps recommendations based on the data
+      generateNextSteps(totalRevenue, totalOrders);
+      
+      return { totalRevenue, totalOrders, uniqueCustomerCount: uniqueCustomers.size };
+    } catch (error) {
+      console.error('Error updating dashboard:', error);
+      return { totalRevenue: 0, totalOrders: 0, uniqueCustomerCount: 0 };
     }
-    
-    // Create/update charts with the latest data
-    createMonthlySalesChart();
-    createSalesBreakdownChart();
-    createCustomerTypeChart();
-    
-    // Generate next steps recommendations based on the data
-    generateNextSteps(totalRevenue, totalOrders);
   }
   
   // Create monthly sales chart
@@ -792,12 +812,12 @@ const firebaseConfig = {
       return;
     }
     
-    // Create new chart with percentage labels
+    // Create new chart with percentage labels (removed from pending)
     salesBreakdownChart = new Chart(ctx, {
       type: 'doughnut',
       data: {
         labels: [
-          `Pending: ${pendingPercentage}%`, 
+          '', // Removed percentage from pending
           `Completed: ${completedPercentage}%`, 
           `Cancelled: ${cancelledPercentage}%`
         ],
@@ -817,10 +837,48 @@ const firebaseConfig = {
           legend: {
             position: 'right',
             labels: {
-              boxWidth: 15,
-              padding: 15,
+              boxWidth: 0,
+              padding: 10,
               font: {
-                weight: 'bold'
+                weight: 'bold',
+                size: 14
+              },
+              generateLabels: function(chart) {
+                const data = chart.data;
+                if (data.labels.length && data.datasets.length) {
+                  return data.labels.map((label, i) => {
+                    if (!label) return null;
+                    
+                    let labelText = '';
+                    let labelColor = '#000';
+                    
+                    if (label.includes('Completed')) {
+                      labelText = label;
+                      labelColor = '#28a745'; // Green for Completed
+                    } else if (label.includes('Cancelled')) {
+                      labelText = label;
+                      labelColor = '#dc3545'; // Red for Cancelled
+                    }
+                    
+                    if (!labelText) return null;
+                    
+                    return {
+                      text: labelText,
+                      fillStyle: 'transparent',
+                      strokeStyle: 'transparent',
+                      lineWidth: 0,
+                      fontColor: labelColor,
+                      hidden: false,
+                      lineCap: 'butt',
+                      lineDash: [],
+                      lineDashOffset: 0,
+                      lineJoin: 'miter',
+                      pointStyle: 'circle',
+                      rotation: 0
+                    };
+                  }).filter(label => label !== null);
+                }
+                return [];
               }
             }
           },
@@ -831,7 +889,8 @@ const firebaseConfig = {
                 const percentage = context.dataIndex === 0 ? pendingPercentage : 
                                  context.dataIndex === 1 ? completedPercentage : 
                                  cancelledPercentage;
-                return `${context.label.split(':')[0]}: ${value} orders (${percentage}%)`;
+                const label = context.label.includes('%') ? context.label.split(' ')[0] : context.label.split(':')[0];
+              return `${label}: ${value} orders (${percentage}%)`;
               }
             }
           }

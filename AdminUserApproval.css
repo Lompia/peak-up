@@ -69,7 +69,6 @@ body {
 .nav-item.active {
     background-color: var(--primary-light);
     color: var(--primary-color);
-    border-left: 3px solid var(--primary-color);
 }
 
 .nav-item i {

@@ -6,18 +6,29 @@
   <title>Admin Dashboard - Peak Up</title>
   <link rel="stylesheet" href="Admin.css" />
   <link rel="stylesheet" href="loading-screen.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <div class="dashboard-container">
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
       <div class="sidebar-header">
+        
         <h2>Admin Panel</h2>
       </div>
       <nav class="sidebar-nav">
-        <a href="Admin.html" class="nav-item active">
+        <a href="#" class="nav-item active">
           <i class="fas fa-chart-line"></i>
           <span>Dashboard</span>
         </a>
@@ -29,33 +40,22 @@
           <i class="fas fa-clipboard-list"></i>
           <span>Order Management</span>
         </a>
+      </nav>
+      <div class="logout-container">
         <a href="#" class="nav-item logout" id="sidebar-signout">
           <i class="fas fa-sign-out-alt"></i>
           <span>Logout</span>
         </a>
-      </nav>
+      </div>
     </aside>
 
     <!-- Main Content Area -->
     <main class="main-content">
       <!-- Top Header -->
-      <header class="header">
-        <div class="header-left">
-          <button class="menu-toggle" id="menuToggle">
-            <i class="fas fa-bars"></i>
-          </button>
-          <img src="FinalAssets/PeakUpLogo.png" alt="Peak Up Logo" class="header-logo">
-          <h1>Dashboard Overview</h1>
-        </div>
-        <div class="header-right">
-          <div class="admin-notifications">
-            <button class="notification-btn">
-              <i class="fas fa-bell"></i>
-              <span class="notification-badge">3</span>
-            </button>
-          </div>
+      <header class="header-container">
+        <div class="header">
+          <h1>Admin Dashboard</h1>
           <div class="admin-profile">
-            <img src="https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4" alt="Admin Profile" class="admin-avatar">
             <span class="admin-name">Admin</span>
           </div>
         </div>
@@ -67,54 +67,43 @@
         <section class="stats-overview">
           <div class="stat-card">
             <div class="stat-icon">
+              <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="stat-info">
+              <h3>Total Orders</h3>
+              <p class="stat-value" id="total-orders-count">0</p>
+              <p class="stat-change positive" style="display: none;">+12.5% from last month</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">
               <i class="fas fa-users"></i>
             </div>
             <div class="stat-info">
-              <h3>Total Users</h3>
-              <p class="stat-value">0</p>
-              <p class="stat-change">All registered users</p>
-            </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-icon">
-              <i class="fas fa-user-check"></i>
-            </div>
-            <div class="stat-info">
               <h3>Active Users</h3>
-              <p class="stat-value">0</p>
-              <p class="stat-change">Currently active</p>
+              <p class="stat-value" id="active-users-count">0</p>
+              <p class="stat-change positive" style="display: none;">+8.3% from last month</p>
             </div>
           </div>
           <div class="stat-card">
             <div class="stat-icon">
-              <i class="fas fa-user-tie"></i>
+              <i class="fas fa-store"></i>
             </div>
             <div class="stat-info">
-              <h3>Faculty Users</h3>
-              <p class="stat-value">0</p>
-              <p class="stat-change">Total faculty members</p>
+              <h3>Vendor Status</h3>
+              <p class="stat-value">Active</p>
+              <p class="stat-change positive" style="display: none;">All systems operational</p>
             </div>
           </div>
           <div class="stat-card">
             <div class="stat-icon">
-              <i class="fas fa-user-graduate"></i>
+              <i class="fas fa-money-bill-wave"></i>
             </div>
             <div class="stat-info">
-              <h3>Student Users</h3>
-              <p class="stat-value">0</p>
-              <p class="stat-change">Total students</p>
+              <h3>Total Revenue</h3>
+              <p class="stat-value">₱0</p>
+              <p class="stat-change positive" style="display: none;">+15.2% from last month</p>
             </div>
-          </div>
-        </section>
-
-        <!-- Pending Approvals Section -->
-        <section class="pending-approvals">
-          <div class="section-header">
-            <h2>Pending Approvals</h2>
-            <span class="badge">0</span>
-          </div>
-          <div class="approvals-list" id="pendingApprovalsList">
-            <!-- Pending approvals will be dynamically inserted here -->
           </div>
         </section>
 
@@ -157,6 +146,8 @@
             </div>
           </div>
         </section>
+
+
 
         <!-- System Status -->
         <section class="system-status dashboard-list-section">
@@ -231,15 +222,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Loading Spinner -->
-  <div id="loadingSpinner" class="loading-spinner">
-    <div class="spinner"></div>
-    <p>Loading data...</p>
-  </div>
-
-  <!-- Toast Notification Container -->
-  <div id="notificationContainer" class="notification-container"></div>
 
   <script type="module" src="Admin.js"></script>
   <script type="module" src="AdminNotifications.js"></script>
@@ -326,19 +308,7 @@
       const sidebarSignout = document.getElementById('sidebar-signout');
       const cancelButton = document.querySelector('.cancel-button');
       const signoutButton = document.querySelector('.signout-button');
-      
-      menuToggle.addEventListener('click', () => {
-        sidebar.classList.toggle('active');
-        mainContent.classList.toggle('sidebar-active');
-      });
-
-      // Close sidebar when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && sidebar.classList.contains('active')) {
-          sidebar.classList.remove('active');
-          mainContent.classList.remove('sidebar-active');
-        }
-      });
+      // Sidebar is always visible, no need for toggle functionality
 
       // Show modal with animation
       function showModal() {
@@ -352,8 +322,7 @@
         setTimeout(() => signoutModal.style.display = 'none', 300);
       }
 
-      // Show signout modal when clicking profile or sidebar logout
-      adminProfile.addEventListener('click', showModal);
+      // Show signout modal when clicking sidebar logout
       sidebarSignout.addEventListener('click', (e) => {
         e.preventDefault();
         showModal();
@@ -380,13 +349,19 @@
     });
   </script>
   <script>
-    // Menu toggle functionality
-    const menuToggle = document.querySelector('.menu-toggle');
-    const sidebar = document.querySelector('.sidebar');
-
-    menuToggle.addEventListener('click', () => {
-      sidebar.classList.toggle('active');
+    // Initialize the sidebar as always visible
+    document.addEventListener('DOMContentLoaded', () => {
+      const sidebar = document.querySelector('.sidebar');
+      sidebar.classList.add('active');
+      
+      // Remove any click handlers that might be toggling the sidebar
+      const menuToggle = document.querySelector('.menu-toggle');
+      if (menuToggle) {
+        const newMenuToggle = menuToggle.cloneNode(true);
+        menuToggle.parentNode.replaceChild(newMenuToggle, menuToggle);
+      }
     });
   </script>
+  <script src="Admin.js"></script>
 </body>
 </html>
