@@ -4,10 +4,6 @@ import { initializeAuthState, db, collection, query, where, onSnapshot, orderBy,
 // DOM Elements
 const menuToggle = document.querySelector('.menu-toggle');
 const sidebar = document.querySelector('.sidebar');
-const statusFilter = document.getElementById('statusFilter');
-const dateFilter = document.getElementById('dateFilter');
-const userTypeFilter = document.getElementById('userTypeFilter');
-const filterButton = document.querySelector('.filter-button');
 const ordersTable = document.querySelector('.orders-table tbody');
 const orderDetailsModal = document.getElementById('order-details-modal');
 const closeModal = document.querySelector('.close-modal');
@@ -27,23 +23,83 @@ initializeAuthState((user) => {
 });
 
 // Fetch orders and update UI/statistics
-function fetchAndSetOrders() {
-  const ordersQuery = query(
-    collection(db, 'orders'),
-    orderBy('createdAt', 'desc')
-  );
+async function fetchAndSetOrders() {
+  try {
+    console.log('Setting up real-time orders listener for pending, preparing, ready, completed and cancelled orders');
+    
+    // First, get all orders
+    const ordersQuery = query(
+      collection(db, 'orders'),
+      orderBy('createdAt', 'desc')
+    );
 
-  onSnapshot(ordersQuery, (snapshot) => {
-    allOrders = [];
-    snapshot.forEach(docSnap => {
-      const order = docSnap.data();
-      order.id = docSnap.id;
-      allOrders.push(order);
+    onSnapshot(ordersQuery, async (snapshot) => {
+      console.log('Received orders snapshot with', snapshot.docs.length, 'orders');
+      
+      if (snapshot.empty) {
+        console.log('No orders found in the database');
+        allOrders = [];
+        applyFilters();
+        loadOrderStatistics();
+        return;
+      }
+      
+      allOrders = [];
+      
+      // Process each order to include billing information
+      for (const docSnap of snapshot.docs) {
+        const order = docSnap.data();
+        order.id = docSnap.id;
+        
+        // Get billing information if it exists
+        try {
+          const billingQuery = query(
+            collection(db, 'billing'),
+            where('orderId', '==', order.id)
+          );
+          
+          const billingSnapshot = await getDocs(billingQuery);
+          if (!billingSnapshot.empty) {
+            const billingData = billingSnapshot.docs[0].data();
+            order.billing = {
+              paymentStatus: billingData.paymentStatus || 'Pending',
+              paymentMethod: billingData.paymentMethod || 'Not specified',
+              totalAmount: billingData.totalAmount || order.total || 0,
+              billingDate: billingData.billingDate || order.createdAt
+            };
+          } else {
+            // Default billing info if no billing record exists
+            order.billing = {
+              paymentStatus: 'Pending',
+              paymentMethod: 'Not specified',
+              totalAmount: order.total || 0,
+              billingDate: order.createdAt
+            };
+          }
+        } catch (error) {
+          console.error('Error fetching billing data:', error);
+          // Continue with default billing info
+          order.billing = {
+            paymentStatus: 'Error',
+            paymentMethod: 'Error',
+            totalAmount: order.total || 0,
+            billingDate: order.createdAt
+          };
+        }
+        
+        allOrders.push(order);
+      }
+      
+      console.log('Processed', allOrders.length, 'orders with billing information');
+      
+      // Apply filters and update UI
+      applyFilters();
+      loadOrderStatistics();
     });
-    // Apply filters and update UI
-    applyFilters();
-    loadOrderStatistics();
-  });
+  } catch (error) {
+    console.error('Error in fetchAndSetOrders:', error);
+    showMessage('Error loading orders. Please try again.', 'error');
+  }
 }
 
 // Create order item
@@ -231,104 +287,112 @@ function updateStatisticsUI(stats) {
   statValues[3].textContent = stats.completed;
 }
 
-// Apply filters to orders
+// Apply filters to orders - now simplified since filter UI was removed
 function applyFilters() {
-  const status = statusFilter.value;
-  const date = dateFilter.value;
-  const userType = userTypeFilter.value;
-
-  filteredOrders = allOrders.filter(order => {
-    const statusMatch = status === 'all' || order.status === status;
-    const userTypeMatch = userType === 'all' || order.userType === userType;
-    const dateMatch = filterByDate(order.timestamp, date);
+  try {
+    // Without filter UI, we'll show all orders
+    console.log('Filters removed - showing all orders');
     
-    return statusMatch && userTypeMatch && dateMatch;
-  });
+    filteredOrders = [...allOrders];
+    
+    console.log('Total orders to display:', filteredOrders.length);
 
-  currentPage = 1;
-  displayOrders();
-  updatePagination();
-}
-
-// Filter orders by date
-function filterByDate(timestamp, dateFilter) {
-  const orderDate = new Date(timestamp);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  switch (dateFilter) {
-    case 'today':
-      return orderDate >= today;
-    case 'yesterday':
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-      return orderDate >= yesterday && orderDate < today;
-    case 'week':
-      const weekAgo = new Date(today);
-      weekAgo.setDate(weekAgo.getDate() - 7);
-      return orderDate >= weekAgo;
-    case 'month':
-      const monthAgo = new Date(today);
-      monthAgo.setMonth(monthAgo.getMonth() - 1);
-      return orderDate >= monthAgo;
-    default:
-      return true;
+    currentPage = 1; // Reset to first page
+    displayOrders();
+    updatePagination();
+  } catch (error) {
+    console.error('Error applying filters:', error);
+    showMessage('Error displaying orders. Please try again.', 'error');
   }
 }
 
 // Display orders in the table
 function displayOrders() {
+  if (!filteredOrders || !filteredOrders.length) {
+    console.log('No filtered orders to display');
+    ordersTable.innerHTML = '<tr><td colspan="5" class="no-orders">No orders found</td></tr>';
+    updatePagination();
+    return;
+  }
+
   const startIndex = (currentPage - 1) * ordersPerPage;
   const endIndex = startIndex + ordersPerPage;
   const ordersToShow = filteredOrders.slice(startIndex, endIndex);
+  
+  console.log('Displaying orders', startIndex + 1, 'to', Math.min(endIndex, filteredOrders.length), 'of', filteredOrders.length);
 
   ordersTable.innerHTML = '';
 
   ordersToShow.forEach(order => {
-    const row = createOrderRow(order);
-    ordersTable.appendChild(row);
+    if (order && order.id) {
+      const row = createOrderRow(order);
+      if (row) ordersTable.appendChild(row);
+    }
   });
+
+  updatePagination();
 }
 
-// Create order row
+// Create order row for the table
 function createOrderRow(order) {
+  if (!order) return null;
+  
+  // Get billing information or use defaults
+  const billing = order.billing || {
+    paymentStatus: 'Pending',
+    paymentMethod: 'Not specified',
+    totalAmount: order.total || 0,
+    billingDate: order.createdAt
+  };
+
   const row = document.createElement('tr');
   row.className = 'order-row';
   
+  // Format the order ID to be shorter and more readable
+  const shortOrderId = order.id ? `#ORD-${order.id.substring(0, 8)}` : 'Unknown';
+  
+  // Format the items count
+  const itemsCount = order.items ? `${order.items.length} items` : '0 items';
+  
+  // Format the total amount with the peso sign
+  const totalAmount = billing.totalAmount ? `₱${billing.totalAmount.toFixed(2)}` : '₱0.00';
+  
+  // Format the time
+  const orderTime = formatTime(order.createdAt);
+  
   row.innerHTML = `
-    <td>#${order.id.slice(-6)}</td>
+    <td>${shortOrderId}</td>
     <td>
       <div class="customer-info">
         <img src="${order.userPhotoURL || 'https://cdn.builder.io/api/v1/image/assets/TEMP/dec1599325cd21f0edd723788d87abf77cad5fb4'}" 
              alt="Customer" class="customer-avatar">
-        <div>
-          <p class="customer-name">${order.userName}</p>
-          <p class="customer-type">${order.userType}</p>
+        <div class="customer-details">
+          <p class="customer-name">${order.userName || 'Unknown'}</p>
+          <p class="customer-type">${order.userType || 'Customer'}</p>
         </div>
       </div>
     </td>
     <td>
       <div class="order-items">
-        <span class="item-count">${order.items.length} items</span>
-        <button class="view-items-btn" onclick="showOrderDetails('${order.id}')">View Details</button>
+        <span class="item-count">${itemsCount}</span>
+        <button class="view-items-btn" onclick="event.stopPropagation(); showOrderDetails('${order.id}')">View Details</button>
       </div>
     </td>
-    <td>₱${order.total.toFixed(2)}</td>
+    <td>${totalAmount}</td>
     <td>
-      <span class="status-badge ${order.status}">${order.status}</span>
+      <span class="status-badge ${order.status ? order.status.toLowerCase() : 'pending'}">${order.status || 'Pending'}</span>
     </td>
-    <td>${formatTime(order.timestamp)}</td>
+    <td>${orderTime}</td>
     <td>
       <div class="action-buttons">
-        <button class="action-btn" title="Update Status" onclick="updateOrderStatus('${order.id}')">
-          <i class="fas fa-edit"></i>
-        </button>
-        <button class="action-btn" title="View Details" onclick="showOrderDetails('${order.id}')">
+        <button class="action-btn view-btn" onclick="event.stopPropagation(); showOrderDetails('${order.id}')">
           <i class="fas fa-eye"></i>
         </button>
-        <button class="action-btn" title="Cancel Order" onclick="cancelOrder('${order.id}')">
-          <i class="fas fa-times"></i>
-        </button>
+        ${order.status === 'Pending' ? `
+          <button class="action-btn cancel-btn" onclick="event.stopPropagation(); cancelOrder('${order.id}')">
+            <i class="fas fa-times"></i>
+          </button>
+        ` : ''}
       </div>
     </td>
   `;
@@ -338,21 +402,18 @@ function createOrderRow(order) {
 
 // Update pagination
 function updatePagination() {
-  const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
+  if (!filteredOrders || !pageInfo) return;
+  
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ordersPerPage));
   pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
   
-  paginationButtons[0].disabled = currentPage === 1;
-  paginationButtons[1].disabled = currentPage === totalPages;
-}
-
-// Format timestamp
-function formatTime(timestamp) {
-  const date = new Date(timestamp);
-  return date.toLocaleTimeString('en-US', { 
-    hour: '2-digit', 
-    minute: '2-digit',
-    hour12: true 
-  });
+  console.log('Pagination updated - Current page:', currentPage, 'Total pages:', totalPages);
+  
+  // Update pagination buttons
+  if (paginationButtons && paginationButtons.length >= 2) {
+    paginationButtons[0].disabled = currentPage <= 1;
+    paginationButtons[1].disabled = currentPage >= totalPages || totalPages <= 1;
+  }
 }
 
 // Show order details
@@ -360,41 +421,78 @@ async function showOrderDetails(orderId) {
   const order = allOrders.find(o => o.id === orderId);
   if (!order) return;
 
-  const modalBody = orderDetailsModal.querySelector('.modal-body');
-  modalBody.innerHTML = `
-    <div class="order-details">
-      <div class="detail-group">
-        <h4>Order Information</h4>
-        <p><strong>Order ID:</strong> #${order.id.slice(-6)}</p>
-        <p><strong>Status:</strong> <span class="status-badge ${order.status}">${order.status}</span></p>
-        <p><strong>Time:</strong> ${formatTime(order.timestamp)}</p>
-      </div>
-      
-      <div class="detail-group">
-        <h4>Customer Information</h4>
-        <p><strong>Name:</strong> ${order.userName}</p>
-        <p><strong>Type:</strong> ${order.userType}</p>
-      </div>
-      
-      <div class="detail-group">
-        <h4>Order Items</h4>
-        <div class="items-list">
-          ${order.items.map(item => `
-            <div class="item">
-              <span>${item.name}</span>
-              <span>x${item.quantity}</span>
-              <span>₱${(item.price * item.quantity).toFixed(2)}</span>
-            </div>
-          `).join('')}
+  // Get billing information or use defaults
+  const billing = order.billing || {
+    paymentStatus: 'Pending',
+    paymentMethod: 'Not specified',
+    totalAmount: order.total || 0,
+    billingDate: order.createdAt
+  };
+
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <span class="close-btn" onclick="this.closest('.modal').remove()">&times;</span>
+      <h2>Order #${order.id.substring(0, 8)}</h2>
+      <div class="order-details">
+        <div class="detail-row">
+          <span class="detail-label">Customer:</span>
+          <span class="detail-value">${order.customerName || 'N/A'}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Order Date:</span>
+          <span class="detail-value">${formatTime(order.createdAt)}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Billing Date:</span>
+          <span class="detail-value">${formatTime(billing.billingDate)}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Status:</span>
+          <span class="status-badge ${order.status.toLowerCase()}">${order.status}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Payment Status:</span>
+          <span class="payment-status ${billing.paymentStatus.toLowerCase()}">
+            ${billing.paymentStatus}
+          </span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Payment Method:</span>
+          <span class="detail-value">${billing.paymentMethod}</span>
+        </div>
+        <div class="order-items">
+          <h3>Items (${order.items ? order.items.length : 0})</h3>
+          <div class="items-list">
+            ${order.items ? order.items.map(item => `
+              <div class="order-item">
+                <span class="item-name">${item.name} x${item.quantity}</span>
+                <span class="item-price">₱${(item.price * item.quantity).toFixed(2)}</span>
+              </div>
+            `).join('') : 'No items found'}
+          </div>
         </div>
         <div class="order-total">
-          <strong>Total:</strong> ₱${order.total.toFixed(2)}
+          <span>Subtotal:</span>
+          <span>₱${order.total ? order.total.toFixed(2) : '0.00'}</span>
+        </div>
+        <div class="order-total">
+          <span>Total Amount:</span>
+          <span class="total-amount">₱${billing.totalAmount ? billing.totalAmount.toFixed(2) : (order.total ? order.total.toFixed(2) : '0.00')}</span>
         </div>
       </div>
     </div>
   `;
 
-  orderDetailsModal.style.display = 'flex';
+  document.body.appendChild(modal);
+  
+  // Close modal when clicking outside
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.remove();
+    }
+  });
 }
 
 // Cancel order
@@ -433,30 +531,47 @@ function showMessage(message, type = 'success') {
 }
 
 // Event Listeners
-filterButton.addEventListener('click', applyFilters);
+if (filterButton) {
+  filterButton.addEventListener('click', applyFilters);
+}
 
-paginationButtons.forEach(button => {
-  button.addEventListener('click', () => {
-    if (button.disabled) return;
-    
-    if (button.querySelector('.fa-chevron-left')) {
+// Initialize pagination buttons
+if (paginationButtons && paginationButtons.length >= 2) {
+  // Previous page button
+  paginationButtons[0].addEventListener('click', () => {
+    if (currentPage > 1) {
       currentPage--;
-    } else {
-      currentPage++;
+      displayOrders();
     }
-    
-    displayOrders();
-    updatePagination();
   });
-});
 
-closeModal.addEventListener('click', () => {
-  orderDetailsModal.style.display = 'none';
-});
+  // Next page button
+  paginationButtons[1].addEventListener('click', () => {
+    const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
+    if (currentPage < totalPages) {
+      currentPage++;
+      displayOrders();
+    }
+  });
+}
+
+// Toggle sidebar menu
+if (menuToggle) {
+  menuToggle.addEventListener('click', () => {
+    document.body.classList.toggle('sidebar-collapsed');
+  });
+}
+
+// Close order details modal
+if (closeModal) {
+  closeModal.addEventListener('click', () => {
+    orderDetailsModal.style.display = 'none';
+  });
+}
 
 // Close modal when clicking outside
-window.addEventListener('click', (e) => {
-  if (e.target === orderDetailsModal) {
+window.addEventListener('click', (event) => {
+  if (event.target === orderDetailsModal) {
     orderDetailsModal.style.display = 'none';
   }
 });
