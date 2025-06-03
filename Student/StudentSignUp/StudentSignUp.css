@@ -7,7 +7,9 @@
 body {
   font-family: "Inter", sans-serif;
   min-height: 100vh;
-  background-color: #f8f5e1;
+  background-color: #f8f8f0;
+  color: #333;
+  line-height: 1.6;
   overflow-x: hidden;
 }
 
@@ -18,18 +20,8 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 1rem;
+  padding: 2rem 1rem;
   position: relative;
-}
-
-/* Background overlay */
-.signup-container::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: #376C03;
-  opacity: 0.1;
-  z-index: 1;
 }
 
 .signup-left {
@@ -40,7 +32,7 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 3rem;
   z-index: 2;
 }
 
@@ -49,24 +41,29 @@ body {
 }
 
 .welcome-text {
-  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-size: clamp(2rem, 6vw, 3rem);
   font-weight: 700;
-  margin-bottom: 1rem;
-  color: #2d5016;
-  text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1.5rem;
+  color: #376c03;
   text-align: center;
+  line-height: 1.2;
 }
 
 .logo-circle {
-  background-color: #4a772f;
+  background-color: #376c03;
   border-radius: 50%;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   width: clamp(6rem, 20vw, 10rem);
   height: clamp(6rem, 20vw, 10rem);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1rem;
+  margin-bottom: 2rem;
+  transition: transform 0.3s ease;
+}
+
+.logo-circle:hover {
+  transform: translateY(-5px);
 }
 
 .logo-image {
@@ -77,26 +74,32 @@ body {
 
 .bottom-logos {
   display: flex;
-  gap: 1rem;
+  gap: 1.5rem;
   justify-content: center;
   margin-bottom: 2rem;
 }
 
 .bottom-logo {
-  width: clamp(1.5rem, 5vw, 2.5rem);
-  height: clamp(1.5rem, 5vw, 2.5rem);
+  width: clamp(2rem, 5vw, 3rem);
+  height: clamp(2rem, 5vw, 3rem);
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border: 2px solid #e8e8d0;
+  transition: transform 0.3s ease;
+}
+
+.bottom-logo:hover {
+  transform: translateY(-2px);
 }
 
 .signup-right {
   width: 100%;
   max-width: 800px;
-  background-color: rgba(240, 250, 238, 0.9);
-  padding: 2rem;
-  border-radius: 1rem;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  background-color: white;
+  padding: 3rem 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e8e8d0;
   position: relative;
   z-index: 2;
   margin-bottom: 2rem;
@@ -110,9 +113,8 @@ body {
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 700;
   text-align: center;
-  color: #2d5016;
-  text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
-  margin-bottom: 2rem;
+  color: #376c03;
+  margin-bottom: 2.5rem;
 }
 
 form fieldset {
@@ -122,35 +124,72 @@ form fieldset {
 }
 
 form legend {
-  font-weight: 600;
-  font-size: 1.1rem;
+  font-weight: 700;
+  font-size: 18px;
   margin-bottom: 1rem;
-  color: #2d5016;
+  color: #376c03;
 }
 
 .form-row {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+  width: 100%;
   margin-bottom: 1rem;
 }
 
-input, select {
+input,
+select {
   flex: 1;
   padding: 0.75rem;
   border: 1px solid #ccc;
-  border-radius: 0.75rem;
+  border-radius: 8px;
   margin-bottom: 0.75rem;
   font-size: 1rem;
+  width: 100%;
   transition: all 0.3s ease;
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: white;
+  font-family: inherit;
 }
 
-input:focus, select:focus {
+input:focus,
+select:focus {
   outline: none;
-  border-color: #396c03;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(57, 108, 3, 0.2);
+  border-color: #376c03;
+  box-shadow: 0 0 0 3px rgba(55, 108, 3, 0.1);
+}
+
+.school-info-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.school-info-row > * {
+  flex: 1;
+}
+
+/* Update year level width to be shorter */
+#yearLevel {
+  flex: 0.5;  /* Make it take up less space */
+  min-width: 120px;  /* Shorter minimum width */
+}
+
+.school-info-row .form-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.school-info-row select {
+  flex: 1;
+  width: 100%;
+}
+
+#studentId-error {
+  margin-top: -0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .user-info-row {
@@ -169,43 +208,16 @@ input:focus, select:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  width: 100%;
   margin-top: 2rem;
-}
-
-.back-button-container {
-  display: flex;
-  align-items: center;
-}
-
-.back-button {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #666;
-  text-decoration: none;
-  font-size: 0.9rem;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  transition: all 0.3s ease;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-.back-button:hover {
-  color: #376C03;
-  background-color: rgba(55, 108, 3, 0.1);
-}
-
-.back-button i {
-  font-size: 0.9rem;
+  gap: 1rem;
 }
 
 .next-button {
-  background-color: #396C03;
+  background-color: #376c03;
   color: white;
-  padding: 0.75rem 1.5rem;
   border: none;
+  padding: 1rem 2rem;
   border-radius: 8px;
   font-size: 1rem;
   font-weight: 600;
@@ -218,6 +230,42 @@ input:focus, select:focus {
   transform: translateY(-2px);
 }
 
+.cancel-button {
+  background-color: transparent;
+  color: #6c757d;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.cancel-button:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #6c757d;
+}
+
+.back-button {
+  background-color: transparent;
+  color: #6c757d;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.back-button:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #6c757d;
+}
+
 .required {
   color: red;
   margin-left: 2px;
@@ -228,15 +276,6 @@ input:focus, select:focus {
   font-size: 0.85rem;
   display: none;
   margin-top: 4px;
-  padding-left: 15px;
-  position: relative;
-}
-
-.error-message::before {
-  content: '•';
-  position: absolute;
-  left: 5px;
-  color: red;
 }
 
 .error-message.show {
@@ -249,36 +288,24 @@ input:focus, select:focus {
   margin-right: 5px;
 }
 
-.password-rules {
-  list-style-type: none;
-  padding-left: 0;
+input.error,
+select.error {
+  border: 1px solid red !important;
+  background-color: rgba(255, 0, 0, 0.03);
+}
+
+.error-container {
+  color: red;
   font-size: 0.85rem;
-  margin-bottom: 10px;
-  display: none;
-  background: transparent;
-  border-left: none;
-}
-
-.password-rules li {
-  color: gray;
-  position: relative;
-  padding-left: 20px;
-  transition: color 0.3s ease;
-}
-
-.password-rules li:before {
-  content: "•";
-  position: absolute;
-  left: 8px;
-}
-
-.password-rules li.valid {
-  color: green;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
 }
 
 .password-container {
   position: relative;
   width: 100%;
+  max-width: 100%; /* Remove max-width restriction */
 }
 
 .password-container input {
@@ -319,7 +346,7 @@ input[readonly] {
   display: inline-block;
   width: 12px;
   height: 12px;
-  border: 2px solid rgba(255,255,255,0.3);
+  border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
   border-top-color: #fff;
   animation: spin 1s ease-in-out infinite;
@@ -327,7 +354,9 @@ input[readonly] {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .name-group {
@@ -342,15 +371,54 @@ input[readonly] {
   flex: none !important;
 }
 
-.school-info-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
+.password-rules-container {
+  width: 100%;
+  margin-top: 0.4rem;
 }
 
-.school-info-row > * {
-  flex: 1;
-  min-width: 200px;
+.password-rules-and-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+#password-rules {
+  list-style-type: none;
+  padding-left: 0;
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+  display: none;
+  background: transparent;
+  border-left: none;
+}
+
+#password-rules li {
+  color: gray;
+  position: relative;
+  padding-left: 20px;
+  transition: color 0.3s ease;
+}
+
+#password-rules li:before {
+  content: "•";
+  position: absolute;
+  left: 8px;
+}
+
+#password-rules li.invalid {
+  color: red;
+}
+
+#password-rules li.valid {
+  color: green;
+}
+
+#password-strength {
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  min-height: 1rem;
+  width: 100%;
+  display: none;
 }
 
 .strength-indicator {
@@ -361,32 +429,59 @@ input[readonly] {
   display: none;
 }
 
-.error-container {
-  width: 100%;
-  margin-top: 2px;
-}
-
-.password-rules-container {
-  margin-top: 0.4rem;
-}
-
 input.error {
-  border-color: #ff4444;
+  border-color: red;
   background-color: #fff0f0;
 }
 
-#password-rules, #password-strength {
-  display: none;
+.form-row.age-birthdate-sex {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.form-row.age-birthdate-sex > * {
+  min-width: 0;
+}
+
+.form-row.age-birthdate-sex .form-group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-row.age-birthdate-sex .error-container {
+  position: absolute;
+  bottom: -18px;
+  left: 0;
+  width: 100%;
+}
+
+#age-error {
+  margin: 5px 0;
+}
+
+#age-error .error-message {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#age-error .error-message span {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* Mobile optimizations */
 @media screen and (max-width: 768px) {
   .signup-container {
-    padding: 0.75rem;
+    padding: 1.5rem 0.75rem;
   }
 
   .signup-right {
-    padding: 1.5rem;
+    padding: 2rem 1.5rem;
     margin: 0 0.5rem 2rem 0.5rem;
   }
 
@@ -417,20 +512,24 @@ input.error {
     gap: 1rem;
   }
 
-  .next-button, .cancel-button {
+  .next-button,
+  .cancel-button {
     width: 100%;
+  }
+
+  .form-row.age-birthdate-sex {
+    grid-template-columns: 1fr;
   }
 }
 
 /* Small mobile devices */
 @media screen and (max-width: 480px) {
   .signup-container {
-    padding: 0.5rem;
+    padding: 1rem 0.5rem;
   }
 
   .signup-right {
-    padding: 1rem;
-    border-radius: 0.75rem;
+    padding: 1.5rem 1rem;
   }
 
   .middle-initial {
@@ -447,30 +546,37 @@ input.error {
   }
 
   .bottom-logo {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .signup-right {
-    padding: 0.75rem;
+    padding: 1.25rem 0.75rem;
   }
 }
 
 /* Touch-friendly improvements */
 @media (hover: none) {
-  .next-button, .cancel-button {
+  .next-button,
+  .cancel-button {
     padding: 1rem 2rem;
   }
 }
 
 /* Ensure minimum tap target size for accessibility */
-button, a, input, select {
+button,
+a,
+input,
+select {
   min-height: 44px;
 }
 
 /* Improve focus states for accessibility */
-button:focus, a:focus, input:focus, select:focus {
-  outline: 2px solid #396c03;
+button:focus,
+a:focus,
+input:focus,
+select:focus {
+  outline: 2px solid #376c03;
   outline-offset: 2px;
 }
 
@@ -481,4 +587,9 @@ button:focus, a:focus, input:focus, select:focus {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+#confirmPassword {
+  flex: 0.8;  /* Take up less space than other inputs */
+  max-width: 350px; /* Maximum width */
 }
