@@ -352,8 +352,8 @@ function createOrderElement(order) {
   const orderElement = orderTemplate.content.cloneNode(true)
   const orderRow = orderElement.querySelector(".order-row")
 
-  // Set order ID
-  orderElement.querySelector(".order-id").textContent = order.id.substring(0, 8).toUpperCase()
+  // Set order number
+  orderElement.querySelector(".order-id").textContent = `#${order.orderNumber || order.id.substring(0, 8).toUpperCase()}`
 
   // Set customer info
   const customerName = orderElement.querySelector(".customer-name")

@@ -501,18 +501,17 @@ function createSalesBreakdownChart(pendingTotal, completedTotal, cancelledTotal,
   const ctx = document.getElementById('profile-sales-breakdown-chart');
   if (!ctx) return;
 
-  // Create chart
+  // Create chart without Pending status
   new Chart(ctx, {
     type: 'doughnut',
     data: {
       labels: [
-        `Pending: ${pendingPercentage}%`,
         `Completed: ${completedPercentage}%`,
         `Cancelled: ${cancelledPercentage}%`
       ],
       datasets: [{
-        data: [pendingTotal, completedTotal, cancelledTotal],
-        backgroundColor: ['#f1c40f', '#2ecc71', '#e74c3c'],
+        data: [completedTotal, cancelledTotal],
+        backgroundColor: ['#2ecc71', '#e74c3c'],
         borderWidth: 0
       }]
     },

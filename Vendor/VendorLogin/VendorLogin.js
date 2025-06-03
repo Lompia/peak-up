@@ -268,8 +268,8 @@ document.addEventListener('DOMContentLoaded', function() {
   
     await new Promise(resolve => setTimeout(resolve, 1500));
   
-    // Redirect to vendor landing page after successful login
-    window.location.href = '../../LandingPage-loggedinvendor.html';
+    // Redirect to vendor profile page after successful login
+    window.location.href = '../VendorProfile/VendorProfile.html';
   }
   
   function showError(field, message, type = 'error') {
