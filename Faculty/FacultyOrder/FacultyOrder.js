@@ -1,3 +1,24 @@
+// Function to format date as 'Month Day, Year'
+function formatDate(date) {
+  if (!(date instanceof Date)) {
+    date = date.toDate();
+  }
+  const options = { year: 'numeric', month: 'long', day: 'numeric' };
+  return date.toLocaleDateString('en-US', options);
+}
+
+// Function to format time as 'HH:MM AM/PM'
+function formatTime(date) {
+  if (!(date instanceof Date)) {
+    date = date.toDate();
+  }
+  return date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
 // Function to show loading screen
 function showLoadingScreen() {
   const loadingScreen = document.querySelector(".loading-screen")
@@ -356,24 +377,29 @@ function initializeOrderPage(auth, db) {
     const displayOrderNumber = orderData.orderNumber || orderId.substring(0, 6).toUpperCase()
     orderCard.querySelector(".order-number").textContent = `Order #${displayOrderNumber}`
 
-    // Format date
+    // Format dates
     const orderDate = orderData.createdAt ? orderData.createdAt.toDate() : new Date()
     const formattedDate = formatDate(orderDate)
     
-    // Add status badge for cancelled orders
-    if (orderData.status === 'cancelled') {
-      const dateContainer = orderCard.querySelector(".order-date-container");
-      if (dateContainer) {
-        const statusBadge = document.createElement('div');
-        statusBadge.className = 'cancelled-badge';
-        statusBadge.textContent = 'cancelled';
-        statusBadge.style.textTransform = 'lowercase';
-        dateContainer.appendChild(statusBadge);
+    // Format pickup time if available
+    if (orderData.pickupTime) {
+      const pickupTime = orderData.pickupTime.toDate ? orderData.pickupTime.toDate() : new Date(orderData.pickupTime);
+      const formattedPickupTime = formatTime(pickupTime);
+      const pickupTimeElement = orderCard.querySelector(".pickup-time");
+      if (pickupTimeElement) {
+        pickupTimeElement.textContent = formattedPickupTime;
+      }
+    } else {
+      // Hide pickup time container if no pickup time is available
+      const pickupTimeContainer = orderCard.querySelector(".pickup-time-container");
+      if (pickupTimeContainer) {
+        pickupTimeContainer.style.display = 'none';
       }
     }
     
-    // Add status badge to footer for pending, preparing, and ready statuses
-    if (['pending', 'preparing', 'ready'].includes(orderData.status)) {
+    // Add status badge for cancelled orders
+    // Add status badge to footer for pending, preparing, ready, and cancelled statuses
+    if (['pending', 'preparing', 'ready', 'cancelled'].includes(orderData.status)) {
       const footer = orderCard.querySelector('.order-card-footer');
       if (footer) {
         const statusBadge = document.createElement('div');
@@ -513,7 +539,7 @@ function initializeOrderPage(auth, db) {
       const orderFooter = orderCard.querySelector(".order-card-footer")
       if (orderFooter) {
         orderFooter.innerHTML = `
-          <div class="completed-badge">Completed</div>
+          <div class="completed-badge">COMPLETED</div>
           <div class="order-actions">
             <button class="order-again-btn">
               <i class="fas fa-redo"></i> Order Again
@@ -532,18 +558,14 @@ function initializeOrderPage(auth, db) {
         }
       }
     } else if (orderData.status === "cancelled") {
-      // For cancelled orders, only show the cancellation details
-      const orderFooter = orderCard.querySelector(".order-card-footer")
+      // For cancelled orders, show only the status badge in the footer
+      const orderFooter = orderCard.querySelector(".order-card-footer");
       if (orderFooter) {
-        const cancellationReason = orderData.cancellationReason || 'No reason provided';
         orderFooter.innerHTML = `
-          <div class="cancellation-details">
-            <div style="font-weight: bold; margin-bottom: 8px;">Cancellation Details</div>
-            <div class="cancellation-reason-box">
-              ${cancellationReason}
-            </div>
+          <div class="order-footer-left">
+            <div class="status-badge cancelled">cancelled</div>
           </div>
-        `
+        `;
       }
     }
 

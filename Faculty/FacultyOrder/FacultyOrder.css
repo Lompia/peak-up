@@ -562,10 +562,13 @@ body {
   align-items: center;
   padding: 5px 12px;
   border-radius: 10px;
+  border: solid 1px;
   font-size: 14px;
   font-weight: 500;
   margin-left: 10px;
-  text-transform: lowercase;
+  text-transform: uppercase;
+  color: green;
+  background-color: rgb(206, 235, 206);
 }
 
 /* Status badge variants */
@@ -610,11 +613,12 @@ body {
 .status-badge.cancelled {
   border: 1px solid #dc3545;
   color: #dc3545;
-  font-weight: bold;
+  font-weight: 500;
   background-color: rgba(220, 53, 69, 0.1);
-  position: absolute;
-  right: 15px;
-  top: 10px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  text-transform: lowercase;
 }
 
 /* Tab Header */
@@ -687,6 +691,28 @@ body {
   font-size: 14px;
   color: #555;
   text-align: right;
+  white-space: nowrap;
+}
+
+.pickup-time-container {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  color: #555;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pickup-time-label {
+  font-weight: 500;
+  color: #666;
+}
+
+.pickup-time {
+  font-weight: normal;
 }
 
 /* Order Items */
@@ -712,10 +738,21 @@ body {
 /* Order Footer */
 .order-card-footer {
   background-color: #fafaf7;
-  padding: 0 20px;
+  padding: 12px 20px;
   border-top: 1px solid #e0e0e0;
   position: relative;
-  display: block;
+  display: flex;
+  justify-content: flex-end; /* Align children to the end (right) */
+  align-items: center;
+  min-height: 44px;
+  gap: 16px;
+}
+
+.order-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto; /* Push everything else to the right */
 }
 
 /* Completed Badge */
@@ -724,26 +761,29 @@ body {
   top: 10px;
   left: 15px;
   color: #2e7d32; /* Green text color */
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 12px; /* Circular border */
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
   border: 1px solid #2e7d32; /* 1px green border */
-  background-color: transparent; /* Transparent background */
+  background-color: rgba(46, 125, 50, 0.1); /* Slightly transparent green background */
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  min-width: 90px;
+  text-align: center;
 }
 
 .order-total {
   font-weight: bold;
   font-size: 1.1em;
   color: #376C03;
-  margin: 0;
-  text-align: right;
-  width: 100%;
-  padding: 10px 0;
+  margin-right: -1100px;
+  padding: 4px 0;
   box-sizing: border-box;
+  white-space: nowrap; /* Prevent line break */
 }
 
 /* Hide cancel and order picked up buttons */

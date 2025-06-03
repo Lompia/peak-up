@@ -186,9 +186,15 @@ async function loadNotifications() {
 
     // Sort by date descending (newest first)
     filteredOrders.sort((a, b) => {
-      const dateA = new Date(a.date || a.readyAt || a.updatedAt || a.orderDate || a.createdAt || 0);
-      const dateB = new Date(b.date || b.readyAt || b.updatedAt || b.orderDate || b.createdAt || 0);
-      return dateB - dateA;
+      const getTimestamp = (order) => {
+        const dateField = order.date || order.readyAt || order.updatedAt || order.orderDate || order.createdAt;
+        if (!dateField) return 0;
+        if (dateField.toDate) return dateField.toDate().getTime();
+        if (typeof dateField === 'string') return new Date(dateField).getTime();
+        if (dateField.seconds) return dateField.seconds * 1000; // Handle Firestore timestamps
+        return new Date(dateField).getTime();
+      };
+      return getTimestamp(b) - getTimestamp(a);
     });
 
     if (filteredOrders.length === 0) {
