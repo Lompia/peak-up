@@ -8,13 +8,45 @@ const firebaseConfig = {
   appId: "1:39316395839:web:d685f27adbe81961d1658a",
 }
 
-// Initialize Firebase
+// Initialize Firebase ONLY if not already initialized
+let app, auth, db
+
 if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig)
+  app = firebase.initializeApp(firebaseConfig)
+
+  // Initialize Firestore with settings BEFORE any other operations
+  db = firebase.firestore()
+
+  // Configure settings immediately after initialization
+  db.settings({
+    cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED,
+  })
+
+  // Enable offline persistence (this must come after settings)
+  db.enablePersistence({ synchronizeTabs: true }).catch((err) => {
+    if (err.code === "failed-precondition") {
+      console.log("Persistence failed: Multiple tabs open")
+    } else if (err.code === "unimplemented") {
+      console.log("Persistence not supported by browser")
+    } else {
+      console.log("Persistence failed:", err.code)
+    }
+  })
+
+  auth = firebase.auth()
+} else {
+  // Use existing app
+  app = firebase.apps[0]
+  auth = firebase.auth()
+  db = firebase.firestore()
 }
 
-const auth = firebase.auth()
-const db = firebase.firestore()
+// In-memory cache for customer data to avoid repeated fetches
+const customerCache = new Map()
+const CACHE_EXPIRY = 5 * 60 * 1000 // 5 minutes
+
+// Batch size for processing orders
+const BATCH_SIZE = 10
 
 // DOM Elements
 const loadingScreen = document.getElementById("loadingScreen")
@@ -31,29 +63,153 @@ let currentTab = "pending"
 let currentFilter = "all"
 let orders = []
 let currentVendorId = null
+let unsubscribeOrders = null
 
 // Initialize the page
 document.addEventListener("DOMContentLoaded", () => {
   checkAuthState()
   setupEventListeners()
   setupProfileLink()
+  monitorConnection()
 })
 
-// Set up profile link navigation
-function setupProfileLink() {
-  const profileLink = document.querySelector(".user-profile .profile-link")
-  if (profileLink) {
-    // Clear any existing click handlers
-    profileLink.onclick = null
-    // Set the correct href
-    profileLink.href = "/Vendor/VendorProfile/VendorProfile.html"
-    // Add a new click handler to ensure navigation works
-    profileLink.addEventListener("click", (e) => {
-      e.preventDefault()
-      window.location.href = "/Vendor/VendorProfile/VendorProfile.html"
-      return false
-    })
+// Optimized customer cache with expiry
+function getCachedCustomer(userId) {
+  const cached = customerCache.get(userId)
+  if (cached && Date.now() - cached.timestamp < CACHE_EXPIRY) {
+    return cached.data
   }
+  return null
+}
+
+function setCachedCustomer(userId, data) {
+  customerCache.set(userId, {
+    data,
+    timestamp: Date.now(),
+  })
+}
+
+// Optimized batch customer fetching
+async function fetchCustomersBatch(userIds) {
+  if (!userIds || userIds.length === 0) return []
+
+  const uncachedIds = userIds.filter((id) => !getCachedCustomer(id))
+
+  if (uncachedIds.length === 0) {
+    return userIds.map((id) => ({ userId: id, ...getCachedCustomer(id) }))
+  }
+
+  const customerPromises = []
+
+  // Process in smaller batches to avoid overwhelming Firestore
+  for (let i = 0; i < uncachedIds.length; i += BATCH_SIZE) {
+    const batch = uncachedIds.slice(i, i + BATCH_SIZE)
+
+    if (batch.length === 0) continue
+
+    try {
+      // Parallel fetch from both collections
+      const studentPromise = db
+        .collection("students")
+        .where(firebase.firestore.FieldPath.documentId(), "in", batch)
+        .get()
+        .catch((err) => {
+          console.warn("Error fetching students:", err)
+          return { docs: [] }
+        })
+
+      const facultyPromise = db
+        .collection("faculty")
+        .where(firebase.firestore.FieldPath.documentId(), "in", batch)
+        .get()
+        .catch((err) => {
+          console.warn("Error fetching faculty:", err)
+          return { docs: [] }
+        })
+
+      customerPromises.push(
+        Promise.all([studentPromise, facultyPromise]).then(([studentSnap, facultySnap]) => {
+          const results = new Map()
+
+          if (studentSnap && studentSnap.docs) {
+            studentSnap.docs.forEach((doc) => {
+              const data = doc.data()
+              const customerInfo = {
+                customerName: formatCustomerName(data, "student"),
+                userType: "student",
+                studentId: data.studentId || data.id || "",
+              }
+              setCachedCustomer(doc.id, customerInfo)
+              results.set(doc.id, customerInfo)
+            })
+          }
+
+          if (facultySnap && facultySnap.docs) {
+            facultySnap.docs.forEach((doc) => {
+              const data = doc.data()
+              const customerInfo = {
+                customerName: formatCustomerName(data, "faculty"),
+                userType: "faculty",
+                facultyId: data.facultyId || data.id || "",
+              }
+              setCachedCustomer(doc.id, customerInfo)
+              results.set(doc.id, customerInfo)
+            })
+          }
+
+          return results
+        }),
+      )
+    } catch (error) {
+      console.error("Error in batch processing:", error)
+    }
+  }
+
+  try {
+    const batchResults = await Promise.all(customerPromises)
+    const allResults = new Map()
+
+    batchResults.forEach((resultMap) => {
+      if (resultMap && typeof resultMap.forEach === "function") {
+        resultMap.forEach((value, key) => {
+          allResults.set(key, value)
+        })
+      }
+    })
+
+    // Return results for all requested IDs
+    return userIds.map((id) => {
+      const cached = getCachedCustomer(id)
+      const fetched = allResults.get(id)
+      return {
+        userId: id,
+        ...(fetched ||
+          cached || {
+            customerName: "Unknown Customer",
+            userType: "unknown",
+          }),
+      }
+    })
+  } catch (error) {
+    console.error("Error processing customer batches:", error)
+    // Return default data for all IDs
+    return userIds.map((id) => ({
+      userId: id,
+      customerName: "Unknown Customer",
+      userType: "unknown",
+    }))
+  }
+}
+
+function formatCustomerName(data, userType) {
+  if (!data) return userType === "student" ? "Student" : "Faculty"
+
+  const firstName = data.personal?.givenName || data.firstName || ""
+  const lastName = data.personal?.familyName || data.lastName || ""
+  const middleInitial = data.personal?.middleInitial ? data.personal.middleInitial + "." : ""
+
+  const fullName = [firstName, middleInitial, lastName].filter(Boolean).join(" ")
+  return fullName || (userType === "student" ? "Student" : "Faculty")
 }
 
 // Check authentication state
@@ -68,7 +224,7 @@ function checkAuthState() {
     } else {
       // No user is signed in, redirect to login
       if (unsubscribeOrders) {
-        unsubscribeOrders() // Clean up listener if user signs out
+        unsubscribeOrders()
         unsubscribeOrders = null
       }
       window.location.href = "../../Vendor/VendorLogin/VendorLogin.html"
@@ -85,8 +241,12 @@ async function loadVendorData(vendorId) {
       updateVendorUI(vendorData)
     }
   } catch (error) {
-    console.error("Error loading vendor data:", error)
-    showMessage("Error loading vendor data", "error")
+    if (error.code === "unavailable" || error.message.includes("client is offline")) {
+      showMessage("Connecting to server...", "info")
+    } else {
+      console.error("Error loading vendor data:", error)
+      showMessage("Error loading vendor data", "error")
+    }
   }
 }
 
@@ -118,168 +278,85 @@ function updateVendorUI(vendorData) {
   }
 }
 
-// Load orders from Firestore
-// Store the unsubscribe function for the listener
-let unsubscribeOrders = null
-
+// Optimized order loading with better error handling
 async function loadOrders() {
   try {
     showLoading(true)
 
-    // If there's an existing listener, unsubscribe from it first
     if (unsubscribeOrders) {
       unsubscribeOrders()
     }
 
-    // Set up the real-time listener
-    // Since we only have one vendor, we'll fetch all orders regardless of vendorId
-    unsubscribeOrders = db
-      .collection("orders")
-      .orderBy("createdAt", "desc")
-      .onSnapshot(
-        async (querySnapshot) => {
-          orders = []
-          const orderPromises = []
+    // Use compound query for better performance with error handling
+    const query = db.collection("orders").orderBy("createdAt", "desc").limit(50) // Limit initial load
 
+    unsubscribeOrders = query.onSnapshot(
+      async (querySnapshot) => {
+        try {
+          const rawOrders = []
+          const userIds = new Set()
+
+          // First pass: collect order data and user IDs
           querySnapshot.forEach((doc) => {
             const orderData = {
               id: doc.id,
               ...doc.data(),
-              // Ensure createdAt is a Date object
               createdAt: doc.data().createdAt?.toDate() || new Date(),
             }
+            rawOrders.push(orderData)
 
-            // Add a promise to fetch customer info for each order
-            const customerPromise = fetchCustomerInfo(orderData)
-              .then((customerInfo) => {
-                // Add customer info to order data
-                return { ...orderData, ...customerInfo }
-              })
-              .catch((error) => {
-                console.error(`Error fetching customer info for order ${doc.id}:`, error)
-                return orderData // Return original order data if customer fetch fails
-              })
-
-            orderPromises.push(customerPromise)
+            if (orderData.userId) {
+              userIds.add(orderData.userId)
+            }
           })
 
-          // Wait for all customer info to be fetched
-          orders = await Promise.all(orderPromises)
+          // Batch fetch customer data
+          const customerData = await fetchCustomersBatch(Array.from(userIds))
+          const customerMap = new Map(customerData.map((c) => [c.userId, c]))
 
-          // Sort by createdAt in descending order (newest first)
+          // Merge order and customer data
+          orders = rawOrders.map((order) => ({
+            ...order,
+            ...(customerMap.get(order.userId) || {
+              customerName: order.userName || "Unknown Customer",
+              userType: order.userType || "unknown",
+            }),
+          }))
+
+          // Sort by creation date
           orders.sort((a, b) => b.createdAt - a.createdAt)
 
           renderOrders()
-          showLoading(false) // Hide loading after initial load or updates
-        },
-        (error) => {
-          console.error("Error fetching real-time orders:", error)
-          showMessage("Error fetching real-time orders", "error")
           showLoading(false)
-        },
-      )
+        } catch (error) {
+          console.error("Error processing orders snapshot:", error)
+          showMessage("Error processing orders", "error")
+          showLoading(false)
+        }
+      },
+      (error) => {
+        console.error("Error fetching orders:", error)
+        handleFirestoreError(error)
+        showLoading(false)
+      },
+    )
   } catch (error) {
-    console.error("Error loading orders:", error)
-    showMessage("Error loading orders", "error")
-  } finally {
+    console.error("Error setting up order listener:", error)
+    handleFirestoreError(error)
     showLoading(false)
   }
 }
 
-// Fetch customer information based on order data
-async function fetchCustomerInfo(order) {
-  if (!order.userId) {
-    return {
-      customerName: order.userName || "Unknown Customer",
-      userType: order.userType || "unknown",
-    }
-  }
-
-  try {
-    // If order already has userName, use it
-    if (order.userName) {
-      return {
-        customerName: order.userName,
-        userType: order.userType || "unknown",
-      }
-    }
-
-    // First try to get from the collection specified in the order
-    let customerData = null
-    let customerDoc = null
-
-    if (order.userType === "student") {
-      customerDoc = await db.collection("students").doc(order.userId).get()
-      if (customerDoc.exists) {
-        customerData = customerDoc.data()
-        const firstName = customerData.personal?.givenName || customerData.firstName || ""
-        const lastName = customerData.personal?.familyName || customerData.lastName || ""
-        const middleInitial = customerData.personal?.middleInitial ? customerData.personal.middleInitial + "." : ""
-
-        return {
-          customerName: [firstName, middleInitial, lastName].filter(Boolean).join(" ") || "Student",
-          userType: "student",
-          studentId: customerData.studentId || customerData.id || "",
-        }
-      }
-    } else if (order.userType === "faculty") {
-      customerDoc = await db.collection("faculty").doc(order.userId).get()
-      if (customerDoc.exists) {
-        customerData = customerDoc.data()
-        const firstName = customerData.personal?.givenName || customerData.firstName || ""
-        const lastName = customerData.personal?.familyName || customerData.lastName || ""
-        const middleInitial = customerData.personal?.middleInitial ? customerData.personal.middleInitial + "." : ""
-
-        return {
-          customerName: [firstName, middleInitial, lastName].filter(Boolean).join(" ") || "Faculty",
-          userType: "faculty",
-          facultyId: customerData.facultyId || customerData.id || "",
-        }
-      }
-    }
-
-    // If not found in the specific collection, try the other one
-    if (!customerData) {
-      // Try students if userType was faculty, or vice versa
-      const altCollection = order.userType === "student" ? "faculty" : "students"
-      customerDoc = await db.collection(altCollection).doc(order.userId).get()
-
-      if (customerDoc.exists) {
-        customerData = customerDoc.data()
-        const firstName = customerData.personal?.givenName || customerData.firstName || ""
-        const lastName = customerData.personal?.familyName || customerData.lastName || ""
-        const middleInitial = customerData.personal?.middleInitial ? customerData.personal.middleInitial + "." : ""
-        const userType = altCollection === "students" ? "student" : "faculty"
-
-        return {
-          customerName:
-            [firstName, middleInitial, lastName].filter(Boolean).join(" ") ||
-            (userType === "student" ? "Student" : "Faculty"),
-          userType: userType,
-          id: customerData.id || "",
-        }
-      }
-    }
-
-    // If still not found, try users collection as fallback
-    if (!customerData) {
-      const userDoc = await db.collection("users").doc(order.userId).get()
-      if (userDoc.exists) {
-        const userData = userDoc.data()
-        return {
-          customerName: userData.displayName || userData.name || userData.email || "Unknown Customer",
-          userType: userData.userType || order.userType || "unknown",
-        }
-      }
-    }
-  } catch (error) {
-    console.error(`Error fetching customer data for ${order.userId}:`, error)
-  }
-
-  // If all else fails, use the order's userName or a default
-  return {
-    customerName: order.userName || "Unknown Customer",
-    userType: order.userType || "unknown",
+// Error handling for Firestore issues
+function handleFirestoreError(error) {
+  if (error.code === "unavailable" || error.message.includes("client is offline")) {
+    showMessage("Connecting to server...", "info")
+  } else if (error.code === "permission-denied") {
+    showMessage("Access denied. Please check your permissions.", "error")
+  } else if (error.code === "quota-exceeded") {
+    showMessage("Daily quota exceeded. Please try again later.", "error")
+  } else {
+    showMessage("Connection error. Retrying...", "warning")
   }
 }
 
@@ -302,6 +379,7 @@ function renderOrders() {
 
   // Get the current tab content element
   const tabContent = document.getElementById(`${currentTab}-content`)
+  if (!tabContent) return
 
   // Get table, loader, and empty state elements
   const tableContainer = tabContent.querySelector(".table-container")
@@ -334,171 +412,201 @@ function renderOrders() {
     return
   }
 
-  // Render orders in table
-  filteredOrders.forEach((order) => {
-    const orderElement = createOrderElement(order)
-    if (tableBody) {
-      tableBody.appendChild(orderElement)
-    }
-  })
+  // Use DocumentFragment for efficient DOM manipulation
+  const fragment = document.createDocumentFragment()
 
-  // Hide loader, show table
-  if (loaderContainer) loaderContainer.style.display = "none"
-  if (tableContainer) tableContainer.style.display = "block"
+  // Render orders in batches to avoid blocking UI
+  const renderBatch = (startIndex = 0) => {
+    const endIndex = Math.min(startIndex + BATCH_SIZE, filteredOrders.length)
+
+    for (let i = startIndex; i < endIndex; i++) {
+      const orderElement = createOrderElement(filteredOrders[i])
+      if (orderElement) {
+        fragment.appendChild(orderElement)
+      }
+    }
+
+    if (endIndex < filteredOrders.length) {
+      // Use requestAnimationFrame for non-blocking rendering
+      requestAnimationFrame(() => renderBatch(endIndex))
+    } else {
+      // All orders rendered, update DOM
+      if (tableBody) {
+        tableBody.appendChild(fragment)
+      }
+      // Hide loader, show table
+      if (loaderContainer) loaderContainer.style.display = "none"
+      if (tableContainer) tableContainer.style.display = "block"
+    }
+  }
+
+  renderBatch()
 }
 
 // Create order element from template
 function createOrderElement(order) {
+  if (!orderTemplate || !orderTemplate.content) {
+    console.error("Order template not found")
+    return null
+  }
+
   const orderElement = orderTemplate.content.cloneNode(true)
   const orderRow = orderElement.querySelector(".order-row")
 
   // Set order ID
-  orderElement.querySelector(".order-id").textContent = order.id.substring(0, 8).toUpperCase()
+  const orderIdElement = orderElement.querySelector(".order-id")
+  if (orderIdElement) {
+    orderIdElement.textContent = order.id.substring(0, 8).toUpperCase()
+  }
 
   // Set customer info
   const customerName = orderElement.querySelector(".customer-name")
-  customerName.textContent = order.customerName || "Unknown Customer"
+  if (customerName) {
+    customerName.textContent = order.customerName || "Unknown Customer"
+  }
 
   // Set order type (student/faculty)
   const orderType = orderElement.querySelector(".order-type")
-  const userTypeText = order.userType === "student" ? "Student" : order.userType === "faculty" ? "Faculty" : "User"
-  orderType.textContent = userTypeText
+  if (orderType) {
+    const userTypeText = order.userType === "student" ? "Student" : order.userType === "faculty" ? "Faculty" : "User"
+    orderType.textContent = userTypeText
+  }
 
   // Set status
   const statusBadge = orderElement.querySelector(".status-badge")
-  statusBadge.textContent = order.status.charAt(0).toUpperCase() + order.status.slice(1)
-  statusBadge.className = "status-badge"
-  statusBadge.classList.add(`status-${order.status}`)
+  if (statusBadge) {
+    statusBadge.textContent = order.status.charAt(0).toUpperCase() + order.status.slice(1)
+    statusBadge.className = "status-badge"
+    statusBadge.classList.add(`status-${order.status}`)
+  }
 
   // Set order items
   const orderItemsContainer = orderElement.querySelector(".order-items")
-  // Set item quantities
   const itemQuantitiesContainer = orderElement.querySelector(".item-quantities")
 
-  // Clear existing content
-  orderItemsContainer.innerHTML = ""
-  itemQuantitiesContainer.innerHTML = ""
+  if (orderItemsContainer && itemQuantitiesContainer && order.items) {
+    // Clear existing content
+    orderItemsContainer.innerHTML = ""
+    itemQuantitiesContainer.innerHTML = ""
 
-  // Add each item and its quantity
-  order.items.forEach((item) => {
-    // Create item name element
-    const itemElement = document.createElement("div")
-    itemElement.className = "order-item"
-    itemElement.textContent = item.name
-    orderItemsContainer.appendChild(itemElement)
+    // Add each item and its quantity
+    order.items.forEach((item) => {
+      // Create item name element
+      const itemElement = document.createElement("div")
+      itemElement.className = "order-item"
+      itemElement.textContent = item.name || "Unknown Item"
+      orderItemsContainer.appendChild(itemElement)
 
-    // Create quantity element
-    const quantityElement = document.createElement("div")
-    quantityElement.className = "item-quantity"
-    quantityElement.textContent = item.quantity
-    itemQuantitiesContainer.appendChild(quantityElement)
-  })
+      // Create quantity element
+      const quantityElement = document.createElement("div")
+      quantityElement.className = "item-quantity"
+      quantityElement.textContent = item.quantity || 0
+      itemQuantitiesContainer.appendChild(quantityElement)
+    })
+  }
 
   // Set up action buttons
   const actionsCell = orderElement.querySelector(".order-actions")
-  actionsCell.innerHTML = "" // Clear existing buttons
+  if (actionsCell) {
+    actionsCell.innerHTML = "" // Clear existing buttons
 
-  // Create buttons based on order status
-  if (order.status === "pending") {
-    // Accept button
-    const acceptBtn = document.createElement("button")
-    acceptBtn.className = "btn btn-accept"
-    acceptBtn.textContent = "Accept"
-    acceptBtn.title = "Accept Order"
-    acceptBtn.addEventListener("click", () => updateOrderStatus(order.id, "preparing"))
-    actionsCell.appendChild(acceptBtn)
+    // Create buttons based on order status
+    if (order.status === "pending") {
+      // Accept button
+      const acceptBtn = document.createElement("button")
+      acceptBtn.className = "btn btn-accept"
+      acceptBtn.textContent = "Accept"
+      acceptBtn.title = "Accept Order"
+      acceptBtn.addEventListener("click", () => updateOrderStatus(order.id, "preparing"))
+      actionsCell.appendChild(acceptBtn)
 
-    // Reject button
-    const rejectBtn = document.createElement("button")
-    rejectBtn.className = "btn btn-reject"
-    rejectBtn.textContent = "Reject"
-    rejectBtn.title = "Reject Order"
-    rejectBtn.addEventListener("click", () => updateOrderStatus(order.id, "cancelled"))
-    actionsCell.appendChild(rejectBtn)
-  } else if (order.status === "preparing") {
-    // Ready button
-    const readyBtn = document.createElement("button")
-    readyBtn.className = "btn btn-ready"
-    readyBtn.textContent = "Ready"
-    readyBtn.title = "Mark as Ready for Pickup"
-    readyBtn.addEventListener("click", () => updateOrderStatus(order.id, "ready"))
-    actionsCell.appendChild(readyBtn)
-  } else if (order.status === "ready") {
-    // Complete button
-    const completeBtn = document.createElement("button")
-    completeBtn.className = "btn btn-complete"
-    completeBtn.textContent = "Complete"
-    completeBtn.title = "Complete Order"
-    completeBtn.addEventListener("click", () => updateOrderStatus(order.id, "completed"))
-    actionsCell.appendChild(completeBtn)
+      // Reject button
+      const rejectBtn = document.createElement("button")
+      rejectBtn.className = "btn btn-reject"
+      rejectBtn.textContent = "Reject"
+      rejectBtn.title = "Reject Order"
+      rejectBtn.addEventListener("click", () => updateOrderStatus(order.id, "cancelled"))
+      actionsCell.appendChild(rejectBtn)
+    } else if (order.status === "preparing") {
+      // Ready button
+      const readyBtn = document.createElement("button")
+      readyBtn.className = "btn btn-ready"
+      readyBtn.textContent = "Ready"
+      readyBtn.title = "Mark as Ready for Pickup"
+      readyBtn.addEventListener("click", () => updateOrderStatus(order.id, "ready"))
+      actionsCell.appendChild(readyBtn)
+    } else if (order.status === "ready") {
+      // Complete button
+      const completeBtn = document.createElement("button")
+      completeBtn.className = "btn btn-complete"
+      completeBtn.textContent = "Complete"
+      completeBtn.title = "Complete Order"
+      completeBtn.addEventListener("click", () => updateOrderStatus(order.id, "completed"))
+      actionsCell.appendChild(completeBtn)
+    }
+
+    // Always add details button
+    const detailsBtn = document.createElement("button")
+    detailsBtn.className = "btn btn-details"
+    detailsBtn.textContent = "Details"
+    detailsBtn.title = "View Order Details"
+    detailsBtn.addEventListener("click", () => showOrderDetails(order))
+    actionsCell.appendChild(detailsBtn)
   }
-
-  // Always add details button
-  const detailsBtn = document.createElement("button")
-  detailsBtn.className = "btn btn-details"
-  detailsBtn.textContent = "Details"
-  detailsBtn.title = "View Order Details"
-  detailsBtn.addEventListener("click", () => showOrderDetails(order))
-  actionsCell.appendChild(detailsBtn)
 
   return orderElement
 }
 
-// Update order status
+// Update order status with transaction
 async function updateOrderStatus(orderId, newStatus) {
   try {
     showLoading(true)
 
-    // Get the order data first
-    const orderRef = db.collection("orders").doc(orderId)
-    const orderDoc = await orderRef.get()
-    const orderData = orderDoc.data()
+    // Use transaction for consistency
+    await db.runTransaction(async (transaction) => {
+      const orderRef = db.collection("orders").doc(orderId)
+      const orderDoc = await transaction.get(orderRef)
 
-    // Update the order status
-    await orderRef.update({
-      status: newStatus,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      if (!orderDoc.exists) {
+        throw new Error("Order not found")
+      }
+
+      const orderData = orderDoc.data()
+
+      // Update order status
+      transaction.update(orderRef, {
+        status: newStatus,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      })
+
+      // Create notification if needed
+      if (orderData.userId && (newStatus === "preparing" || newStatus === "ready")) {
+        const notificationRef = db.collection("notifications").doc()
+        transaction.set(notificationRef, {
+          userId: orderData.userId,
+          orderId: orderId,
+          type: "status_update",
+          status: newStatus,
+          read: false,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          vendorId: currentVendorId,
+          vendorName: orderData.vendorName || "Vendor",
+          title: newStatus === "preparing" ? "Your order is being prepared" : "Your order is ready for pickup!",
+          message:
+            newStatus === "preparing"
+              ? `Your order #${orderData.orderNumber || orderId} is now being prepared.`
+              : `Your order #${orderData.orderNumber || orderId} is ready for pickup. Please collect it from the counter.`,
+        })
+      }
     })
 
-    // Send notification based on status
-    try {
-      const notificationData = {
-        userId: orderData.userId || orderData.studentId || orderData.user,
-        orderId: orderId,
-        type: "status_update",
-        status: newStatus,
-        read: false,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        vendorId: currentVendorId,
-        vendorName: orderData.vendorName || "Vendor",
-      }
-
-      if (newStatus === "preparing") {
-        notificationData.title = "Your order is being prepared"
-        notificationData.message = `Your order #${orderData.orderNumber || orderId} is now being prepared.`
-      } else if (newStatus === "ready") {
-        notificationData.title = "Your order is ready for pickup!"
-        notificationData.message = `Your order #${orderData.orderNumber || orderId} is ready for pickup. Please collect it from the counter.`
-      }
-
-      if (notificationData.title && notificationData.message) {
-        await db.collection("notifications").add(notificationData)
-        console.log("Notification sent for order:", orderId)
-      }
-    } catch (notificationError) {
-      console.error("Error sending notification:", notificationError)
-      // Don't fail the whole operation if notification fails
-    }
-
-    // Update local orders array
+    // Update local state
     const orderIndex = orders.findIndex((o) => o.id === orderId)
     if (orderIndex !== -1) {
       orders[orderIndex].status = newStatus
     }
 
-    // Re-render orders
     renderOrders()
-
     showMessage(`Order marked as ${newStatus}`, "success")
 
     // Close modal if open
@@ -515,21 +623,26 @@ async function updateOrderStatus(orderId, newStatus) {
 
 // Show order details in modal
 function showOrderDetails(order) {
+  if (!orderDetailsModal) return
+
   const modalBody = orderDetailsModal.querySelector(".modal-body .order-details")
+  if (!modalBody) return
 
   // Create order details HTML
   let itemsHtml = ""
-  const total = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const total = order.items ? order.items.reduce((sum, item) => sum + (item.price || 0) * (item.quantity || 0), 0) : 0
 
-  order.items.forEach((item) => {
-    itemsHtml += `
-      <div class="order-item">
-        <div class="item-name">${item.name}</div>
-        <div class="item-quantity">x${item.quantity}</div>
-        <div class="item-price">₱${(item.price * item.quantity).toFixed(2)}</div>
-      </div>
-    `
-  })
+  if (order.items) {
+    order.items.forEach((item) => {
+      itemsHtml += `
+        <div class="order-item">
+          <div class="item-name">${item.name || "Unknown Item"}</div>
+          <div class="item-quantity">x${item.quantity || 0}</div>
+          <div class="item-price">₱${((item.price || 0) * (item.quantity || 0)).toFixed(2)}</div>
+        </div>
+      `
+    })
+  }
 
   modalBody.innerHTML = `
     <div class="order-detail-section">
@@ -557,7 +670,7 @@ function showOrderDetails(order) {
   orderDetailsModal.classList.add("active")
 }
 
-// Helper function to format order date regardless of whether it's a Firestore Timestamp or Date object
+// Helper function to format order date
 function formatOrderDate(dateValue) {
   if (!dateValue) return "N/A"
 
@@ -658,36 +771,6 @@ function setupEventListeners() {
       handleSignOut()
     }
   })
-
-  // Override shared-navigation.js behavior for hamburger menu
-  const hamburgerElement = document.getElementById("hamburger")
-  if (hamburgerElement) {
-    // Remove any existing event listeners by cloning the element
-    const newHamburger = hamburgerElement.cloneNode(true)
-    hamburgerElement.parentNode.replaceChild(newHamburger, hamburgerElement)
-
-    // Add our own event listener
-    newHamburger.addEventListener("click", (e) => {
-      e.preventDefault()
-      e.stopPropagation()
-      console.log("Hamburger clicked, toggling menu")
-      document.body.classList.toggle("drawer-open")
-    })
-  }
-
-  // Make sure overlay closes the menu
-  const overlayElement = document.querySelector(".overlay")
-  if (overlayElement) {
-    // Remove any existing event listeners by cloning the element
-    const newOverlay = overlayElement.cloneNode(true)
-    overlayElement.parentNode.replaceChild(newOverlay, overlayElement)
-
-    // Add our own event listener
-    newOverlay.addEventListener("click", () => {
-      console.log("Overlay clicked, closing menu")
-      document.body.classList.remove("drawer-open")
-    })
-  }
 }
 
 // Switch between tabs
@@ -711,23 +794,29 @@ function switchTab(tab) {
 
   // Update current tab and re-render
   currentTab = tab
-  document.querySelector(".tab-header h2").textContent =
-    `${tab.charAt(0).toUpperCase() + tab.slice(1).replace("-", " ")} Orders`
+  const tabHeader = document.querySelector(".tab-header h2")
+  if (tabHeader) {
+    tabHeader.textContent = `${tab.charAt(0).toUpperCase() + tab.slice(1).replace("-", " ")} Orders`
+  }
 
   renderOrders()
 }
 
 // Show loading screen
 function showLoading(show) {
-  if (show) {
-    loadingScreen.style.display = "flex"
-  } else {
-    loadingScreen.style.display = "none"
+  if (loadingScreen) {
+    if (show) {
+      loadingScreen.style.display = "flex"
+    } else {
+      loadingScreen.style.display = "none"
+    }
   }
 }
 
 // Show message to user
 function showMessage(message, type = "info") {
+  if (!messageContainer) return
+
   const messageElement = document.createElement("div")
   messageElement.className = `message ${type}`
   messageElement.textContent = message
@@ -738,7 +827,9 @@ function showMessage(message, type = "info") {
   setTimeout(() => {
     messageElement.classList.add("fade-out")
     setTimeout(() => {
-      messageElement.remove()
+      if (messageElement.parentNode) {
+        messageElement.remove()
+      }
     }, 300)
   }, 3000)
 }
@@ -747,99 +838,116 @@ function showMessage(message, type = "info") {
 async function updateUserProfile(user) {
   try {
     // Show loading state
-    document.querySelectorAll(".user-avatar").forEach(el => el.classList.add("loading"));
-    document.querySelectorAll(".user-name").forEach(el => el.textContent = "Loading...");
-    document.querySelectorAll(".user-email").forEach(el => el.textContent = "");
+    document.querySelectorAll(".user-avatar").forEach((el) => el.classList.add("loading"))
+    document.querySelectorAll(".user-name").forEach((el) => (el.textContent = "Loading..."))
+    document.querySelectorAll(".user-email").forEach((el) => (el.textContent = ""))
 
-    // First try to get vendor data
-    const vendorDoc = await db.collection("vendors").doc(user.uid).get();
-    let userData = null;
+    // Set default values immediately in case we're offline
+    const defaultName = user.displayName || "Vendor"
+    const defaultEmail = user.email || ""
 
-    if (vendorDoc.exists) {
-      userData = vendorDoc.data();
-      console.log("Found vendor data in vendors collection");
+    // Function to update UI with user data
+    const updateUI = (userData) => {
+      // Update name
+      const displayName =
+        userData?.businessName ||
+        userData?.companyName ||
+        (userData?.firstName && userData?.lastName ? `${userData.firstName} ${userData.lastName}` : null) ||
+        userData?.name ||
+        defaultName
+
+      document.querySelectorAll(".user-name").forEach((el) => {
+        el.textContent = displayName
+      })
+
+      // Update email
+      const email = userData?.email || defaultEmail
+      document.querySelectorAll(".user-email").forEach((el) => {
+        el.textContent = email
+      })
+
+      // Update avatar
+      const profilePicture = userData?.profilePictureUrl || userData?.profilePicture || userData?.photoURL || null
+
+      document.querySelectorAll(".user-avatar").forEach((avatarContainer) => {
+        if (profilePicture) {
+          if (avatarContainer.tagName === "DIV") {
+            avatarContainer.innerHTML = `<img src="${profilePicture}" alt="Vendor Profile" onerror="this.onerror=null; this.src='../../FinalAssets/default-avatar.png';">`
+          } else if (avatarContainer.tagName === "IMG") {
+            avatarContainer.src = profilePicture
+            avatarContainer.onerror = function () {
+              this.onerror = null
+              this.src = "../../FinalAssets/default-avatar.png"
+            }
+          }
+        } else {
+          // No profile picture - show default icon
+          if (avatarContainer.tagName === "DIV") {
+            avatarContainer.innerHTML = '<i class="fas fa-user"></i>'
+          }
+        }
+        avatarContainer.classList.remove("loading")
+      })
+    }
+
+    // Set initial default values
+    updateUI({})
+
+    // Function to attempt fetching vendor data with retries
+    const fetchVendorData = async (retries = 3, delay = 1000) => {
+      for (let i = 0; i < retries; i++) {
+        try {
+          // First try to get vendor data
+          const vendorDoc = await db.collection("vendors").doc(user.uid).get()
+          if (vendorDoc.exists) {
+            console.log("Found vendor data in vendors collection")
+            return vendorDoc.data()
+          }
+
+          // Fallback to faculty collection for vendors
+          const facultyDoc = await db.collection("faculty").doc(user.uid).get()
+          if (facultyDoc.exists && facultyDoc.data().isVendor === true) {
+            console.log("Found vendor data in faculty collection")
+            return facultyDoc.data()
+          }
+
+          // If we get here, no data was found
+          return null
+        } catch (error) {
+          if (error.code === "unavailable" || error.message.includes("client is offline")) {
+            if (i < retries - 1) {
+              console.log(`Retrying vendor data fetch (attempt ${i + 1}/${retries})...`)
+              await new Promise((resolve) => setTimeout(resolve, delay))
+              continue
+            }
+          }
+          throw error
+        }
+      }
+      return null
+    }
+
+    // Attempt to fetch vendor data
+    const userData = await fetchVendorData()
+    if (userData) {
+      updateUI(userData)
     } else {
-      // Fallback to faculty collection for vendors
-      const facultyDoc = await db.collection("faculty").doc(user.uid).get();
-      if (facultyDoc.exists && facultyDoc.data().isVendor === true) {
-        userData = facultyDoc.data();
-        console.log("Found vendor data in faculty collection");
-      }
+      console.log("No vendor data found, using defaults")
+      updateUI({})
     }
-
-    if (!userData) {
-      console.log("No vendor data found");
-      // Set defaults if no data found
-      document.querySelectorAll(".user-name").forEach(el => {
-        el.textContent = user.displayName || "Vendor";
-      });
-      document.querySelectorAll(".user-email").forEach(el => {
-        el.textContent = user.email || "";
-      });
-      document.querySelectorAll(".user-avatar").forEach(el => {
-        el.innerHTML = '<i class="fas fa-user"></i>';
-        el.classList.remove("loading");
-      });
-      return;
-    }
-
-    // Update name
-    const displayName = userData.businessName || 
-                       userData.companyName || 
-                       (userData.firstName && userData.lastName ? `${userData.firstName} ${userData.lastName}` : null) ||
-                       userData.name ||
-                       user.displayName ||
-                       "Vendor";
-
-    document.querySelectorAll(".user-name").forEach(el => {
-      el.textContent = displayName;
-    });
-
-    // Update email
-    const email = userData.email || user.email || "";
-    document.querySelectorAll(".user-email").forEach(el => {
-      el.textContent = email;
-    });
-
-    // Update avatar
-    const profilePicture = userData.profilePictureUrl || 
-                          userData.profilePicture || 
-                          userData.photoURL ||
-                          null;
-
-    document.querySelectorAll(".user-avatar").forEach(avatarContainer => {
-      if (profilePicture) {
-        if (avatarContainer.tagName === "DIV") {
-          avatarContainer.innerHTML = `<img src="${profilePicture}" alt="Vendor Profile" onerror="this.onerror=null; this.src='../../FinalAssets/default-avatar.png';">`;
-        } else if (avatarContainer.tagName === "IMG") {
-          avatarContainer.src = profilePicture;
-          avatarContainer.onerror = function() {
-            this.onerror = null;
-            this.src = '../../FinalAssets/default-avatar.png';
-          };
-        }
-      } else {
-        // No profile picture - show default icon
-        if (avatarContainer.tagName === "DIV") {
-          avatarContainer.innerHTML = '<i class="fas fa-user"></i>';
-        }
-      }
-      avatarContainer.classList.remove("loading");
-    });
-
   } catch (error) {
-    console.error("Error updating user profile:", error);
+    console.error("Error updating user profile:", error)
     // Set defaults on error
-    document.querySelectorAll(".user-name").forEach(el => {
-      el.textContent = user.displayName || "Vendor";
-    });
-    document.querySelectorAll(".user-email").forEach(el => {
-      el.textContent = user.email || "";
-    });
-    document.querySelectorAll(".user-avatar").forEach(el => {
-      el.innerHTML = '<i class="fas fa-user"></i>';
-      el.classList.remove("loading");
-    });
+    document.querySelectorAll(".user-name").forEach((el) => {
+      el.textContent = user.displayName || "Vendor"
+    })
+    document.querySelectorAll(".user-email").forEach((el) => {
+      el.textContent = user.email || ""
+    })
+    document.querySelectorAll(".user-avatar").forEach((el) => {
+      el.innerHTML = '<i class="fas fa-user"></i>'
+      el.classList.remove("loading")
+    })
   }
 }
 
@@ -901,3 +1009,55 @@ function handleSignOut() {
     })
   }
 }
+
+// Set up profile link navigation
+function setupProfileLink() {
+  const profileLink = document.querySelector(".user-profile .profile-link")
+  if (profileLink) {
+    // Clear any existing click handlers
+    profileLink.onclick = null
+    // Set the correct href
+    profileLink.href = "/Vendor/VendorProfile/VendorProfile.html"
+    // Add a new click handler to ensure navigation works
+    profileLink.addEventListener("click", (e) => {
+      e.preventDefault()
+      window.location.href = "/Vendor/VendorProfile/VendorProfile.html"
+      return false
+    })
+  }
+}
+
+// Add monitorConnection function
+function monitorConnection() {
+  // Simple connection monitoring without using .info/connected
+  let isOnline = navigator.onLine
+
+  window.addEventListener("online", () => {
+    isOnline = true
+    showMessage("Connected to server", "success")
+  })
+
+  window.addEventListener("offline", () => {
+    isOnline = false
+    showMessage("Connection lost. Working offline...", "warning")
+  })
+
+  // Initial connection check
+  if (isOnline) {
+    showMessage("Connected to server", "success")
+  } else {
+    showMessage("Working offline...", "info")
+  }
+}
+
+// Cleanup function for better memory management
+function cleanup() {
+  if (unsubscribeOrders) {
+    unsubscribeOrders()
+    unsubscribeOrders = null
+  }
+  customerCache.clear()
+}
+
+// Handle page unload
+window.addEventListener("beforeunload", cleanup)
