@@ -134,20 +134,10 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
   
-  // Initialize auth state
-  auth.onAuthStateChanged((user) => {
-    if (user) {
-      console.log('User is signed in');
-      // User is signed in, calculate all metrics
-      calculateTotalRevenue();
-      countTotalOrders();
-      countActiveUsers();
-    } else {
-      console.log('No user signed in');
-      // Redirect to login page if not authenticated
-      window.location.href = 'index.html';
-    }
-  });
+  // Calculate metrics immediately without auth check
+  calculateTotalRevenue();
+  countTotalOrders();
+  countActiveUsers();
   
   // Set up sign out functionality
   function handleSignOut(e) {
