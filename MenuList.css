@@ -863,33 +863,33 @@ body {
     margin: 0;
     border-radius: 0;
   }
-  
+
   .cart-modal.active {
     right: 0;
   }
-  
+
   .cart-modal-content {
     padding: 15px;
     height: 100%;
   }
-  
+
   .cart-item {
     padding: 8px 0;
   }
-  
+
   .cart-item img {
     width: 60px;
     height: 60px;
   }
-  
+
   .cart-item-name {
     font-size: 14px;
   }
-  
+
   .cart-total {
     font-size: 16px;
   }
-  
+
   .checkout-btn {
     padding: 10px;
     font-size: 14px;
@@ -900,24 +900,24 @@ body {
   .cart-modal-content {
     padding: 12px;
   }
-  
+
   .cart-item {
     gap: 10px;
   }
-  
+
   .cart-item img {
     width: 50px;
     height: 50px;
   }
-  
+
   .cart-item-name {
     font-size: 13px;
   }
-  
+
   .cart-total {
     font-size: 15px;
   }
-  
+
   .checkout-btn {
     padding: 8px;
     font-size: 13px;
@@ -1275,7 +1275,7 @@ body.cart-visible .menu-item {
 }
 
 .modal .confirm-button-cart {
-  background-color: #376C03;
+  background-color: #376c03;
   color: white;
 }
 .modal .confirm-button-cart:hover {
@@ -1492,7 +1492,7 @@ body.cart-visible .menu-item {
   border-radius: 50%;
   object-fit: cover;
   margin-left: 10px;
-  border: 3px solid #4CAF50; /* Green border */
+  border: 3px solid #4caf50; /* Green border */
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
 }
 
@@ -1503,7 +1503,7 @@ body.cart-visible .menu-item {
   border-radius: 50%;
   object-fit: cover;
   transition: transform 0.2s ease;
-  border: 1px solid #4CAF50; /* Green border */
+  border: 1px solid #4caf50; /* Green border */
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
 }
 
@@ -1579,8 +1579,12 @@ body.cart-visible .menu-item {
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 /* Time Picker Styles */
@@ -1618,8 +1622,14 @@ body.cart-visible .menu-item {
   text-align: center;
 }
 
+/* Remove dropdown arrow from minute input field */
+#pickup-minute {
+  background-image: none !important;
+  padding-right: 8px !important;
+}
+
 .time-select:focus {
-  border-color: #376C03;
+  border-color: #376c03;
   box-shadow: 0 0 0 3px rgba(55, 108, 3, 0.2);
   outline: none;
 }
@@ -1651,7 +1661,7 @@ body.cart-visible .menu-item {
 }
 
 #pickup-time-modal .modal-header {
-  background: #376C03;
+  background: #376c03;
   color: white;
   padding: 20px 25px;
   border-bottom: none;
@@ -1707,7 +1717,7 @@ body.cart-visible .menu-item {
 }
 
 #pickup-time:focus {
-  border-color: #376C03;
+  border-color: #376c03;
   box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
   outline: none;
 }
@@ -1730,6 +1740,32 @@ body.cart-visible .menu-item {
   font-size: 0.9rem;
 }
 
+.time-info {
+  margin-top: 15px;
+  padding: 12px 15px;
+  background-color: #e8f5e9;
+  border-radius: 8px;
+  border-left: 4px solid #4caf50;
+}
+
+.time-info p {
+  margin: 0;
+  color: #2e7d32;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.time-info i {
+  color: #4caf50;
+}
+
+#selected-time-display {
+  font-weight: 600;
+  color: #1b5e20;
+}
+
 #pickup-time-modal .modal-footer {
   padding: 20px 25px;
   background: white;
@@ -1740,7 +1776,7 @@ body.cart-visible .menu-item {
 }
 
 #confirm-pickup-time {
-  background: #376C03;
+  background: #376c03;
   color: white;
   border: none;
   padding: 10px 24px;
@@ -1774,8 +1810,14 @@ body.cart-visible .menu-item {
 
 /* Animation for modal */
 @keyframes modalFadeIn {
-  from { opacity: 0; transform: translateY(-20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 #pickup-time-modal.modal {
@@ -2072,6 +2114,22 @@ body.cart-visible .menu-item {
   .modal .confirm-button-cart {
     order: 1;
   }
+
+  /* Mobile time picker adjustments */
+  #pickup-minute {
+    flex: 0 0 60px !important;
+    min-width: 60px;
+    max-width: 60px;
+  }
+
+  .time-selector {
+    gap: 6px;
+  }
+
+  .time-select {
+    padding: 10px 4px;
+    font-size: 0.9rem;
+  }
 }
 
 /* Close button styles */
@@ -2106,4 +2164,23 @@ body.cart-visible .menu-item {
 
 .close-modal:active {
   transform: scale(0.95);
+}
+
+/* Additional responsive adjustments for time picker */
+@media screen and (max-width: 360px) {
+  #pickup-minute {
+    flex: 0 0 55px !important;
+    min-width: 55px;
+    max-width: 55px;
+    font-size: 0.85rem;
+  }
+
+  .time-select {
+    font-size: 0.85rem;
+    padding: 8px 4px;
+  }
+
+  .time-separator {
+    font-size: 1rem;
+  }
 }
