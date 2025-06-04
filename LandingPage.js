@@ -62,8 +62,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // Add click event to signup button
   const signupButton = document.querySelector(".signup-button")
   if (signupButton) {
-    signupButton.addEventListener("click", () => {
-      window.location.href = "CustomerLogin/AreYou/AreYou.html"
+    signupButton.addEventListener("click", (e) => {
+      e.preventDefault();
+      console.log("Sign Up button clicked - Would navigate to: CustomerLogin/AreYou/AreYou.html");
     })
   }
 
@@ -89,8 +90,9 @@ document.addEventListener("DOMContentLoaded", () => {
     customerOption.textContent = "Customer" // Keep original text
     customerOption.style.textAlign = "center" // Center the text
     customerOption.style.fontSize = "12px" // Smaller font size
-    customerOption.addEventListener("click", () => {
-      window.location.href = "CustomerLogin/UserLogin/UserLogin.html"
+    customerOption.addEventListener("click", (e) => {
+      e.preventDefault();
+      console.log("Customer Login clicked - Would navigate to: CustomerLogin/UserLogin/UserLogin.html");
     })
 
     const vendorOption = document.createElement("a")
@@ -98,8 +100,9 @@ document.addEventListener("DOMContentLoaded", () => {
     vendorOption.textContent = "Vendor" // Keep as is
     vendorOption.style.textAlign = "center" // Center the text
     vendorOption.style.fontSize = "12px" // Smaller font size
-    vendorOption.addEventListener("click", () => {
-      window.location.href = "vendor/vendorlogin/vendorlogin.html"
+    vendorOption.addEventListener("click", (e) => {
+      e.preventDefault();
+      console.log("Vendor Login clicked - Would navigate to: vendor/vendorlogin/vendorlogin.html");
     })
 
     // Add options to dropdown content
@@ -183,6 +186,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   orderNowBtn.addEventListener('click', (e) => {
       e.preventDefault();
+      console.log("Order Now button clicked - Would show modal with options:");
+      console.log("- Login: CustomerLogin/UserLogin/UserLogin.html");
+      console.log("- Sign Up: customerlogin/areyou/areyou.html");
       showModal();
   });
 
@@ -245,4 +251,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Start the rotation
   setInterval(rotateDishes, 3000);
+
+  // Add click events to modal buttons
+  const modalButtons = modal.querySelectorAll('.modal-button');
+  modalButtons.forEach(button => {
+    button.addEventListener('click', (e) => {
+      e.preventDefault();
+      const href = button.getAttribute('href');
+      console.log(`Modal button clicked - Would navigate to: ${href}`);
+    });
+  });
 })
