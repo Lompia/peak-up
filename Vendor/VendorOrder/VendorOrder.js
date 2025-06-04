@@ -353,7 +353,8 @@ function createOrderElement(order) {
   const orderRow = orderElement.querySelector(".order-row")
 
   // Set order number
-  orderElement.querySelector(".order-id").textContent = `#${order.orderNumber || order.id.substring(0, 8).toUpperCase()}`
+  const orderNumber = order.orderNumber || order.id.substring(0, 8).toUpperCase()
+  orderElement.querySelector(".order-id").textContent = orderNumber.startsWith('#') ? orderNumber : `#${orderNumber}`
 
   // Set customer info
   const customerName = orderElement.querySelector(".customer-name")
