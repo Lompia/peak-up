@@ -3,12 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Our Team - Peak Up</title>
+    <title>Team - Peak Up</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="LandingPage.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Firebase App (the core Firebase SDK) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <!-- Firebase Auth -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <!-- Firebase Firestore -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <style>
         .team-content {
             max-width: 1200px;
@@ -102,7 +108,9 @@
     <!-- Header -->
     <header class="header">
         <div class="logo-container">
-            <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+            <a href="LandingPage-loggedin.html" class="logo-link">
+                <img src="finalassets/PeakUpLogo.png" alt="Peak Up Logo" class="logo">
+            </a>
         </div>
 
         <div class="nav-container">
@@ -110,14 +118,8 @@
                 <a href="#" class="nav-link">About us</a>
                 <a href="#" class="nav-link">Contact Us</a>
             </nav>
-            <div class="auth-buttons">
-                <button class="login-button">
-                    Log In
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m6 9 6 6 6-6"/>
-                    </svg>
-                </button>
-                <button class="signup-button">Sign Up</button>
+            <div class="auth-buttons" id="auth-buttons">
+                <!-- Auth buttons will be dynamically updated -->
             </div>
         </div>
     </header>
@@ -274,5 +276,53 @@
     </div>
 
     <script src="LandingPage.js"></script>
+    <script>
+        // Initialize Firebase
+        const firebaseConfig = {
+            // Your Firebase config here
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Check authentication state
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                // User is signed in
+                const authButtons = document.getElementById('auth-buttons');
+                authButtons.innerHTML = `
+                    <button class="login-button" id="profile-button">
+                        Profile
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <button class="signup-button" id="signout-button">Sign Out</button>
+                `;
+
+                // Add event listeners for the new buttons
+                document.getElementById('profile-button').addEventListener('click', () => {
+                    const userType = sessionStorage.getItem('userType');
+                    if (userType === 'student') {
+                        window.location.href = 'Student/StudentProfile/StudentProfile.html';
+                    } else if (userType === 'faculty') {
+                        window.location.href = 'Faculty/FacultyProfile/FacultyProfile.html';
+                    } else if (userType === 'vendor') {
+                        window.location.href = 'Vendor/VendorProfile/VendorProfile.html';
+                    }
+                });
+
+                document.getElementById('signout-button').addEventListener('click', () => {
+                    auth.signOut().then(() => {
+                        sessionStorage.clear();
+                        window.location.href = 'index.html';
+                    });
+                });
+            } else {
+                // No user is signed in
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
 </body>
 </html> 
