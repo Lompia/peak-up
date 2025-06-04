@@ -12,6 +12,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <!-- Firebase Firestore -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- Firebase Functions -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-functions-compat.js"></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -125,6 +127,32 @@
             <div class="modal-footer">
                 <button class="btn cancel-btn">Cancel</button>
                 <button class="btn confirm-reject-btn">Confirm Rejection</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Remove User Confirmation Modal -->
+    <div id="removeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Confirm User Removal</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to remove this user? This action will:</p>
+                <ul class="modal-list">
+                    <li>Remove the user from the database</li>
+                    <li>Delete their authentication account</li>
+                    <li>This action cannot be undone</li>
+                </ul>
+                <div class="confirmation-input">
+                    <p>Please type <strong>remove user</strong> to confirm:</p>
+                    <input type="text" id="removeConfirmationInput" placeholder="Type 'remove user' to confirm">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn cancel-btn">Cancel</button>
+                <button class="btn confirm-remove-btn" disabled>Confirm Removal</button>
             </div>
         </div>
     </div>

@@ -25,12 +25,14 @@ const statusFilter = document.getElementById('statusFilter')
 const menuToggle = document.getElementById('menuToggle')
 const sidebar = document.querySelector('.sidebar')
 const rejectModal = document.getElementById('rejectModal')
+const removeModal = document.getElementById('removeModal')
 
 // State
 let currentUserType = 'all'
 let currentStatus = 'all'
 let unsubscribeUsers = null
 let pendingRejection = null
+let pendingRemoval = null
 let sortDirection = 'asc'
 let currentSort = {
     column: null,
@@ -96,6 +98,32 @@ function setupEventListeners() {
         }
     })
 
+    // Remove Modal close button
+    removeModal.querySelector('.close-modal').addEventListener('click', () => {
+        closeRemoveModal()
+    })
+
+    // Remove Modal cancel button
+    removeModal.querySelector('.cancel-btn').addEventListener('click', () => {
+        closeRemoveModal()
+    })
+
+    // Remove Modal confirm button
+    removeModal.querySelector('.confirm-remove-btn').addEventListener('click', async () => {
+        if (pendingRemoval) {
+            const { userId, userType, email } = pendingRemoval
+            closeRemoveModal()
+            await performUserRemoval(userId, userType, email)
+        }
+    })
+
+    // Close remove modal when clicking outside
+    window.addEventListener('click', (e) => {
+        if (e.target === removeModal) {
+            closeRemoveModal()
+        }
+    })
+
     // Add event listener for status sorting
     document.getElementById('statusSort').addEventListener('click', () => {
         const statusHeader = document.getElementById('statusSort');
@@ -143,6 +171,15 @@ function setupEventListeners() {
             sortUsers(columnId, currentSort.direction);
         });
     });
+
+    // Remove confirmation input handler
+    const removeConfirmationInput = document.getElementById('removeConfirmationInput')
+    const confirmRemoveBtn = removeModal.querySelector('.confirm-remove-btn')
+
+    removeConfirmationInput.addEventListener('input', (e) => {
+        const isConfirmed = e.target.value.toLowerCase() === 'remove user'
+        confirmRemoveBtn.disabled = !isConfirmed
+    })
 }
 
 // Start monitoring users in real-time
@@ -286,11 +323,16 @@ function createUserRow(userData) {
         </td>
         <td>
             ${documentButtons}
-            ${isPending ? `
-                <button class="action-btn reject-btn" onclick="showRejectModal('${userData.id}', '${userData.userType}', '${userData.email}')">
-                    Reject
+            <div class="action-buttons">
+                ${isPending ? `
+                    <button class="action-btn reject-btn" onclick="showRejectModal('${userData.id}', '${userData.userType}', '${userData.email}')">
+                        Reject
+                    </button>
+                ` : ''}
+                <button class="action-btn remove-btn" onclick="showRemoveModal('${userData.id}', '${userData.userType}', '${userData.email}')">
+                    Remove User
                 </button>
-            ` : ''}
+            </div>
         </td>
     `
 
@@ -345,31 +387,28 @@ async function performUserRejection(userId, userType, email) {
         showLoading(true)
         const collectionName = userType === 'student' ? 'students' : 'faculty'
         
+        // Get the user document to find their auth UID
+        const userDoc = await db.collection(collectionName).doc(userId).get()
+        if (!userDoc.exists) {
+            throw new Error('User document not found')
+        }
+
+        const userData = userDoc.data()
+        const authUid = userData.authUid
+
         // Delete from Firestore
         await db.collection(collectionName).doc(userId).delete()
 
-        // Delete from Auth
-        const users = await auth.listUsers()
-        const userToDelete = users.find(user => user.email === email)
-        if (userToDelete) {
-            await auth.deleteUser(userToDelete.uid)
-        }
+        // Delete from Auth using Cloud Function
+        const deleteUserFunction = firebase.functions().httpsCallable('deleteUser')
+        await deleteUserFunction({ uid: authUid })
 
         // Show success message
-        const message = document.createElement('div')
-        message.className = 'status-message rejected'
-        message.textContent = 'User has been rejected and removed'
-        document.body.appendChild(message)
-        setTimeout(() => message.remove(), 3000)
-
+        showMessage('User has been rejected and removed', 'success')
         console.log(`User ${userId} has been rejected and removed`)
     } catch (error) {
         console.error('Error rejecting user:', error)
-        const message = document.createElement('div')
-        message.className = 'status-message error'
-        message.textContent = 'Error rejecting user. Please try again.'
-        document.body.appendChild(message)
-        setTimeout(() => message.remove(), 3000)
+        showMessage('Error rejecting user. Please try again.', 'error')
     } finally {
         showLoading(false)
     }
@@ -584,4 +623,69 @@ function showMessage(message, type) {
     messageDiv.textContent = message;
     document.body.appendChild(messageDiv);
     setTimeout(() => messageDiv.remove(), 3000);
+}
+
+// Show remove confirmation modal
+function showRemoveModal(userId, userType, email) {
+    pendingRemoval = { userId, userType, email }
+    removeModal.classList.add('active')
+    // Reset the confirmation input
+    const removeConfirmationInput = document.getElementById('removeConfirmationInput')
+    removeConfirmationInput.value = ''
+    removeModal.querySelector('.confirm-remove-btn').disabled = true
+}
+
+// Close remove modal
+function closeRemoveModal() {
+    removeModal.classList.remove('active')
+    pendingRemoval = null
+}
+
+// Perform the actual user removal
+async function performUserRemoval(userId, userType, email) {
+    try {
+        showLoading(true)
+        const collectionName = userType === 'student' ? 'students' : 'faculty'
+        
+        // Get the user document to find their auth UID
+        const userDoc = await db.collection(collectionName).doc(userId).get()
+        if (!userDoc.exists) {
+            throw new Error('User document not found')
+        }
+
+        const userData = userDoc.data()
+        const authUid = userData.authUid
+
+        // Delete from Firestore
+        await db.collection(collectionName).doc(userId).delete()
+
+        // Delete from Auth using Cloud Function
+        const deleteUserFunction = firebase.functions().httpsCallable('deleteUser')
+        try {
+            const result = await deleteUserFunction({ uid: authUid })
+            if (result.data.success) {
+                showMessage('User has been removed from the system', 'success')
+                console.log(`User ${userId} has been removed`)
+            } else {
+                throw new Error(result.data.message || 'Failed to delete user from authentication')
+            }
+        } catch (functionError) {
+            console.error('Cloud Function error:', functionError)
+            // If Firestore deletion was successful but Auth deletion failed,
+            // we should inform the admin about the partial success
+            showMessage('User document was deleted but authentication deletion failed. Please try again.', 'error')
+            throw functionError
+        }
+    } catch (error) {
+        console.error('Error removing user:', error)
+        if (error.code === 'permission-denied') {
+            showMessage('You do not have permission to remove users', 'error')
+        } else if (error.code === 'unauthenticated') {
+            showMessage('Please sign in again to continue', 'error')
+        } else {
+            showMessage('Error removing user. Please try again.', 'error')
+        }
+    } finally {
+        showLoading(false)
+    }
 }

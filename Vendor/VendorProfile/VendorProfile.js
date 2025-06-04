@@ -52,10 +52,10 @@ async function loadVendorData(userId) {
 }
 
 function displayVendorData(vendorData, userId, error = null) {
-  const profilePictureEl = document.getElementById('profilePictureDisplay'); // Corrected ID
+  const profilePictureEl = document.getElementById('profilePictureDisplay');
   const profileNameEl = document.getElementById('profile-name');
   const storeNameEl = document.getElementById('store-name');
-  const vendorEmailEl = document.getElementById('email'); // Corrected ID
+  const vendorEmailEl = document.getElementById('email');
 
   if (error) {
     profileNameEl.textContent = 'Error loading profile';
@@ -67,7 +67,7 @@ function displayVendorData(vendorData, userId, error = null) {
     profileNameEl.textContent = `${vendorData.personal?.givenName || ''} ${vendorData.personal?.familyName || 'Vendor Name'}`.trim();
     storeNameEl.textContent = `Store Name: ${vendorData.store?.name || 'N/A'}`;
     vendorEmailEl.textContent = `Email: ${vendorData.account?.email || 'N/A'}`;
-    let profilePicSrc = '../../FinalAssets/PeakUpLogo.png'; // Default image
+    let profilePicSrc = '../../FinalAssets/PeakUpLogo.png';
 
     if (vendorData.profilePictureBase64 && vendorData.profilePictureMimeType) {
       profilePicSrc = `data:${vendorData.profilePictureMimeType};base64,${vendorData.profilePictureBase64}`;
@@ -79,7 +79,7 @@ function displayVendorData(vendorData, userId, error = null) {
     profileNameEl.textContent = 'Vendor Profile';
     storeNameEl.textContent = 'Store Name: Not Available';
     vendorEmailEl.textContent = 'Email: Not Available';
-    profilePictureEl.src = '../../FinalAssets/PeakUpLogo.png'; // Updated placeholder
+    profilePictureEl.src = '../../FinalAssets/PeakUpLogo.png';
   }
 }
 
@@ -91,22 +91,18 @@ async function loadLatestPendingOrders(vendorId) {
       return;
     }
 
-    // Clear any existing content
     ordersContainer.innerHTML = '<div class="loading-spinner"></div>';
     
-    // Get all pending orders without filtering by vendor
-    // Since all orders belong to the current vendor
     const ordersQuery = query(
       collection(db, 'orders'),
       where('status', '==', 'pending'),
       orderBy('createdAt', 'desc'),
-      limit(2) // Limit to 2 latest orders
+      limit(2)
     );
 
     const querySnapshot = await getDocs(ordersQuery);
     console.log('Pending orders found:', querySnapshot.size);
     
-    // Clear the loading spinner
     ordersContainer.innerHTML = '';
 
     if (querySnapshot.empty) {
@@ -114,7 +110,6 @@ async function loadLatestPendingOrders(vendorId) {
       return;
     }
     
-    // Check if there are more than 2 pending orders
     const totalPendingOrdersQuery = query(
       collection(db, 'orders'),
       where('status', '==', 'pending')
@@ -126,11 +121,9 @@ async function loadLatestPendingOrders(vendorId) {
     
     console.log(`Total pending orders: ${totalPendingOrders}, showing 2, has more: ${hasMoreOrders}`);
 
-    // Create a container for the orders
     const ordersList = document.createElement('ul');
     ordersList.className = 'orders-list';
 
-    // Add each order to the list
     querySnapshot.forEach((doc) => {
       const order = doc.data();
       console.log('Order data:', order);
@@ -140,20 +133,15 @@ async function loadLatestPendingOrders(vendorId) {
       const orderItem = document.createElement('li');
       orderItem.className = 'order-item'; 
       
-      // Debug: Log all order properties
       console.log('All order properties:', Object.keys(order));
 
-      // Format the date - handle both Firestore Timestamp and regular Date objects
       let orderDate;
       if (order.createdAt) {
         if (typeof order.createdAt.toDate === 'function') {
-          // Firestore Timestamp
           orderDate = order.createdAt.toDate();
         } else if (order.createdAt instanceof Date) {
-          // Regular Date object
           orderDate = order.createdAt;
         } else {
-          // Fallback to current date
           orderDate = new Date();
         }
       } else {
@@ -167,17 +155,13 @@ async function loadLatestPendingOrders(vendorId) {
         minute: '2-digit'
       });
 
-      // Use the userName field from the orders collection for customer name
       let customerName = order.userName || 'Anonymous';
       console.log('Customer name for order:', doc.id, 'is', customerName);
       
-      // Make the entire order item clickable
       orderItem.onclick = function() {
         window.location.href = `../VendorOrder/VendorOrder.html?orderId=${doc.id}`;
       };
       
-      // Create the order content
-      // Use orderNumber if available, otherwise fall back to shortened ID
       const orderNumber = order.orderNumber ? `#${order.orderNumber}` : `#${doc.id.substring(0, 8)}...`;
       
       orderItem.innerHTML = `
@@ -208,7 +192,6 @@ async function loadLatestPendingOrders(vendorId) {
 
     ordersContainer.appendChild(ordersList);
     
-    // Add View More link if there are more than 2 orders
     if (hasMoreOrders) {
       const viewMoreLink = document.createElement('a');
       viewMoreLink.href = '../VendorOrder/VendorOrder.html';
@@ -217,7 +200,6 @@ async function loadLatestPendingOrders(vendorId) {
       ordersContainer.appendChild(viewMoreLink);
     }
 
-    // Add some CSS for the orders list
     addOrdersStyles();
 
   } catch (error) {
@@ -229,13 +211,11 @@ async function loadLatestPendingOrders(vendorId) {
   }
 }
 
-// Helper function to get a preview of order items
 function getOrderItemsPreview(items) {
   if (!items || items.length === 0) {
     return '<span class="no-items">No items</span>';
   }
 
-  // Show only the first 2 items and indicate if there are more
   const itemsToShow = items.slice(0, 2);
   const remainingCount = items.length - itemsToShow.length;
 
@@ -253,9 +233,7 @@ function getOrderItemsPreview(items) {
   return preview;
 }
 
-// Add CSS styles for the orders list
 function addOrdersStyles() {
-  // Check if styles already exist
   if (document.getElementById('orders-styles')) {
     return;
   }
@@ -390,10 +368,8 @@ async function loadSalesData(vendorId) {
       return;
     }
 
-    // Clear any existing content and show loading spinner
     salesContainer.innerHTML = '<div class="loading-spinner"></div>';
 
-    // Fetch billing data from Firestore
     const billingSnapshot = await getDocs(
       query(
         collection(db, 'billing'),
@@ -406,7 +382,6 @@ async function loadSalesData(vendorId) {
       return;
     }
 
-    // Process billing data to calculate sales by customer type and order status
     const monthlyData = {};
     const customersData = new Map();
     let pendingTotal = 0;
@@ -420,24 +395,24 @@ async function loadSalesData(vendorId) {
     billingSnapshot.forEach(doc => {
       const billing = { id: doc.id, ...doc.data() };
       
-      // Count by status
       if (billing.status === 'pending') pendingTotal++;
       else if (billing.status === 'completed') completedTotal++;
       else if (billing.status === 'cancelled') cancelledTotal++;
       
-      // Count by user type
-      if (billing.userType === 'student') {
-        studentTotal += billing.total || 0;
-        studentCount++;
-        customersData.set(billing.customerId, { type: 'student' });
-      } else if (billing.userType === 'faculty') {
-        facultyTotal += billing.total || 0;
-        facultyCount++;
-        customersData.set(billing.customerId, { type: 'faculty' });
+      // Only count paid/completed orders for sales
+      if (billing.isPaid || billing.status === 'completed') {
+        if (billing.userType === 'student') {
+          studentTotal += billing.total || 0;
+          studentCount++;
+          customersData.set(billing.customerId, { type: 'student' });
+        } else if (billing.userType === 'faculty') {
+          facultyTotal += billing.total || 0;
+          facultyCount++;
+          customersData.set(billing.customerId, { type: 'faculty' });
+        }
       }
     });
 
-    // Calculate percentages
     const totalOrders = pendingTotal + completedTotal + cancelledTotal;
     const pendingPercentage = totalOrders > 0 ? Math.round((pendingTotal / totalOrders) * 100) : 0;
     const completedPercentage = totalOrders > 0 ? Math.round((completedTotal / totalOrders) * 100) : 0;
@@ -447,14 +422,11 @@ async function loadSalesData(vendorId) {
     const studentPercentage = totalSales > 0 ? Math.round((studentTotal / totalSales) * 100) : 0;
     const facultyPercentage = totalSales > 0 ? Math.round((facultyTotal / totalSales) * 100) : 0;
 
-    // Calculate average sales
     const avgStudentSales = studentCount > 0 ? studentTotal / studentCount : 0;
     const avgFacultySales = facultyCount > 0 ? facultyTotal / facultyCount : 0;
 
-    // Format currency
     const formatCurrency = (amount) => `₱${parseFloat(amount).toFixed(2)}`;
 
-    // Create sales container with charts
     const salesContent = document.createElement('div');
     salesContent.className = 'sales-charts';
     salesContent.innerHTML = `
@@ -476,18 +448,14 @@ async function loadSalesData(vendorId) {
       </div>
     `;
 
-    // Clear loading spinner and add sales content
     salesContainer.innerHTML = '';
     salesContainer.appendChild(salesContent);
 
-    // Add CSS for sales charts
     addSalesChartStyles();
 
-    // Create the charts
     createSalesBreakdownChart(pendingTotal, completedTotal, cancelledTotal, pendingPercentage, completedPercentage, cancelledPercentage);
     createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, facultyPercentage, avgStudentSales, avgFacultySales, studentCount, facultyCount, formatCurrency);
     
-    // Add click event handlers to the chart containers
     const chartElements = document.querySelectorAll('.clickable-chart');
     chartElements.forEach(chart => {
       chart.addEventListener('click', () => {
@@ -509,7 +477,6 @@ function createSalesBreakdownChart(pendingTotal, completedTotal, cancelledTotal,
   const ctx = document.getElementById('profile-sales-breakdown-chart');
   if (!ctx) return;
 
-  // Create chart without Pending status
   new Chart(ctx, {
     type: 'doughnut',
     data: {
@@ -554,9 +521,7 @@ function createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, 
   const ctx = document.getElementById('profile-customer-type-chart');
   if (!ctx) return;
 
-  // Only create chart if we have data
   if (studentTotal === 0 && facultyTotal === 0) {
-    // No data to display
     const noDataMessage = document.createElement('div');
     noDataMessage.className = 'no-data-message';
     noDataMessage.textContent = 'No customer type data available';
@@ -567,7 +532,6 @@ function createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, 
     return;
   }
 
-  // Create chart
   new Chart(ctx, {
     type: 'bar',
     data: {
@@ -590,7 +554,7 @@ function createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, 
       layout: {
         padding: 5
       },
-      indexAxis: 'y',  // Horizontal bar chart for better label display
+      indexAxis: 'y',
       scales: {
         x: {
           beginAtZero: true,
@@ -634,27 +598,12 @@ function createCustomerTypeChart(studentTotal, facultyTotal, studentPercentage, 
             }
           }
         }
-      },
-      scales: {
-        x: {
-          beginAtZero: true,
-          ticks: {
-            callback: function(value) {
-              return '₱' + value.toLocaleString();
-            },
-            font: {
-              size: 10
-            }
-          }
-        }
       }
     }
   });
 }
 
-// Function to add styles for sales charts
 function addSalesChartStyles() {
-  // Check if styles already exist
   if (document.getElementById('sales-chart-styles')) {
     return;
   }
@@ -808,7 +757,7 @@ function initializeProfileInteractions() {
       if (file) {
         const reader = new FileReader();
         reader.onload = (e) => {
-          profilePictureImg.src = e.target.result; // Show preview immediately
+          profilePictureImg.src = e.target.result;
           uploadAndSaveProfilePicture(file, currentUserId);
         };
         reader.readAsDataURL(file);
@@ -825,14 +774,13 @@ async function uploadAndSaveProfilePicture(file, userId) {
     return;
   }
 
-  // Validate file type and size (optional, but good practice like in StudentProfile)
   const allowedTypes = ["image/jpeg", "image/png", "image/gif"];
   if (!allowedTypes.includes(file.type)) {
     alert("Invalid file type. Please select a JPG, PNG, or GIF.");
     if(document.getElementById('profilePictureUpload')) document.getElementById('profilePictureUpload').value = '';
     return;
   }
-  const maxSize = 1 * 1024 * 1024; // 1MB
+  const maxSize = 1 * 1024 * 1024;
   if (file.size > maxSize) {
     alert("File is too large. Maximum size is 1MB.");
     if(document.getElementById('profilePictureUpload')) document.getElementById('profilePictureUpload').value = '';
@@ -841,7 +789,7 @@ async function uploadAndSaveProfilePicture(file, userId) {
 
   const profilePictureEditIcon = document.getElementById('editProfilePicIcon');
   if (profilePictureEditIcon) {
-    profilePictureEditIcon.style.pointerEvents = 'none'; // Disable click during upload
+    profilePictureEditIcon.style.pointerEvents = 'none';
   }
 
   const reader = new FileReader();
@@ -861,13 +809,12 @@ async function uploadAndSaveProfilePicture(file, userId) {
       await updateDoc(vendorDocRef, {
         profilePictureBase64: base64Data,
         profilePictureMimeType: mimeType,
-        profilePictureUrl: null, // Explicitly nullify old URL if switching methods
+        profilePictureUrl: null,
         profilePictureLastUpdated: serverTimestamp()
       });
 
       showUploadSuccessMessage();
       
-      // Update the displayed image immediately with base64
       const profilePictureImg = document.getElementById('profilePictureDisplay');
       if (profilePictureImg) {
         profilePictureImg.src = `data:${mimeType};base64,${base64Data}`;
@@ -880,7 +827,7 @@ async function uploadAndSaveProfilePicture(file, userId) {
       if (profilePictureEditIcon) {
         profilePictureEditIcon.style.pointerEvents = 'auto';
       }
-      if(document.getElementById('profilePictureUpload')) document.getElementById('profilePictureUpload').value = ''; // Clear file input
+      if(document.getElementById('profilePictureUpload')) document.getElementById('profilePictureUpload').value = '';
     }
   };
 
@@ -902,11 +849,11 @@ function showUploadSuccessMessage() {
     messageDiv.style.position = 'fixed';
     messageDiv.style.bottom = '20px';
     messageDiv.style.right = '20px';
-    messageDiv.style.backgroundColor = 'var(--success-color, #2ecc71)'; // Use CSS var if available
+    messageDiv.style.backgroundColor = 'var(--success-color, #2ecc71)';
     messageDiv.style.color = 'white';
     messageDiv.style.padding = '10px 20px';
     messageDiv.style.borderRadius = '5px';
-    messageDiv.style.zIndex = '1002'; // Ensure it's above other elements like modals
+    messageDiv.style.zIndex = '1002';
     messageDiv.style.opacity = '0';
     messageDiv.style.transition = 'opacity 0.5s ease-in-out';
     document.body.appendChild(messageDiv);
@@ -917,7 +864,5 @@ function showUploadSuccessMessage() {
 
   setTimeout(() => {
     messageDiv.style.opacity = '0';
-    // Optional: remove the element after fade out to keep DOM clean
-    // setTimeout(() => { if (messageDiv.parentNode) messageDiv.parentNode.removeChild(messageDiv); }, 500);
-  }, 3000); // Message visible for 3 seconds
+  }, 3000);
 }

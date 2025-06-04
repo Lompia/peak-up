@@ -218,14 +218,19 @@ body {
 }
 
 /* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
 .action-btn {
     padding: 6px 12px;
     border: none;
     border-radius: 4px;
-    font-size: 14px;
-    font-weight: 500;
     cursor: pointer;
-    transition: all 0.3s ease;
+    font-size: 14px;
+    transition: background-color 0.2s;
 }
 
 .reject-btn {
@@ -235,6 +240,42 @@ body {
 
 .reject-btn:hover {
     background-color: #c82333;
+}
+
+.remove-btn {
+    background-color: #dc3545;
+    color: white;
+    border: 1px solid #dc3545;
+    font-weight: 500;
+}
+
+.remove-btn:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+}
+
+.confirm-remove-btn {
+    background-color: #dc3545;
+    color: white;
+    font-weight: 500;
+}
+
+.confirm-remove-btn:hover {
+    background-color: #c82333;
+}
+
+/* Add warning icon to remove button */
+.remove-btn::before {
+    content: "⚠️";
+    margin-right: 6px;
+    font-size: 12px;
+}
+
+/* Add warning icon to confirm remove button */
+.confirm-remove-btn::before {
+    content: "⚠️";
+    margin-right: 6px;
+    font-size: 12px;
 }
 
 /* Status Messages */
@@ -395,6 +436,46 @@ body {
     position: absolute;
     left: 8px;
     color: var(--error-color);
+}
+
+.confirmation-input {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
+}
+
+.confirmation-input p {
+    margin-bottom: 8px;
+    color: var(--text-color);
+}
+
+.confirmation-input strong {
+    color: var(--error-color);
+}
+
+.confirmation-input input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.confirmation-input input:focus {
+    outline: none;
+    border-color: var(--error-color);
+    box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.1);
+}
+
+.confirmation-input input::placeholder {
+    color: #999;
+}
+
+/* Disabled button styles */
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .modal-footer {
